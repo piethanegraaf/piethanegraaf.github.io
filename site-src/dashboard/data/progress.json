@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedAt": "2026-12-01",
-  "exportedAt": "2026-12-01T21:23:20.350Z",
+  "exportedAt": "2026-12-01T21:56:11.430Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -47,7 +47,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-11-10",
+      "lastSeen": "2026-12-01",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -2949,6 +2949,34 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mx58h08nqfuq",
+      "at": "2026-12-01T21:53:08.471Z",
+      "skill": "cs.basis",
+      "source": "done",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 8,
+      "reviewRung": null,
+      "what": "ClaimExpense . Staff.cs",
+      "explained": true,
+      "explanation": "omdat je niet een string met een list van staff kan vergelijken direct\neen staff instantie uit de lijst. als je vervolgens de staff.Name vraagt krijg je ene string. een this.Name is ook een string en daarom kan je dan dus wel vergelijken",
+      "explainedAt": "2026-12-01T21:55:14.219Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-01T21:53:59.142Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -3249,10 +3277,10 @@
     },
     {
       "date": "2026-12-01",
-      "sessions": 2,
+      "sessions": 3,
       "hints": 5,
       "holds": 1,
-      "denials": 5,
+      "denials": 6,
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 0
@@ -3751,6 +3779,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen"
+    },
+    {
+      "date": "2026-12-01",
+      "n": 3,
+      "time": "22:35–22:52",
+      "skills": "cs.basis (L2)",
+      "plan": "ik wil deze sessie ClaimExpense aan de praat krijgen",
+      "confidenceBefore": "onbekend",
+      "wentWell": "de compileerfout zelf gevonden en opgelost, en ClaimExpense werkend gekregen: zelfstandig (trede 0), cs.basis (lijst doorlopen en per element vergelijken).",
+      "signals": "test.unit-tests L2 → L3 (\"ja, doorzetten test.unit-tests\"); transfertaak open voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`), en op een andere dag voor ood.klassen-properties, ood.associaties en ood.encapsulatie.",
+      "reflection": {
+        "learned": "ik heb weer een keer this.Property toegepast en geleerd dat je echt door een lijst van dingen moet loopen en dan op dat nivau moet vergelijken als je items wilt vergelijken",
+        "confusing": "het was even niet duidelijk of mijn fout te maken had met this.Name of met hoe ik over de lijst heen loopte",
+        "confidenceAfter": "2",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte zelfstandig (trede 0) → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -4167,6 +4212,8 @@
       "omdat ik geen andere manier heb om de reservering op te halen, altans ik zou geen andere manier moeten hebben. als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken": "because I have no other way to retrieve the reservation, or at least I shouldn't have any other way. if the device type for example weren't stored, I would miss that because I would only check the number of reservations",
       "StaffMakesReservation": "StaffMakesReservation",
       "omdat .User.Name dan gaat kijken bij de waarde van de in die klasse gedefinieerde Name property in plaats van bij de parent name property\nah in de contsturctor van staff wert in mijn voorige versie dus naar de property van de staff klas geggeschreven en niet naar de property van de parent class user daardoor blijf de user.name in de parrent klass leeg en gaf deze null terug": "because .User.Name then looks at the value of the Name property defined in that class instead of at the parent name property\nah so in my previous version the constructor of staff wrote to the property of the staff class and not to the property of the parent class user, because of that the user.name in the parent class stayed empty and returned null",
+      "ClaimExpense . Staff.cs": "ClaimExpense . Staff.cs",
+      "omdat je niet een string met een list van staff kan vergelijken direct\neen staff instantie uit de lijst. als je vervolgens de staff.Name vraagt krijg je ene string. een this.Name is ook een string en daarom kan je dan dus wel vergelijken": "because you cannot directly compare a string with a list of staff\na staff instance from the list. if you then ask for staff.Name you get a string. this.Name is also a string and that is why you can compare them",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -4389,7 +4436,13 @@
       "test.unit-tests L2 → L3 (7/8 gelukt, 6 met hint 0–1): bevestigen met \"ja, doorzetten test.unit-tests\". Verder: transfertaken open voor ood.aggregatie-compositie, uml.klassendiagram, ood.encapsulatie, ood.klassen-properties en ood.associaties (/mastery-check).": "test.unit-tests L2 → L3 (7/8 succeeded, 6 with hint 0–1): confirm with \"ja, doorzetten test.unit-tests\". Also: transfer tasks open for ood.aggregatie-compositie, uml.klassendiagram, ood.encapsulatie, ood.klassen-properties and ood.associaties (/mastery-check).",
       "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen": "beforehand unknown → succeeded with help up to rung 2 → cannot be determined",
       "properties kunnnen parent properties overschrijven": "properties can override parent properties",
-      "in eerste instantie was niet duidelijk dat DateTime niet het zelfde was als Datetime.": "at first it was not clear that DateTime was not the same as Datetime."
+      "in eerste instantie was niet duidelijk dat DateTime niet het zelfde was als Datetime.": "at first it was not clear that DateTime was not the same as Datetime.",
+      "cs.basis (L2)": "cs.basis (L2)",
+      "ik wil deze sessie ClaimExpense aan de praat krijgen": "i want to get ClaimExpense working this session",
+      "de compileerfout zelf gevonden en opgelost, en ClaimExpense werkend gekregen: zelfstandig (trede 0), cs.basis (lijst doorlopen en per element vergelijken).": "found and fixed the compile error myself, and got ClaimExpense working: independently (rung 0), cs.basis (looping through a list and comparing per element).",
+      "test.unit-tests L2 → L3 (\"ja, doorzetten test.unit-tests\"); transfertaak open voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`), en op een andere dag voor ood.klassen-properties, ood.associaties en ood.encapsulatie.": "test.unit-tests L2 → L3 (\"ja, doorzetten test.unit-tests\"); transfer task open for ood.aggregatie-compositie and uml.klassendiagram (`/mastery-check <id>`), and on another day for ood.klassen-properties, ood.associaties and ood.encapsulatie.",
+      "ik heb weer een keer this.Property toegepast en geleerd dat je echt door een lijst van dingen moet loopen en dan op dat nivau moet vergelijken als je items wilt vergelijken": "once again i applied this.Property and learned that you really have to loop through a list of things and then compare at that level if you want to compare items",
+      "het was even niet duidelijk of mijn fout te maken had met this.Name of met hoe ik over de lijst heen loopte": "it was briefly unclear whether my error had to do with this.Name or with how i looped over the list"
     }
   }
 }
