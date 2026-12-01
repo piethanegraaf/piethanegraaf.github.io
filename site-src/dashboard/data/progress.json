@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedAt": "2026-12-01",
-  "exportedAt": "2026-12-01T16:59:54.778Z",
+  "exportedAt": "2026-12-01T21:23:20.350Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -2921,6 +2921,34 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mx53szp6rnuw",
+      "at": "2026-12-01T20:05:22.728Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 44,
+      "reviewRung": null,
+      "what": "StaffMakesReservation",
+      "explained": true,
+      "explanation": "omdat .User.Name dan gaat kijken bij de waarde van de in die klasse gedefinieerde Name property in plaats van bij de parent name property\nah in de contsturctor van staff wert in mijn voorige versie dus naar de property van de staff klas geggeschreven en niet naar de property van de parent class user daardoor blijf de user.name in de parrent klass leeg en gaf deze null terug",
+      "explainedAt": "2026-12-01T20:13:40.802Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-01T20:09:44.925Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -2990,6 +3018,18 @@
       "skill": "test.unit-tests",
       "tests": 1,
       "fixed": true
+    },
+    {
+      "at": "2026-12-01T19:27:33.334Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-01T20:46:12.659Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
     }
   ],
   "overrides": [
@@ -3040,10 +3080,10 @@
     {
       "skill": "test.unit-tests",
       "dir": "up",
-      "text": "test.unit-tests: 6/7 gelukt (≥ 85%), 6 met hint 0–1",
+      "text": "test.unit-tests: 7/8 gelukt (≥ 85%), 6 met hint 0–1",
       "texts": {
-        "nl": "test.unit-tests: 6/7 gelukt (≥ 85%), 6 met hint 0–1",
-        "en": "test.unit-tests: 6/7 succeeded (≥ 85%), 6 with hint 0–1"
+        "nl": "test.unit-tests: 7/8 gelukt (≥ 85%), 6 met hint 0–1",
+        "en": "test.unit-tests: 7/8 succeeded (≥ 85%), 6 with hint 0–1"
       }
     },
     {
@@ -3209,10 +3249,10 @@
     },
     {
       "date": "2026-12-01",
-      "sessions": 1,
-      "hints": 2,
-      "holds": 0,
-      "denials": 2,
+      "sessions": 2,
+      "hints": 5,
+      "holds": 1,
+      "denials": 5,
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 0
@@ -3694,6 +3734,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → lukte met trede 0 → niet te bepalen"
+    },
+    {
+      "date": "2026-12-01",
+      "n": 2,
+      "time": "20:21–22:21",
+      "skills": "test.unit-tests (L2), ood.overerving (L3), cs.basis (L2)",
+      "plan": "\"I want to make a new unit test to test if staff can make expence claims. i want to work on my own\"",
+      "confidenceBefore": "onbekend",
+      "wentWell": "`Staff` laten erven van `User`, zodat reserveren voor elk type user werkt (ood.overerving), gelukt met hulp tot trede 2. `ClaimExpense` met `CostCenter` gebouwd en de `Datetime`-fout opgelost na een Socratische vraag (trede 1). De typfout \"Kess\"/\"Kees\" en de fouten CS0161 en CS7036 zelfstandig opgelost.",
+      "signals": "test.unit-tests L2 → L3 (7/8 gelukt, 6 met hint 0–1): bevestigen met \"ja, doorzetten test.unit-tests\". Verder: transfertaken open voor ood.aggregatie-compositie, uml.klassendiagram, ood.encapsulatie, ood.klassen-properties en ood.associaties (/mastery-check).",
+      "reflection": {
+        "learned": "properties kunnnen parent properties overschrijven",
+        "confusing": "in eerste instantie was niet duidelijk dat DateTime niet het zelfde was als Datetime.",
+        "confidenceAfter": "3",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -3945,6 +4002,27 @@
       "rung": 2,
       "taskSkill": "test.unit-tests",
       "task": "mx0bmsj07b7z"
+    },
+    {
+      "at": "2026-12-01T19:42:29.563Z",
+      "skill": "ood.overerving",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "mx53szp6rnuw"
+    },
+    {
+      "at": "2026-12-01T19:52:35.903Z",
+      "skill": "ood.overerving",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "mx53szp6rnuw"
+    },
+    {
+      "at": "2026-12-01T20:39:10.047Z",
+      "skill": "cs.basis",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "mx55tvj2rbp5"
     }
   ],
   "microProposals": [
@@ -4087,6 +4165,8 @@
       "StudentMakeReservationCheck": "StudentMakeReservationCheck",
       "ok, ik heb nu de unit test af, je hebt niet gevraagd waar ik mee bezig wilde. ik ben verder gegaan met de taak die ik vorige keer niet heb afgekregen, namelijk de unit test werkend krijgen, dat is nu wel gelukt\nomdat ik geen andere manier heb om de reservering op te halen, altans ik zou geen andere manier moeten hebben. als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken": "ok, I have finished the unit test now, you didn't ask what I wanted to work on. I continued with the task I didn't finish last time, namely getting the unit test working, and that worked this time\nbecause I have no other way to retrieve the reservation, or at least I shouldn't have any other way. if the device type for example weren't stored, I would miss that because I would only check the number of reservations",
       "omdat ik geen andere manier heb om de reservering op te halen, altans ik zou geen andere manier moeten hebben. als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken": "because I have no other way to retrieve the reservation, or at least I shouldn't have any other way. if the device type for example weren't stored, I would miss that because I would only check the number of reservations",
+      "StaffMakesReservation": "StaffMakesReservation",
+      "omdat .User.Name dan gaat kijken bij de waarde van de in die klasse gedefinieerde Name property in plaats van bij de parent name property\nah in de contsturctor van staff wert in mijn voorige versie dus naar de property van de staff klas geggeschreven en niet naar de property van de parent class user daardoor blijf de user.name in de parrent klass leeg en gaf deze null terug": "because .User.Name then looks at the value of the Name property defined in that class instead of at the parent name property\nah so in my previous version the constructor of staff wrote to the property of the staff class and not to the property of the parent class user, because of that the user.name in the parent class stayed empty and returned null",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -4302,7 +4382,14 @@
       "test.unit-tests L2 → L3 (6/7 gelukt, 6 met hint 0–1): \"ja, doorzetten test.unit-tests\" of `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"6/7 gelukt\"`. Verder: transfertaken klaar voor ood.aggregatie-compositie en uml.klassendiagram (/mastery-check).": "test.unit-tests L2 → L3 (6/7 succeeded, 6 with hint 0–1): \"ja, doorzetten test.unit-tests\" or `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"6/7 gelukt\"`. Also: transfer tasks ready for ood.aggregatie-compositie and uml.klassendiagram (/mastery-check).",
       "vooraf onbekend → lukte met trede 0 → niet te bepalen": "before: unknown → succeeded at rung 0 → cannot be determined",
       "het is beter om in een unit test een paar aspecten van een gecreerd object te testen dan het hele object het hercreeren en te testen of het matched.": "it is better in a unit test to test a few aspects of a created object than to recreate the whole object and test whether it matches.",
-      "dat de is eaquals de instanties van objecten vegelijkt en niet de inhoud": "that the Is.EqualTo compares the instances of objects and not the content"
+      "dat de is eaquals de instanties van objecten vegelijkt en niet de inhoud": "that the Is.EqualTo compares the instances of objects and not the content",
+      "test.unit-tests (L2), ood.overerving (L3), cs.basis (L2)": "test.unit-tests (L2), ood.overerving (L3), cs.basis (L2)",
+      "\"I want to make a new unit test to test if staff can make expence claims. i want to work on my own\"": "\"I want to make a new unit test to test if staff can make expence claims. i want to work on my own\"",
+      "`Staff` laten erven van `User`, zodat reserveren voor elk type user werkt (ood.overerving), gelukt met hulp tot trede 2. `ClaimExpense` met `CostCenter` gebouwd en de `Datetime`-fout opgelost na een Socratische vraag (trede 1). De typfout \"Kess\"/\"Kees\" en de fouten CS0161 en CS7036 zelfstandig opgelost.": "Made `Staff` inherit from `User`, so reserving works for every type of user (ood.overerving), succeeded with help up to rung 2. Built `ClaimExpense` with `CostCenter` and fixed the `Datetime` error after a Socratic question (rung 1). Fixed the typo \"Kess\"/\"Kees\" and the errors CS0161 and CS7036 independently.",
+      "test.unit-tests L2 → L3 (7/8 gelukt, 6 met hint 0–1): bevestigen met \"ja, doorzetten test.unit-tests\". Verder: transfertaken open voor ood.aggregatie-compositie, uml.klassendiagram, ood.encapsulatie, ood.klassen-properties en ood.associaties (/mastery-check).": "test.unit-tests L2 → L3 (7/8 succeeded, 6 with hint 0–1): confirm with \"ja, doorzetten test.unit-tests\". Also: transfer tasks open for ood.aggregatie-compositie, uml.klassendiagram, ood.encapsulatie, ood.klassen-properties and ood.associaties (/mastery-check).",
+      "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen": "beforehand unknown → succeeded with help up to rung 2 → cannot be determined",
+      "properties kunnnen parent properties overschrijven": "properties can override parent properties",
+      "in eerste instantie was niet duidelijk dat DateTime niet het zelfde was als Datetime.": "at first it was not clear that DateTime was not the same as Datetime."
     }
   }
 }
