@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-11-28",
-  "exportedAt": "2026-11-28T12:04:54.249Z",
+  "generatedAt": "2026-12-01",
+  "exportedAt": "2026-12-01T16:59:54.778Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -634,7 +634,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-11-28",
+      "lastSeen": "2026-12-01",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -2877,6 +2877,50 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mx4r8t9bsq89",
+      "at": "2026-12-01T13:50:52.703Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 0,
+      "reviewRung": null,
+      "what": "StudentMakeReservationCheck",
+      "explained": true,
+      "explanation": "ok, ik heb nu de unit test af, je hebt niet gevraagd waar ik mee bezig wilde. ik ben verder gegaan met de taak die ik vorige keer niet heb afgekregen, namelijk de unit test werkend krijgen, dat is nu wel gelukt\nomdat ik geen andere manier heb om de reservering op te halen, altans ik zou geen andere manier moeten hebben. als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken",
+      "explainedAt": "2026-12-01T16:49:15.784Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mx4x862qf2ui",
+      "at": "2026-12-01T16:38:20.354Z",
+      "skill": "test.unit-tests",
+      "source": "chat",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 7,
+      "reviewRung": null,
+      "what": null,
+      "explained": true,
+      "explanation": "omdat ik geen andere manier heb om de reservering op te halen, altans ik zou geen andere manier moeten hebben. als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken",
+      "explainedAt": "2026-12-01T16:49:15.789Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -2919,6 +2963,30 @@
     },
     {
       "at": "2026-11-19T17:05:31.595Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-01T16:31:36.710Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-01T16:33:59.565Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-01T16:44:11.733Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-01T16:44:56.161Z",
       "skill": "test.unit-tests",
       "tests": 1,
       "fixed": true
@@ -2967,6 +3035,15 @@
       "texts": {
         "nl": "ood.encapsulatie: 5x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
         "en": "ood.encapsulatie: 5x independent on 1 day(s); the transfer task is still missing, and it counts as one of the three times, on another day"
+      }
+    },
+    {
+      "skill": "test.unit-tests",
+      "dir": "up",
+      "text": "test.unit-tests: 6/7 gelukt (≥ 85%), 6 met hint 0–1",
+      "texts": {
+        "nl": "test.unit-tests: 6/7 gelukt (≥ 85%), 6 met hint 0–1",
+        "en": "test.unit-tests: 6/7 succeeded (≥ 85%), 6 with hint 0–1"
       }
     },
     {
@@ -3122,10 +3199,20 @@
     },
     {
       "date": "2026-11-28",
-      "sessions": 3,
-      "hints": 14,
+      "sessions": 4,
+      "hints": 17,
       "holds": 2,
-      "denials": 4,
+      "denials": 5,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-01",
+      "sessions": 1,
+      "hints": 2,
+      "holds": 0,
+      "denials": 2,
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 0
@@ -3590,6 +3677,23 @@
         "nextStep": "(niet genoemd; de student wil een test toevoegen die de inhoud van de reservering controleert)"
       },
       "calibration": "vooraf onbekend → afgerond met hulp tot trede 3 (taak telt als niet gelukt) → niet te bepalen"
+    },
+    {
+      "date": "2026-12-01",
+      "n": 1,
+      "time": "14:50–17:55",
+      "skills": "test.unit-tests (L2)",
+      "plan": "de unit test die vorige keer niet af kwam (`StudentMakeReservationCheck`, eindopdracht Makerlab) werkend krijgen",
+      "confidenceBefore": "onbekend (de vraag werd pas aan het eind gesteld; het antwoord 2 ging over het volgende onderdeel)",
+      "wentWell": "de test `StudentMakeReservationCheck` (associatie student → reservering → apparaat) zelfstandig werkend gekregen, op trede 0. Daarna zelf extra asserts toegevoegd en de rode runs zelf opgelost. De uitleg (waarom alleen `Count` te weinig is) klopte.",
+      "signals": "test.unit-tests L2 → L3 (6/7 gelukt, 6 met hint 0–1): \"ja, doorzetten test.unit-tests\" of `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"6/7 gelukt\"`. Verder: transfertaken klaar voor ood.aggregatie-compositie en uml.klassendiagram (/mastery-check).",
+      "reflection": {
+        "learned": "het is beter om in een unit test een paar aspecten van een gecreerd object te testen dan het hele object het hercreeren en te testen of het matched.",
+        "confusing": "dat de is eaquals de instanties van objecten vegelijkt en niet de inhoud",
+        "confidenceAfter": "3",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte met trede 0 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -3980,6 +4084,9 @@
       "vals signaal: 'test groen maken' in bericht, test was nog rood! node .claude/hooks/skill.mjs correct mx04kasmww3m schrap vals signaal: 'test groen maken' in bericht, test was nog rood": "false signal: 'test groen maken' (make the test green) in message, test was still red! node .claude/hooks/skill.mjs correct mx04kasmww3m schrap false signal: 'test groen maken' (make the test green) in message, test was still red",
       "StudentMakeReservation": "StudentMakeReservation",
       "ook de inhoudelijke reservering moet gecontroleerd worden, voeg dat toe als de volgende unit test in todo. ik wil af gaan ronden\nA omdat reservations nog niet was aangemaakt? B 1 het moet toegevoegd worden bij het instaciren anders werk het niet. 2 omdat het andere instaties waren C 1 niet vergeten zaken te instacieren. 2 ik veroloor het overzicht op den duur omdat er op zo veel plekken dingen veranderd moesten worden, msichen de volgende keer kleinere unit tests maken 3 level 1\nA omdat reservations nog niet was aangemaakt? B 1 het moet toegevoegd worden bij het instaciren anders werk het niet. 2 omdat het andere instaties waren C 1 niet vergeten zaken te instacieren. 2 ik veroloor het overzicht op den duur omdat er op zo veel plekken dingen veranderd moesten worden, msichen de volgende keer kleinere unit tests maken 3 level 1 4 toen ik vast liep omdat ik het overzicht verloor heeft ai mij er doorgeen geholpen, wel met hoog aantal hints\nen nu?\nde waarde null. je kan geen add doen op ee": "the content of the reservation also has to be checked, add that as the next unit test in todo. i want to wrap up\nA because reservations hadn't been created yet? B 1 it has to be added when instantiating otherwise it doesn't work. 2 because they were different instances C 1 don't forget to instantiate things. 2 i lost the overview after a while because things had to be changed in so many places, maybe make smaller unit tests next time 3 level 1\nA because reservations hadn't been created yet? B 1 it has to be added when instantiating otherwise it doesn't work. 2 because they were different instances C 1 don't forget to instantiate things. 2 i lost the overview after a while because things had to be changed in so many places, maybe make smaller unit tests next time 3 level 1 4 when i got stuck because i lost the overview ai helped me through it, though with a high number of hints\nand now?\nthe value null. you can't do an add on a",
+      "StudentMakeReservationCheck": "StudentMakeReservationCheck",
+      "ok, ik heb nu de unit test af, je hebt niet gevraagd waar ik mee bezig wilde. ik ben verder gegaan met de taak die ik vorige keer niet heb afgekregen, namelijk de unit test werkend krijgen, dat is nu wel gelukt\nomdat ik geen andere manier heb om de reservering op te halen, altans ik zou geen andere manier moeten hebben. als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken": "ok, I have finished the unit test now, you didn't ask what I wanted to work on. I continued with the task I didn't finish last time, namely getting the unit test working, and that worked this time\nbecause I have no other way to retrieve the reservation, or at least I shouldn't have any other way. if the device type for example weren't stored, I would miss that because I would only check the number of reservations",
+      "omdat ik geen andere manier heb om de reservering op te halen, altans ik zou geen andere manier moeten hebben. als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken": "because I have no other way to retrieve the reservation, or at least I shouldn't have any other way. if the device type for example weren't stored, I would miss that because I would only check the number of reservations",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -4187,7 +4294,15 @@
       "vooraf onbekend → afgerond met hulp tot trede 3 (taak telt als niet gelukt) → niet te bepalen": "beforehand unknown → completed with help up to rung 3 (task counts as not succeeded) → cannot be determined",
       "niet vergeten zaken te instacieren.": "don't forget to instantiate things.",
       "ik veroloor het overzicht op den duur omdat er op zo veel plekken dingen veranderd moesten worden, msichen de volgende keer kleinere unit tests maken": "i lost the overview after a while because things had to be changed in so many places, maybe make smaller unit tests next time",
-      "(niet genoemd; de student wil een test toevoegen die de inhoud van de reservering controleert)": "(not mentioned; the student wants to add a test that checks the content of the reservation)"
+      "(niet genoemd; de student wil een test toevoegen die de inhoud van de reservering controleert)": "(not mentioned; the student wants to add a test that checks the content of the reservation)",
+      "test.unit-tests (L2)": "test.unit-tests (L2)",
+      "de unit test die vorige keer niet af kwam (`StudentMakeReservationCheck`, eindopdracht Makerlab) werkend krijgen": "get the unit test that wasn't finished last time (`StudentMakeReservationCheck`, Makerlab final project) working",
+      "onbekend (de vraag werd pas aan het eind gesteld; het antwoord 2 ging over het volgende onderdeel)": "unknown (the question was only asked at the end; the answer 2 was about the next part)",
+      "de test `StudentMakeReservationCheck` (associatie student → reservering → apparaat) zelfstandig werkend gekregen, op trede 0. Daarna zelf extra asserts toegevoegd en de rode runs zelf opgelost. De uitleg (waarom alleen `Count` te weinig is) klopte.": "got the test `StudentMakeReservationCheck` (association student → reservation → device) working independently, at rung 0. Then added extra asserts and fixed the red runs without help. The explanation (why only `Count` is not enough) was correct.",
+      "test.unit-tests L2 → L3 (6/7 gelukt, 6 met hint 0–1): \"ja, doorzetten test.unit-tests\" of `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"6/7 gelukt\"`. Verder: transfertaken klaar voor ood.aggregatie-compositie en uml.klassendiagram (/mastery-check).": "test.unit-tests L2 → L3 (6/7 succeeded, 6 with hint 0–1): \"ja, doorzetten test.unit-tests\" or `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"6/7 gelukt\"`. Also: transfer tasks ready for ood.aggregatie-compositie and uml.klassendiagram (/mastery-check).",
+      "vooraf onbekend → lukte met trede 0 → niet te bepalen": "before: unknown → succeeded at rung 0 → cannot be determined",
+      "het is beter om in een unit test een paar aspecten van een gecreerd object te testen dan het hele object het hercreeren en te testen of het matched.": "it is better in a unit test to test a few aspects of a created object than to recreate the whole object and test whether it matches.",
+      "dat de is eaquals de instanties van objecten vegelijkt en niet de inhoud": "that the Is.EqualTo compares the instances of objects and not the content"
     }
   }
 }
