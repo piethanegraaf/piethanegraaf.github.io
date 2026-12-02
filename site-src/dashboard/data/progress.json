@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-01",
-  "exportedAt": "2026-12-01T21:56:11.430Z",
+  "generatedAt": "2026-12-02",
+  "exportedAt": "2026-12-02T21:53:16.875Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -634,7 +634,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-01",
+      "lastSeen": "2026-12-02",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -1460,6 +1460,26 @@
       "placement": "pending",
       "start": {
         "at": "2026-11-13T05:49:39.285Z",
+        "open": true
+      },
+      "windowSince": null,
+      "placementTask": null,
+      "history": []
+    },
+    {
+      "id": "test.testbasis",
+      "parent": null,
+      "kind": null,
+      "level": "L2",
+      "titles": null,
+      "title": "Review testbasis en productrisicoanalyse",
+      "nextReview": null,
+      "intervalIndex": 0,
+      "lastReview": null,
+      "lastSeen": null,
+      "placement": "pending",
+      "start": {
+        "at": "2026-12-02T07:07:23.419Z",
         "open": true
       },
       "windowSince": null,
@@ -2977,6 +2997,28 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mx6k64pcw5b1",
+      "at": "2026-12-02T21:43:42.349Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 3,
+      "minutes": 112,
+      "reviewRung": null,
+      "what": "StudentMakeOverlappingReservationCheck",
+      "explained": true,
+      "explanation": "werkt deze loop eingelijk nog wel als er meerdere reserveringen zijn maar er is bij de laaste geen overlap?\ngaat het dan niet mis met de if statement\nDaarom de uitlegvraag over dat punt. Je voorwaarde kijkt nu naar de twee situaties waarin tijdvakken niet overlappen. Waarom vangt dat alle vier de overlapgevallen uit de schets? En waarom ving je oude voorwaarde, met <= en >= op begin en einde, dat niet? de oude if statmetn werkte alleen als er complete overlap was want begin most voor het andere gegitnput of er op liggen en het einde moest op of na het andere eindputn kijken. met deze nieuwe if kijk je of naar gevallen waar sowisoe geeen overlap is als de eindtijd voor de starttijd ligt of de stattijd na de eindtijd, anders is er sowieso overlap",
+      "explainedAt": "2026-12-02T21:48:32.674Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -3058,6 +3100,42 @@
       "skill": "test.unit-tests",
       "tests": 1,
       "fixed": true
+    },
+    {
+      "at": "2026-12-02T19:32:01.746Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-02T20:26:22.314Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-02T20:27:24.871Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-02T20:30:30.802Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-02T20:42:37.011Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-02T21:42:27.243Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": true
     }
   ],
   "overrides": [
@@ -3103,15 +3181,6 @@
       "texts": {
         "nl": "ood.encapsulatie: 5x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
         "en": "ood.encapsulatie: 5x independent on 1 day(s); the transfer task is still missing, and it counts as one of the three times, on another day"
-      }
-    },
-    {
-      "skill": "test.unit-tests",
-      "dir": "up",
-      "text": "test.unit-tests: 7/8 gelukt (≥ 85%), 6 met hint 0–1",
-      "texts": {
-        "nl": "test.unit-tests: 7/8 gelukt (≥ 85%), 6 met hint 0–1",
-        "en": "test.unit-tests: 7/8 succeeded (≥ 85%), 6 with hint 0–1"
       }
     },
     {
@@ -3281,6 +3350,16 @@
       "hints": 5,
       "holds": 1,
       "denials": 6,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-02",
+      "sessions": 1,
+      "hints": 5,
+      "holds": 0,
+      "denials": 1,
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 0
@@ -3796,6 +3875,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → lukte zelfstandig (trede 0) → niet te bepalen"
+    },
+    {
+      "date": "2026-12-02",
+      "n": 1,
+      "time": "06:33–22:52",
+      "skills": "test.unit-tests (L2), test.testbasis (nieuw, plaatsing open), cs.basis.datum-tijd (L2)",
+      "plan": "\"kijk even mee met mijn weekplanning in casus eindopdracht. waar loop ik achter\"",
+      "confidenceBefore": "onbekend",
+      "wentWell": "De student vond zelf de achterstand in het testspoor en bouwde de testbasisreview uit tot 5 punten en de matrices voor risico's en traceerbaarheid. De R1-test schreef de student test-first; de dubbele `Add`, de standaardwaarden en de compileerfouten loste de student na een hint van trede 2 zelf op. De overlaplogica (cs.basis.datum-tijd) lukte met hulp tot trede 3 (schets van de vier gevallen); de uitleg (\"alleen de twee gevallen zonder overlap uitsluiten\") klopte. De student zag daarna zelf een nieuwe mogelijke fout: de loop met meerdere reserveringen.",
+      "signals": "/mastery-check ood.aggregatie-compositie en /mastery-check uml.klassendiagram (alleen nog de transfertaak); ood.klassen-properties, ood.associaties en ood.encapsulatie: transfertaak op een andere dag.",
+      "reflection": {
+        "learned": "goed nadenken over overlap logica.",
+        "confusing": "waar de properties starttijd en eindtijd te declareren, bij sessie, of ook bij het specefieke device.",
+        "confidenceAfter": "1",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → R1 afgerond met hulp tot trede 3 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -4068,6 +4164,34 @@
       "rung": 1,
       "taskSkill": "test.unit-tests",
       "task": "mx55tvj2rbp5"
+    },
+    {
+      "at": "2026-12-02T20:08:22.608Z",
+      "skill": "ood.klassen-properties",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "mx6k64pcw5b1"
+    },
+    {
+      "at": "2026-12-02T20:12:11.757Z",
+      "skill": "ood.klassen.veld-vs-lokaal",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "mx6k64pcw5b1"
+    },
+    {
+      "at": "2026-12-02T20:32:22.276Z",
+      "skill": "cs.basis.datum-tijd",
+      "rung": 3,
+      "taskSkill": "test.unit-tests",
+      "task": "mx6k64pcw5b1"
+    },
+    {
+      "at": "2026-12-02T21:35:06.788Z",
+      "skill": "cs.basis",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "mx6k64pcw5b1"
     }
   ],
   "microProposals": [
@@ -4106,6 +4230,7 @@
       "Authenticatie, rollen, autorisatie per gegeven, wachtwoorden hashen, OWASP": "Authentication, roles, authorization per data item, hashing passwords, OWASP",
       "CSV importeren: CultureInfo, herhaalbaar, foute regels rapporteren": "Importing CSV: CultureInfo, repeatable, reporting bad lines",
       "Docker, CI/CD-pipeline, cloud-deploy, secrets, health check": "Docker, CI/CD pipeline, cloud deploy, secrets, health check",
+      "Review testbasis en productrisicoanalyse": "Test basis review and product risk analysis",
       "TestGeefEvenGetallenNegatief, TestGeefEvenGetallenTwee, TestGeefEvenGetallenTien": "TestGeefEvenGetallenNegatief, TestGeefEvenGetallenTwee, TestGeefEvenGetallenTien",
       "als je in de eerste regel voor de functienaam belooft wat terug te geven moet je dat ook datwerkelijk doen dus daarom ging het fout": "if in the first line before the function name you promise to return something you have to actually do that too so that's why it went wrong",
       "Socratische vraag bij CS0161": "Socratic question at CS0161",
@@ -4214,6 +4339,8 @@
       "omdat .User.Name dan gaat kijken bij de waarde van de in die klasse gedefinieerde Name property in plaats van bij de parent name property\nah in de contsturctor van staff wert in mijn voorige versie dus naar de property van de staff klas geggeschreven en niet naar de property van de parent class user daardoor blijf de user.name in de parrent klass leeg en gaf deze null terug": "because .User.Name then looks at the value of the Name property defined in that class instead of at the parent name property\nah so in my previous version the constructor of staff wrote to the property of the staff class and not to the property of the parent class user, because of that the user.name in the parent class stayed empty and returned null",
       "ClaimExpense . Staff.cs": "ClaimExpense . Staff.cs",
       "omdat je niet een string met een list van staff kan vergelijken direct\neen staff instantie uit de lijst. als je vervolgens de staff.Name vraagt krijg je ene string. een this.Name is ook een string en daarom kan je dan dus wel vergelijken": "because you cannot directly compare a string with a list of staff\na staff instance from the list. if you then ask for staff.Name you get a string. this.Name is also a string and that is why you can compare them",
+      "StudentMakeOverlappingReservationCheck": "StudentMakeOverlappingReservationCheck",
+      "werkt deze loop eingelijk nog wel als er meerdere reserveringen zijn maar er is bij de laaste geen overlap?\ngaat het dan niet mis met de if statement\nDaarom de uitlegvraag over dat punt. Je voorwaarde kijkt nu naar de twee situaties waarin tijdvakken niet overlappen. Waarom vangt dat alle vier de overlapgevallen uit de schets? En waarom ving je oude voorwaarde, met <= en >= op begin en einde, dat niet? de oude if statmetn werkte alleen als er complete overlap was want begin most voor het andere gegitnput of er op liggen en het einde moest op of na het andere eindputn kijken. met deze nieuwe if kijk je of naar gevallen waar sowisoe geeen overlap is als de eindtijd voor de starttijd ligt of de stattijd na de eindtijd, anders is er sowieso overlap": "does this loop actually still work if there are multiple reservations but there is no overlap with the last one?\ndoesnt it go wrong with the if statement then\nHence the explanation question about that point. Your condition now looks at the two situations in which time slots do not overlap. Why does that catch all four overlap cases from the sketch? And why did your old condition, with <= and >= on start and end, not catch that? the old if statement only worked if there was complete overlap because start had to be before the other start point or on it and the end had to be on or after the other end point. with this new if you look at cases where there is no overlap at all if the end time is before the start time or the start time after the end time, otherwise there is overlap anyway",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -4442,7 +4569,14 @@
       "de compileerfout zelf gevonden en opgelost, en ClaimExpense werkend gekregen: zelfstandig (trede 0), cs.basis (lijst doorlopen en per element vergelijken).": "found and fixed the compile error myself, and got ClaimExpense working: independently (rung 0), cs.basis (looping through a list and comparing per element).",
       "test.unit-tests L2 → L3 (\"ja, doorzetten test.unit-tests\"); transfertaak open voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`), en op een andere dag voor ood.klassen-properties, ood.associaties en ood.encapsulatie.": "test.unit-tests L2 → L3 (\"ja, doorzetten test.unit-tests\"); transfer task open for ood.aggregatie-compositie and uml.klassendiagram (`/mastery-check <id>`), and on another day for ood.klassen-properties, ood.associaties and ood.encapsulatie.",
       "ik heb weer een keer this.Property toegepast en geleerd dat je echt door een lijst van dingen moet loopen en dan op dat nivau moet vergelijken als je items wilt vergelijken": "once again i applied this.Property and learned that you really have to loop through a list of things and then compare at that level if you want to compare items",
-      "het was even niet duidelijk of mijn fout te maken had met this.Name of met hoe ik over de lijst heen loopte": "it was briefly unclear whether my error had to do with this.Name or with how i looped over the list"
+      "het was even niet duidelijk of mijn fout te maken had met this.Name of met hoe ik over de lijst heen loopte": "it was briefly unclear whether my error had to do with this.Name or with how i looped over the list",
+      "test.unit-tests (L2), test.testbasis (nieuw, plaatsing open), cs.basis.datum-tijd (L2)": "test.unit-tests (L2), test.testbasis (new, placement open), cs.basis.datum-tijd (L2)",
+      "\"kijk even mee met mijn weekplanning in casus eindopdracht. waar loop ik achter\"": "\"take a look at my weekly planning in the final assignment case. where am I behind\"",
+      "De student vond zelf de achterstand in het testspoor en bouwde de testbasisreview uit tot 5 punten en de matrices voor risico's en traceerbaarheid. De R1-test schreef de student test-first; de dubbele `Add`, de standaardwaarden en de compileerfouten loste de student na een hint van trede 2 zelf op. De overlaplogica (cs.basis.datum-tijd) lukte met hulp tot trede 3 (schets van de vier gevallen); de uitleg (\"alleen de twee gevallen zonder overlap uitsluiten\") klopte. De student zag daarna zelf een nieuwe mogelijke fout: de loop met meerdere reserveringen.": "The student found the backlog in the testing track themselves and expanded the test basis review to 5 points and the matrices for risks and traceability. The student wrote the R1 test test-first; the student solved the duplicate `Add`, the default values and the compile errors themselves after a rung 2 hint. The overlap logic (cs.basis.datum-tijd) succeeded with help up to rung 3 (sketch of the four cases); the explanation (\"only exclude the two cases without overlap\") was correct. The student then spotted a possible new bug themselves: the loop with multiple reservations.",
+      "/mastery-check ood.aggregatie-compositie en /mastery-check uml.klassendiagram (alleen nog de transfertaak); ood.klassen-properties, ood.associaties en ood.encapsulatie: transfertaak op een andere dag.": "/mastery-check ood.aggregatie-compositie and /mastery-check uml.klassendiagram (only the transfer task left); ood.klassen-properties, ood.associaties and ood.encapsulatie: transfer task on another day.",
+      "vooraf onbekend → R1 afgerond met hulp tot trede 3 → niet te bepalen": "beforehand unknown → R1 completed with help up to rung 3 → cannot be determined",
+      "goed nadenken over overlap logica.": "think carefully about overlap logic.",
+      "waar de properties starttijd en eindtijd te declareren, bij sessie, of ook bij het specefieke device.": "where to declare the properties start time and end time, in session, or also in the specific device."
     }
   }
 }
