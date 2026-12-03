@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-02",
-  "exportedAt": "2026-12-02T21:53:16.875Z",
+  "generatedAt": "2026-12-03",
+  "exportedAt": "2026-12-03T15:48:39.395Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -634,7 +634,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-02",
+      "lastSeen": "2026-12-03",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -3019,6 +3019,106 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mx79hbj50p1t",
+      "at": "2026-12-03T07:56:55.073Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 25,
+      "reviewRung": null,
+      "what": "NewOneOverlapsEarlierOneButNotLastOneCheck",
+      "explained": true,
+      "explanation": "one other thing i notice, why on a instance of a person do i use an object where i again give that intance of that person?\nthe aswer is no\nok, de startime en endtime properties zitten op de d3 printer terwijl die eigelijk bij de reservering horen, daarom failt de test volgens mij want nu krijgen die properties hun waarde niet\nmaar mijn test verwacht toch een exeption bij de ...withoutplatsic test?\nja ik verwacht inderdaad dat er een exeption terug komt omdat ik de plastic in de d3 printer heb gezet\nik denk het wel omdat je dus platstic moet zetten voor de printer en die het anders niet doet\naf: printerreservering met plastic #test.unit-tests\n1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gev",
+      "explainedAt": "2026-12-03T15:35:18.873Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mx7ihgqj4cis",
+      "at": "2026-12-03T12:13:13.958Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 10,
+      "reviewRung": null,
+      "what": "StudentMakeOverlappingReservationCheckSolderingIron, StudentMakeReservationCheckSolderingIron",
+      "explained": false,
+      "explanation": null,
+      "explainedAt": null,
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": true,
+      "voidReason": "alleen hernoemde tests, waren al groen"
+    },
+    {
+      "id": "mx7nv5uiitsq",
+      "at": "2026-12-03T15:19:25.127Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 4,
+      "minutes": 70,
+      "reviewRung": null,
+      "what": "StudentMakeReservationCheck3DPrinterWithoutPlastic",
+      "explained": true,
+      "explanation": "ja ik verwacht inderdaad dat er een exeption terug komt omdat ik de plastic in de d3 printer heb gezet\nik denk het wel omdat je dus platstic moet zetten voor de printer en die het anders niet doet\naf: printerreservering met plastic #test.unit-tests\n1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gevonden bijft het altijd op overlap staan\n1 omdat de exeption niet keek naar hoeveel items in de lijst zitten. count verwacht 2 checkt dit wel 2 er wert voor de assert ook al geprobeerd een reservering te maken, dat zorgde voor problemen, nu heb ik dat weg gehaald",
+      "explainedAt": "2026-12-03T15:39:50.312Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-03T15:35:18.879Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mx7pokxpp53e",
+      "at": "2026-12-03T15:30:27.709Z",
+      "skill": "test.unit-tests",
+      "source": "done",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 11,
+      "reviewRung": null,
+      "what": "printerreservering met plastic",
+      "explained": true,
+      "explanation": "1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gevonden bijft het altijd op overlap staan\n1 omdat de exeption niet keek naar hoeveel items in de lijst zitten. count verwacht 2 checkt dit wel 2 er wert voor de assert ook al geprobeerd een reservering te maken, dat zorgde voor problemen, nu heb ik dat weg gehaald",
+      "explainedAt": "2026-12-03T15:39:50.304Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-03T15:35:18.878Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -3135,6 +3235,30 @@
       "at": "2026-12-02T21:42:27.243Z",
       "skill": "test.unit-tests",
       "tests": 2,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-03T14:09:11.094Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-03T14:25:09.968Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-03T15:24:52.682Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-03T15:28:17.277Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
       "fixed": true
     }
   ],
@@ -3360,6 +3484,16 @@
       "hints": 5,
       "holds": 0,
       "denials": 1,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-03",
+      "sessions": 1,
+      "hints": 4,
+      "holds": 0,
+      "denials": 0,
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 0
@@ -3892,6 +4026,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → R1 afgerond met hulp tot trede 3 → niet te bepalen"
+    },
+    {
+      "date": "2026-12-03",
+      "n": 1,
+      "time": "08:31–16:47 (met lange pauzes)",
+      "skills": "test.unit-tests (L2), cs.basis (L2), ood.klassen-properties (L3)",
+      "plan": "\"what was the last question i asked\" (verder met de open vraag van gisteren: werkt de overlap-loop met meerdere reserveringen?)",
+      "confidenceBefore": "onbekend",
+      "wentWell": "De student bedacht zelf een randgeval, schreef er eerst een rode test voor en loste de fout in de loop zelfstandig op (test.unit-tests, trede 0). Met vragen op trede 1 vond de student het verkeerde returntype van `GetReservations` en een test die om de verkeerde reden groen was. De verbeterde test bracht daarna een dubbele toevoeging in `Reserve` aan het licht, en die fout loste de student zonder extra hint op.",
+      "signals": "alleen de transfertaak ontbreekt nog bij `uml.klassendiagram` en `ood.aggregatie-compositie` (`/mastery-check <id>`). Ook voor `ood.klassen-properties`, `ood.associaties` en `ood.encapsulatie`, maar dan op een andere dag dan de eerdere taken.",
+      "reflection": {
+        "learned": "ik heb de throw new exeption syntax geleerd en hoe je dit als verwachting in een test op geeft.",
+        "confusing": "soms wist je niet goed waar je moest kijken voor een bug, debuggen hielp wel maar soms had ik alsnog een hint nodig.",
+        "confidenceAfter": "2",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → drie taken afgerond, één zelfstandig en twee met vragen op trede 1 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -4192,6 +4343,27 @@
       "rung": 2,
       "taskSkill": "test.unit-tests",
       "task": "mx6k64pcw5b1"
+    },
+    {
+      "at": "2026-12-02T21:54:02.145Z",
+      "skill": "ood.klassen-properties",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "mx6ny0blgdzm"
+    },
+    {
+      "at": "2026-12-03T12:08:58.363Z",
+      "skill": "cs.basis",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "mx7ihgqj4cis"
+    },
+    {
+      "at": "2026-12-03T14:39:35.514Z",
+      "skill": "ood.klassen-properties",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "mx7nv5uiitsq"
     }
   ],
   "microProposals": [
@@ -4341,6 +4513,14 @@
       "omdat je niet een string met een list van staff kan vergelijken direct\neen staff instantie uit de lijst. als je vervolgens de staff.Name vraagt krijg je ene string. een this.Name is ook een string en daarom kan je dan dus wel vergelijken": "because you cannot directly compare a string with a list of staff\na staff instance from the list. if you then ask for staff.Name you get a string. this.Name is also a string and that is why you can compare them",
       "StudentMakeOverlappingReservationCheck": "StudentMakeOverlappingReservationCheck",
       "werkt deze loop eingelijk nog wel als er meerdere reserveringen zijn maar er is bij de laaste geen overlap?\ngaat het dan niet mis met de if statement\nDaarom de uitlegvraag over dat punt. Je voorwaarde kijkt nu naar de twee situaties waarin tijdvakken niet overlappen. Waarom vangt dat alle vier de overlapgevallen uit de schets? En waarom ving je oude voorwaarde, met <= en >= op begin en einde, dat niet? de oude if statmetn werkte alleen als er complete overlap was want begin most voor het andere gegitnput of er op liggen en het einde moest op of na het andere eindputn kijken. met deze nieuwe if kijk je of naar gevallen waar sowisoe geeen overlap is als de eindtijd voor de starttijd ligt of de stattijd na de eindtijd, anders is er sowieso overlap": "does this loop actually still work if there are multiple reservations but there is no overlap with the last one?\ndoesnt it go wrong with the if statement then\nHence the explanation question about that point. Your condition now looks at the two situations in which time slots do not overlap. Why does that catch all four overlap cases from the sketch? And why did your old condition, with <= and >= on start and end, not catch that? the old if statement only worked if there was complete overlap because start had to be before the other start point or on it and the end had to be on or after the other end point. with this new if you look at cases where there is no overlap at all if the end time is before the start time or the start time after the end time, otherwise there is overlap anyway",
+      "NewOneOverlapsEarlierOneButNotLastOneCheck": "NewOneOverlapsEarlierOneButNotLastOneCheck",
+      "one other thing i notice, why on a instance of a person do i use an object where i again give that intance of that person?\nthe aswer is no\nok, de startime en endtime properties zitten op de d3 printer terwijl die eigelijk bij de reservering horen, daarom failt de test volgens mij want nu krijgen die properties hun waarde niet\nmaar mijn test verwacht toch een exeption bij de ...withoutplatsic test?\nja ik verwacht inderdaad dat er een exeption terug komt omdat ik de plastic in de d3 printer heb gezet\nik denk het wel omdat je dus platstic moet zetten voor de printer en die het anders niet doet\naf: printerreservering met plastic #test.unit-tests\n1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gev": "one other thing i notice, why on an instance of a person do i use an object where i again give that instance of that person?\nthe answer is no\nok, the startime and endtime properties are on the 3D printer while they actually belong to the reservation, that's why the test fails i think, because now those properties don't get their value\nbut my test does expect an exception in the ...withoutplastic test, right?\nyes i do indeed expect an exception to come back because i put the plastic in the 3D printer\ni think so because you have to set plastic for the printer and otherwise it doesn't work\ndone: printer reservation with plastic #test.unit-tests\n1 because i was testing an exception on double creation for a moment. 2 because the test has now been changed so that the test also expects the exception. the old version of the overlap check allowed overlap if it was not with the last reservation because the overlap is then set to false again. in the new version this overwriting is not done, once overlap fou",
+      "StudentMakeOverlappingReservationCheckSolderingIron, StudentMakeReservationCheckSolderingIron": "StudentMakeOverlappingReservationCheckSolderingIron, StudentMakeReservationCheckSolderingIron",
+      "alleen hernoemde tests, waren al groen": "only renamed tests, were already green",
+      "StudentMakeReservationCheck3DPrinterWithoutPlastic": "StudentMakeReservationCheck3DPrinterWithoutPlastic",
+      "ja ik verwacht inderdaad dat er een exeption terug komt omdat ik de plastic in de d3 printer heb gezet\nik denk het wel omdat je dus platstic moet zetten voor de printer en die het anders niet doet\naf: printerreservering met plastic #test.unit-tests\n1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gevonden bijft het altijd op overlap staan\n1 omdat de exeption niet keek naar hoeveel items in de lijst zitten. count verwacht 2 checkt dit wel 2 er wert voor de assert ook al geprobeerd een reservering te maken, dat zorgde voor problemen, nu heb ik dat weg gehaald": "yes i do indeed expect an exception to come back because i put the plastic in the 3D printer\ni think so because you have to set plastic for the printer and otherwise it doesn't work\ndone: printer reservation with plastic #test.unit-tests\n1 because i was testing an exception on double creation for a moment. 2 because the test has now been changed so that the test also expects the exception. the old version of the overlap check allowed overlap if it was not with the last reservation because the overlap is then set to false again. in the new version this overwriting is not done, once overlap is found it always stays on overlap\n1 because the exception didn't look at how many items are in the list. count expects 2 does check this 2 before the assert there was also already an attempt to make a reservation, that caused problems, now i have removed that",
+      "printerreservering met plastic": "printer reservation with plastic",
+      "1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gevonden bijft het altijd op overlap staan\n1 omdat de exeption niet keek naar hoeveel items in de lijst zitten. count verwacht 2 checkt dit wel 2 er wert voor de assert ook al geprobeerd een reservering te maken, dat zorgde voor problemen, nu heb ik dat weg gehaald": "1 because i was testing an exception on double creation for a moment. 2 because the test has now been changed so that the test also expects the exception. the old version of the overlap check allowed overlap if it was not with the last reservation because the overlap is then set to false again. in the new version this overwriting is not done, once overlap is found it always stays on overlap\n1 because the exception didn't look at how many items are in the list. count expects 2 does check this 2 before the assert there was also already an attempt to make a reservation, that caused problems, now i have removed that",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -4576,7 +4756,15 @@
       "/mastery-check ood.aggregatie-compositie en /mastery-check uml.klassendiagram (alleen nog de transfertaak); ood.klassen-properties, ood.associaties en ood.encapsulatie: transfertaak op een andere dag.": "/mastery-check ood.aggregatie-compositie and /mastery-check uml.klassendiagram (only the transfer task left); ood.klassen-properties, ood.associaties and ood.encapsulatie: transfer task on another day.",
       "vooraf onbekend → R1 afgerond met hulp tot trede 3 → niet te bepalen": "beforehand unknown → R1 completed with help up to rung 3 → cannot be determined",
       "goed nadenken over overlap logica.": "think carefully about overlap logic.",
-      "waar de properties starttijd en eindtijd te declareren, bij sessie, of ook bij het specefieke device.": "where to declare the properties start time and end time, in session, or also in the specific device."
+      "waar de properties starttijd en eindtijd te declareren, bij sessie, of ook bij het specefieke device.": "where to declare the properties start time and end time, in session, or also in the specific device.",
+      "08:31–16:47 (met lange pauzes)": "08:31–16:47 (with long breaks)",
+      "test.unit-tests (L2), cs.basis (L2), ood.klassen-properties (L3)": "test.unit-tests (L2), cs.basis (L2), ood.klassen-properties (L3)",
+      "\"what was the last question i asked\" (verder met de open vraag van gisteren: werkt de overlap-loop met meerdere reserveringen?)": "\"what was the last question i asked\" (continuing with yesterday's open question: does the overlap loop work with multiple reservations?)",
+      "De student bedacht zelf een randgeval, schreef er eerst een rode test voor en loste de fout in de loop zelfstandig op (test.unit-tests, trede 0). Met vragen op trede 1 vond de student het verkeerde returntype van `GetReservations` en een test die om de verkeerde reden groen was. De verbeterde test bracht daarna een dubbele toevoeging in `Reserve` aan het licht, en die fout loste de student zonder extra hint op.": "The student came up with an edge case, first wrote a red test for it and solved the bug in the loop independently (test.unit-tests, rung 0). With questions at rung 1 the student found the wrong return type of `GetReservations` and a test that was green for the wrong reason. The improved test then brought a double addition in `Reserve` to light, and the student solved that bug without an extra hint.",
+      "alleen de transfertaak ontbreekt nog bij `uml.klassendiagram` en `ood.aggregatie-compositie` (`/mastery-check <id>`). Ook voor `ood.klassen-properties`, `ood.associaties` en `ood.encapsulatie`, maar dan op een andere dag dan de eerdere taken.": "only the transfer task is still missing for `uml.klassendiagram` and `ood.aggregatie-compositie` (`/mastery-check <id>`). Also for `ood.klassen-properties`, `ood.associaties` and `ood.encapsulatie`, but then on a different day than the earlier tasks.",
+      "vooraf onbekend → drie taken afgerond, één zelfstandig en twee met vragen op trede 1 → niet te bepalen": "beforehand unknown → three tasks completed, one independently and two with questions at rung 1 → cannot be determined",
+      "ik heb de throw new exeption syntax geleerd en hoe je dit als verwachting in een test op geeft.": "i learned the throw new exception syntax and how you specify this as an expectation in a test.",
+      "soms wist je niet goed waar je moest kijken voor een bug, debuggen hielp wel maar soms had ik alsnog een hint nodig.": "sometimes you didn't really know where to look for a bug, debugging did help but sometimes i still needed a hint."
     }
   }
 }
