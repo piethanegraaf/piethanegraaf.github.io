@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-03",
-  "exportedAt": "2026-12-03T15:48:39.395Z",
+  "generatedAt": "2026-12-07",
+  "exportedAt": "2026-12-07T22:48:10.753Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -634,7 +634,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-03",
+      "lastSeen": "2026-12-07",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -3119,6 +3119,117 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mx7qe6mhf67z",
+      "at": "2026-12-03T20:59:02.565Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 23,
+      "reviewRung": null,
+      "what": "SolderingIronOverMaxDuration, SolderingIronOnMaxDuration",
+      "explained": false,
+      "explanation": null,
+      "explainedAt": null,
+      "explainedBy": null,
+      "lapsed": true,
+      "lapseReason": "session-end",
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-03T21:18:57.588Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mxdtxr527wyh",
+      "at": "2026-12-07T22:16:11.175Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 37,
+      "reviewRung": null,
+      "what": "ThreeDPrinterStatusSetToFalse",
+      "explained": true,
+      "explanation": "omdat er eerst een hooftletter afweek failde de test, nu is dit niet meer zo een passed de test\nlees even mee in de eindopdracht, is deze implementatie van avalibility wel wat er gevraagd wordt of moet avalibility samenhangen met boeking en per defivce een tijd vragen en dan bij die tijd kijken of er een boeking is? of gaat het alleen om de status not avalibe by een defect?\ngeef duidelijker antwoord\nik denk dat ik naast de status defect ook de status avalibe en not avalibe gegeven moeten worden op basis van een reservering op die specefieke tijd voor dat aperaat\nnot avalible? of is dat niet nodig omdat een andere fuctie al dubbele boekings afvangt?\ndan zou die boeking worden geantuleerd mischien. ThreeDPrinterStatusSetToFalse was eerst hooftletter A maar dat is fout, moet kleine letter a zijn\nde status veranderd als het aperaat een storing melding heeft met de waarde hoog wat betreft urgentie. omdat het lochish is dat het tweede woordt in de string niet met hoofdletter geschreven wordt",
+      "explainedAt": "2026-12-07T22:30:07.123Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-07T22:17:00.703Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-07T22:26:10.364Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-07T22:28:33.302Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mxduoviuec9e",
+      "at": "2026-12-07T22:37:16.566Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 9,
+      "reviewRung": null,
+      "what": "ThreeDPrinterStatusSetToDefective",
+      "explained": true,
+      "explanation": "deze statusen kwamen uit het document casus eindopdracht.pdf\ndan zou de reservering onterecht niet door gaan\ngeen regel, er zou niet een regel getriggerd moeten worden op een status die niet hoort te bestaan\ngeen regel, omdat: er zou niet een regel getriggerd moeten worden op een status die niet hoort te bestaan\nof het aparaat in onderhoud is, defecti is of gebruikt kan worden",
+      "explainedAt": "2026-12-07T22:42:18.273Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-07T22:38:29.771Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-07T22:39:14.706Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-07T22:39:57.397Z",
+          "by": "hook",
+          "reasons": [
+            "geen waarom (gebruik bv. 'omdat', 'doordat', 'zodat', 'anders', of 'als …, dan …')"
+          ]
+        },
+        {
+          "at": "2026-12-07T22:40:36.231Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -3257,6 +3368,30 @@
     },
     {
       "at": "2026-12-03T15:28:17.277Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-03T21:02:56.236Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-03T21:18:11.361Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-07T17:11:21.714Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-07T22:15:33.023Z",
       "skill": "test.unit-tests",
       "tests": 1,
       "fixed": true
@@ -3491,9 +3626,29 @@
     {
       "date": "2026-12-03",
       "sessions": 1,
-      "hints": 4,
+      "hints": 6,
       "holds": 0,
       "denials": 0,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-05",
+      "sessions": 1,
+      "hints": 0,
+      "holds": 0,
+      "denials": 0,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-07",
+      "sessions": 2,
+      "hints": 1,
+      "holds": 0,
+      "denials": 1,
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 0
@@ -4043,6 +4198,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → drie taken afgerond, één zelfstandig en twee met vragen op trede 1 → niet te bepalen"
+    },
+    {
+      "date": "2026-12-07",
+      "n": 1,
+      "time": "±18:05–23:45 (lange pauze; actief werk ±23:00–23:45)",
+      "skills": "test.unit-tests (L2), eindopdracht Makerlab (beoordeeld werk, AI-niveau 1)",
+      "plan": "niet expliciet genoemd; de student ging verder met de statustests van de 3D-printer (R3). Het gelogde `plan`-event bevat per ongeluk een uitleg, geen plan.",
+      "confidenceBefore": "onbekend",
+      "wentWell": "de compileerfouten van de ombouw van bool naar string (`Printer3D.cs`, `SolderingIron.cs`) zelf opgelost, en het verschil in hoofdletters in de testuitvoer zelf gevonden. Daarna, met hulp tot trede 2 (stukken uit de casus aangewezen, Socratische vragen), zelf beredeneerd dat de status de toestand van het apparaat is (R10) en dat de overlapcontrole in `Reserve` dubbele boekingen afvangt (R1). Dat principe ook zelf toegepast: de tests gebruiken nu de statuswaarden uit de casus (test.unit-tests).",
+      "signals": "transfertaak klaar voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`); ood.klassen-properties, ood.associaties en ood.encapsulatie na een transfertaak op een andere dag. test.unit-tests L2 → L3: met hint 0–1 nog 4/5.",
+      "reflection": {
+        "learned": "dat het belangrijk is om goed de requirments door te lezen",
+        "confusing": "de status tekst was in het nederlands en de implementatie was in het engels, hierdoor was het niet lekker na te lezen en niet direct duidelijk of er ook rekening gehouden hoeftde te worden met boekingen, na het nagelezen te hebben werdt dit duidelijker",
+        "confidenceAfter": "3",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -4364,6 +4536,13 @@
       "rung": 1,
       "taskSkill": "test.unit-tests",
       "task": "mx7nv5uiitsq"
+    },
+    {
+      "at": "2026-12-03T15:50:22.218Z",
+      "skill": "ood.klassen-properties",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "mx7qe6mhf67z"
     }
   ],
   "microProposals": [
@@ -4521,6 +4700,11 @@
       "ja ik verwacht inderdaad dat er een exeption terug komt omdat ik de plastic in de d3 printer heb gezet\nik denk het wel omdat je dus platstic moet zetten voor de printer en die het anders niet doet\naf: printerreservering met plastic #test.unit-tests\n1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gevonden bijft het altijd op overlap staan\n1 omdat de exeption niet keek naar hoeveel items in de lijst zitten. count verwacht 2 checkt dit wel 2 er wert voor de assert ook al geprobeerd een reservering te maken, dat zorgde voor problemen, nu heb ik dat weg gehaald": "yes i do indeed expect an exception to come back because i put the plastic in the 3D printer\ni think so because you have to set plastic for the printer and otherwise it doesn't work\ndone: printer reservation with plastic #test.unit-tests\n1 because i was testing an exception on double creation for a moment. 2 because the test has now been changed so that the test also expects the exception. the old version of the overlap check allowed overlap if it was not with the last reservation because the overlap is then set to false again. in the new version this overwriting is not done, once overlap is found it always stays on overlap\n1 because the exception didn't look at how many items are in the list. count expects 2 does check this 2 before the assert there was also already an attempt to make a reservation, that caused problems, now i have removed that",
       "printerreservering met plastic": "printer reservation with plastic",
       "1 omdat ik een exeption teste bij dubbele aanmaak even. 2 omdat de test nu zo is aangepast zodat de test de exeption ook verwacht. de oude versie van de overlap check lied overlap toe als deze niet met de laaste reservering was omdat de overlap dan weer op fase wordt gezet. in de nieuwe versie wordt deze overschrijving niet gedaan, eens overlap gevonden bijft het altijd op overlap staan\n1 omdat de exeption niet keek naar hoeveel items in de lijst zitten. count verwacht 2 checkt dit wel 2 er wert voor de assert ook al geprobeerd een reservering te maken, dat zorgde voor problemen, nu heb ik dat weg gehaald": "1 because i was testing an exception on double creation for a moment. 2 because the test has now been changed so that the test also expects the exception. the old version of the overlap check allowed overlap if it was not with the last reservation because the overlap is then set to false again. in the new version this overwriting is not done, once overlap is found it always stays on overlap\n1 because the exception didn't look at how many items are in the list. count expects 2 does check this 2 before the assert there was also already an attempt to make a reservation, that caused problems, now i have removed that",
+      "SolderingIronOverMaxDuration, SolderingIronOnMaxDuration": "SolderingIronOverMaxDuration, SolderingIronOnMaxDuration",
+      "ThreeDPrinterStatusSetToFalse": "ThreeDPrinterStatusSetToFalse",
+      "omdat er eerst een hooftletter afweek failde de test, nu is dit niet meer zo een passed de test\nlees even mee in de eindopdracht, is deze implementatie van avalibility wel wat er gevraagd wordt of moet avalibility samenhangen met boeking en per defivce een tijd vragen en dan bij die tijd kijken of er een boeking is? of gaat het alleen om de status not avalibe by een defect?\ngeef duidelijker antwoord\nik denk dat ik naast de status defect ook de status avalibe en not avalibe gegeven moeten worden op basis van een reservering op die specefieke tijd voor dat aperaat\nnot avalible? of is dat niet nodig omdat een andere fuctie al dubbele boekings afvangt?\ndan zou die boeking worden geantuleerd mischien. ThreeDPrinterStatusSetToFalse was eerst hooftletter A maar dat is fout, moet kleine letter a zijn\nde status veranderd als het aperaat een storing melding heeft met de waarde hoog wat betreft urgentie. omdat het lochish is dat het tweede woordt in de string niet met hoofdletter geschreven wordt": "because at first one capital letter was different the test failed, now that's no longer the case and the test passed\nread along in the final assignment, is this implementation of availability actually what is asked, or should availability be tied to bookings and ask for a time per device and then check whether there is a booking at that time? or is it only about the status not available for a defect?\ngive a clearer answer\ni think that besides the status defective i should also give the status available and not available based on a reservation at that specific time for that device\nnot available? or is that not needed because another function already catches double bookings?\nthen that booking would maybe be cancelled. ThreeDPrinterStatusSetToFalse first had capital letter A but that is wrong, it should be lowercase a\nthe status changes when the device has a malfunction report with the value high for urgency. because it's logical that the second word in the string is not written with a capital letter",
+      "ThreeDPrinterStatusSetToDefective": "ThreeDPrinterStatusSetToDefective",
+      "deze statusen kwamen uit het document casus eindopdracht.pdf\ndan zou de reservering onterecht niet door gaan\ngeen regel, er zou niet een regel getriggerd moeten worden op een status die niet hoort te bestaan\ngeen regel, omdat: er zou niet een regel getriggerd moeten worden op een status die niet hoort te bestaan\nof het aparaat in onderhoud is, defecti is of gebruikt kan worden": "these statuses came from the document casus eindopdracht.pdf\nthen the reservation would wrongly not go through\nno rule, a rule shouldn't be triggered on a status that shouldn't exist\nno rule, because: a rule shouldn't be triggered on a status that shouldn't exist\nwhether the device is in maintenance, is defective or can be used",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -4764,7 +4948,14 @@
       "alleen de transfertaak ontbreekt nog bij `uml.klassendiagram` en `ood.aggregatie-compositie` (`/mastery-check <id>`). Ook voor `ood.klassen-properties`, `ood.associaties` en `ood.encapsulatie`, maar dan op een andere dag dan de eerdere taken.": "only the transfer task is still missing for `uml.klassendiagram` and `ood.aggregatie-compositie` (`/mastery-check <id>`). Also for `ood.klassen-properties`, `ood.associaties` and `ood.encapsulatie`, but then on a different day than the earlier tasks.",
       "vooraf onbekend → drie taken afgerond, één zelfstandig en twee met vragen op trede 1 → niet te bepalen": "beforehand unknown → three tasks completed, one independently and two with questions at rung 1 → cannot be determined",
       "ik heb de throw new exeption syntax geleerd en hoe je dit als verwachting in een test op geeft.": "i learned the throw new exception syntax and how you specify this as an expectation in a test.",
-      "soms wist je niet goed waar je moest kijken voor een bug, debuggen hielp wel maar soms had ik alsnog een hint nodig.": "sometimes you didn't really know where to look for a bug, debugging did help but sometimes i still needed a hint."
+      "soms wist je niet goed waar je moest kijken voor een bug, debuggen hielp wel maar soms had ik alsnog een hint nodig.": "sometimes you didn't really know where to look for a bug, debugging did help but sometimes i still needed a hint.",
+      "±18:05–23:45 (lange pauze; actief werk ±23:00–23:45)": "±18:05–23:45 (long break; active work ±23:00–23:45)",
+      "test.unit-tests (L2), eindopdracht Makerlab (beoordeeld werk, AI-niveau 1)": "test.unit-tests (L2), final assignment Makerlab (graded work, AI level 1)",
+      "niet expliciet genoemd; de student ging verder met de statustests van de 3D-printer (R3). Het gelogde `plan`-event bevat per ongeluk een uitleg, geen plan.": "not named explicitly; the learner continued with the status tests of the 3D printer (R3). The logged `plan` event accidentally contains an explanation, not a plan.",
+      "de compileerfouten van de ombouw van bool naar string (`Printer3D.cs`, `SolderingIron.cs`) zelf opgelost, en het verschil in hoofdletters in de testuitvoer zelf gevonden. Daarna, met hulp tot trede 2 (stukken uit de casus aangewezen, Socratische vragen), zelf beredeneerd dat de status de toestand van het apparaat is (R10) en dat de overlapcontrole in `Reserve` dubbele boekingen afvangt (R1). Dat principe ook zelf toegepast: de tests gebruiken nu de statuswaarden uit de casus (test.unit-tests).": "fixed the compile errors from the change from bool to string (`Printer3D.cs`, `SolderingIron.cs`) on their own, and found the difference in capital letters in the test output on their own. Then, with help up to rung 2 (passages of the case pointed out, Socratic questions), reasoned that the status is the condition of the device (R10) and that the overlap check in `Reserve` catches double bookings (R1). Also applied that principle on their own: the tests now use the status values from the case (test.unit-tests).",
+      "transfertaak klaar voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`); ood.klassen-properties, ood.associaties en ood.encapsulatie na een transfertaak op een andere dag. test.unit-tests L2 → L3: met hint 0–1 nog 4/5.": "transfer task ready for ood.aggregatie-compositie and uml.klassendiagram (`/mastery-check <id>`); ood.klassen-properties, ood.associaties and ood.encapsulatie after a transfer task on another day. test.unit-tests L2 → L3: with hint 0–1 still 4/5.",
+      "dat het belangrijk is om goed de requirments door te lezen": "that it's important to read the requirements carefully",
+      "de status tekst was in het nederlands en de implementatie was in het engels, hierdoor was het niet lekker na te lezen en niet direct duidelijk of er ook rekening gehouden hoeftde te worden met boekingen, na het nagelezen te hebben werdt dit duidelijker": "the status text was in dutch and the implementation was in english, because of that it wasn't easy to check and not immediately clear whether bookings also had to be taken into account, after reading it again this became clearer"
     }
   }
 }
