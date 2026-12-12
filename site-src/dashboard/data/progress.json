@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-07",
-  "exportedAt": "2026-12-07T22:48:10.753Z",
+  "generatedAt": "2026-12-12",
+  "exportedAt": "2026-12-12T09:32:33.778Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -634,7 +634,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-07",
+      "lastSeen": "2026-12-12",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -3230,6 +3230,34 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mxk581hpmrrb",
+      "at": "2026-12-12T08:18:43.981Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 65,
+      "reviewRung": null,
+      "what": "NewOneOverlapsEarlierOneButNotLastOneCheck, StudentMakeReservationCheckSolderingIron, ThreeDPrinterStatusSetToDefective, StaffMakesExpenseClaim, LaserCutterCost, ThreeDPrinterStatusSetToInMaintenance, StaffMakesUnauthorisedExpenseClaim, SolderingIronOnMaxDuration, IroningDeviceCost, StudentUpgradesBalance, StudentMakeReservationCheck3DPrinterWithPlastic, StudentMakeReservationCheck3DPrinterWithoutPlastic, ThreeDPrinterStatus, StaffMakesReservation, VRCostTest, PrinterDeviceCost, StudentMakeOverlappingReservationCheckSolderingIron, SolderingIronOverMaxDuration",
+      "explained": true,
+      "explanation": "dat snap ik nog steeds niet goed, de docent zij dat de api onderdeel was van de application layer...\ndan zou de domein laag afhankelijk worden van de aplicatie laag en dat is niet de bedoeling omdat de bussines logica moet bepalen hoe de aplicatie laag werkt\ndie breken dan, dat is niet handig",
+      "explainedAt": "2026-12-12T08:51:11.856Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-12T08:50:25.668Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -3649,6 +3677,16 @@
       "hints": 1,
       "holds": 0,
       "denials": 1,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-12",
+      "sessions": 1,
+      "hints": 4,
+      "holds": 0,
+      "denials": 2,
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 0
@@ -4215,6 +4253,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen"
+    },
+    {
+      "date": "2026-12-12",
+      "n": 1,
+      "time": "07:43–10:40",
+      "skills": "web.aspnet-efcore (L2), test.unit-tests (L2), arch.lagen",
+      "plan": "\"ik wil mijn project gaan opslitsen in een domein, applicatie en infrastrctuur project en van mijn console-app een asp.net core project maken\"",
+      "confidenceBefore": "onbekend",
+      "wentWell": "De hele solution is omgebouwd naar een DDD-structuur (src/ met Domain, Application, Infrastructure, Api; tests/ met een NUnit-project per laag), met git mv zodat de geschiedenis bleef, en alle 18 bestaande tests bleven groen: gelukt met hulp tot trede 2 (test.unit-tests, arch.lagen). De verwijzingen Infrastructure → Domain en Api → Application koos de student na Socratische vragen (trede 1) zelf.",
+      "signals": "test.unit-tests L2 → L3: taken 10/5, gelukt 8/9, met hint 0–1 nog 4/5 (net niet). Transfertaak staat open voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`).",
+      "reflection": {
+        "learned": "\"het hulp meerdere projecten maken voor een ddd aanpak en unit tests voor deze projecten opzetten\"",
+        "confusing": "\"visual studie werdt geupdate en daardoor was .net 10 even niet geinstaleerd.\"",
+        "confidenceAfter": "2",
+        "nextStep": "\"in de volgende sessie hoop ik een refactor van MakReservation in SolderingIron te schrijven zodat er geen user meer meegegeven kan en hoeft te worden\""
+      },
+      "calibration": "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -4705,6 +4760,8 @@
       "omdat er eerst een hooftletter afweek failde de test, nu is dit niet meer zo een passed de test\nlees even mee in de eindopdracht, is deze implementatie van avalibility wel wat er gevraagd wordt of moet avalibility samenhangen met boeking en per defivce een tijd vragen en dan bij die tijd kijken of er een boeking is? of gaat het alleen om de status not avalibe by een defect?\ngeef duidelijker antwoord\nik denk dat ik naast de status defect ook de status avalibe en not avalibe gegeven moeten worden op basis van een reservering op die specefieke tijd voor dat aperaat\nnot avalible? of is dat niet nodig omdat een andere fuctie al dubbele boekings afvangt?\ndan zou die boeking worden geantuleerd mischien. ThreeDPrinterStatusSetToFalse was eerst hooftletter A maar dat is fout, moet kleine letter a zijn\nde status veranderd als het aperaat een storing melding heeft met de waarde hoog wat betreft urgentie. omdat het lochish is dat het tweede woordt in de string niet met hoofdletter geschreven wordt": "because at first one capital letter was different the test failed, now that's no longer the case and the test passed\nread along in the final assignment, is this implementation of availability actually what is asked, or should availability be tied to bookings and ask for a time per device and then check whether there is a booking at that time? or is it only about the status not available for a defect?\ngive a clearer answer\ni think that besides the status defective i should also give the status available and not available based on a reservation at that specific time for that device\nnot available? or is that not needed because another function already catches double bookings?\nthen that booking would maybe be cancelled. ThreeDPrinterStatusSetToFalse first had capital letter A but that is wrong, it should be lowercase a\nthe status changes when the device has a malfunction report with the value high for urgency. because it's logical that the second word in the string is not written with a capital letter",
       "ThreeDPrinterStatusSetToDefective": "ThreeDPrinterStatusSetToDefective",
       "deze statusen kwamen uit het document casus eindopdracht.pdf\ndan zou de reservering onterecht niet door gaan\ngeen regel, er zou niet een regel getriggerd moeten worden op een status die niet hoort te bestaan\ngeen regel, omdat: er zou niet een regel getriggerd moeten worden op een status die niet hoort te bestaan\nof het aparaat in onderhoud is, defecti is of gebruikt kan worden": "these statuses came from the document casus eindopdracht.pdf\nthen the reservation would wrongly not go through\nno rule, a rule shouldn't be triggered on a status that shouldn't exist\nno rule, because: a rule shouldn't be triggered on a status that shouldn't exist\nwhether the device is in maintenance, is defective or can be used",
+      "NewOneOverlapsEarlierOneButNotLastOneCheck, StudentMakeReservationCheckSolderingIron, ThreeDPrinterStatusSetToDefective, StaffMakesExpenseClaim, LaserCutterCost, ThreeDPrinterStatusSetToInMaintenance, StaffMakesUnauthorisedExpenseClaim, SolderingIronOnMaxDuration, IroningDeviceCost, StudentUpgradesBalance, StudentMakeReservationCheck3DPrinterWithPlastic, StudentMakeReservationCheck3DPrinterWithoutPlastic, ThreeDPrinterStatus, StaffMakesReservation, VRCostTest, PrinterDeviceCost, StudentMakeOverlappingReservationCheckSolderingIron, SolderingIronOverMaxDuration": "NewOneOverlapsEarlierOneButNotLastOneCheck, StudentMakeReservationCheckSolderingIron, ThreeDPrinterStatusSetToDefective, StaffMakesExpenseClaim, LaserCutterCost, ThreeDPrinterStatusSetToInMaintenance, StaffMakesUnauthorisedExpenseClaim, SolderingIronOnMaxDuration, IroningDeviceCost, StudentUpgradesBalance, StudentMakeReservationCheck3DPrinterWithPlastic, StudentMakeReservationCheck3DPrinterWithoutPlastic, ThreeDPrinterStatus, StaffMakesReservation, VRCostTest, PrinterDeviceCost, StudentMakeOverlappingReservationCheckSolderingIron, SolderingIronOverMaxDuration",
+      "dat snap ik nog steeds niet goed, de docent zij dat de api onderdeel was van de application layer...\ndan zou de domein laag afhankelijk worden van de aplicatie laag en dat is niet de bedoeling omdat de bussines logica moet bepalen hoe de aplicatie laag werkt\ndie breken dan, dat is niet handig": "I still do not really get that, the teacher said the api was part of the application layer...\nthen the domain layer would become dependent on the application layer and that is not the idea because the business logic should determine how the application layer works\nthose break then, that is not handy",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -4955,7 +5012,14 @@
       "de compileerfouten van de ombouw van bool naar string (`Printer3D.cs`, `SolderingIron.cs`) zelf opgelost, en het verschil in hoofdletters in de testuitvoer zelf gevonden. Daarna, met hulp tot trede 2 (stukken uit de casus aangewezen, Socratische vragen), zelf beredeneerd dat de status de toestand van het apparaat is (R10) en dat de overlapcontrole in `Reserve` dubbele boekingen afvangt (R1). Dat principe ook zelf toegepast: de tests gebruiken nu de statuswaarden uit de casus (test.unit-tests).": "fixed the compile errors from the change from bool to string (`Printer3D.cs`, `SolderingIron.cs`) on their own, and found the difference in capital letters in the test output on their own. Then, with help up to rung 2 (passages of the case pointed out, Socratic questions), reasoned that the status is the condition of the device (R10) and that the overlap check in `Reserve` catches double bookings (R1). Also applied that principle on their own: the tests now use the status values from the case (test.unit-tests).",
       "transfertaak klaar voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`); ood.klassen-properties, ood.associaties en ood.encapsulatie na een transfertaak op een andere dag. test.unit-tests L2 → L3: met hint 0–1 nog 4/5.": "transfer task ready for ood.aggregatie-compositie and uml.klassendiagram (`/mastery-check <id>`); ood.klassen-properties, ood.associaties and ood.encapsulatie after a transfer task on another day. test.unit-tests L2 → L3: with hint 0–1 still 4/5.",
       "dat het belangrijk is om goed de requirments door te lezen": "that it's important to read the requirements carefully",
-      "de status tekst was in het nederlands en de implementatie was in het engels, hierdoor was het niet lekker na te lezen en niet direct duidelijk of er ook rekening gehouden hoeftde te worden met boekingen, na het nagelezen te hebben werdt dit duidelijker": "the status text was in dutch and the implementation was in english, because of that it wasn't easy to check and not immediately clear whether bookings also had to be taken into account, after reading it again this became clearer"
+      "de status tekst was in het nederlands en de implementatie was in het engels, hierdoor was het niet lekker na te lezen en niet direct duidelijk of er ook rekening gehouden hoeftde te worden met boekingen, na het nagelezen te hebben werdt dit duidelijker": "the status text was in dutch and the implementation was in english, because of that it wasn't easy to check and not immediately clear whether bookings also had to be taken into account, after reading it again this became clearer",
+      "web.aspnet-efcore (L2), test.unit-tests (L2), arch.lagen": "web.aspnet-efcore (L2), test.unit-tests (L2), arch.lagen",
+      "\"ik wil mijn project gaan opslitsen in een domein, applicatie en infrastrctuur project en van mijn console-app een asp.net core project maken\"": "\"I want to split my project into a domain, application and infrastructure project and turn my console app into an asp.net core project\"",
+      "De hele solution is omgebouwd naar een DDD-structuur (src/ met Domain, Application, Infrastructure, Api; tests/ met een NUnit-project per laag), met git mv zodat de geschiedenis bleef, en alle 18 bestaande tests bleven groen: gelukt met hulp tot trede 2 (test.unit-tests, arch.lagen). De verwijzingen Infrastructure → Domain en Api → Application koos de student na Socratische vragen (trede 1) zelf.": "The whole solution was rebuilt into a DDD structure (src/ with Domain, Application, Infrastructure, Api; tests/ with an NUnit project per layer), using git mv so the history was kept, and all 18 existing tests stayed green: succeeded with help up to rung 2 (test.unit-tests, arch.lagen). The learner chose the references Infrastructure → Domain and Api → Application themselves after Socratic questions (rung 1).",
+      "test.unit-tests L2 → L3: taken 10/5, gelukt 8/9, met hint 0–1 nog 4/5 (net niet). Transfertaak staat open voor ood.aggregatie-compositie en uml.klassendiagram (`/mastery-check <id>`).": "test.unit-tests L2 → L3: tasks 10/5, succeeded 8/9, with hint 0–1 still 4/5 (just short). Transfer task is open for ood.aggregatie-compositie and uml.klassendiagram (`/mastery-check <id>`).",
+      "\"het hulp meerdere projecten maken voor een ddd aanpak en unit tests voor deze projecten opzetten\"": "\"the help making multiple projects for a ddd approach and setting up unit tests for these projects\"",
+      "\"visual studie werdt geupdate en daardoor was .net 10 even niet geinstaleerd.\"": "\"visual studio was being updated and because of that .net 10 was briefly not installed.\"",
+      "\"in de volgende sessie hoop ik een refactor van MakReservation in SolderingIron te schrijven zodat er geen user meer meegegeven kan en hoeft te worden\"": "\"in the next session I hope to write a refactor of MakReservation in SolderingIron so that a user no longer can or needs to be passed in\""
     }
   }
 }
