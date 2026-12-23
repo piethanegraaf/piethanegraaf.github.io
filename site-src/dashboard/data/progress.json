@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedAt": "2026-12-23",
-  "exportedAt": "2026-12-23T16:47:27.485Z",
+  "exportedAt": "2026-12-23T21:03:25.528Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -733,6 +733,42 @@
       ]
     },
     {
+      "id": "test.unit-tests.grens-inclusief",
+      "parent": "test.unit-tests",
+      "kind": null,
+      "level": "L1",
+      "titles": null,
+      "title": "grens inclusief of exclusief (minstens → >=)",
+      "nextReview": null,
+      "intervalIndex": 0,
+      "lastReview": null,
+      "lastSeen": null,
+      "placement": "done",
+      "start": {
+        "at": "2026-12-23T18:51:56.395Z",
+        "open": false
+      },
+      "windowSince": "2026-12-23T18:51:56.391Z",
+      "placementTask": null,
+      "history": [
+        {
+          "at": "2026-12-23",
+          "changedAt": "2026-12-23T18:51:56.391Z",
+          "from": null,
+          "to": "L1",
+          "note": "aangemaakt",
+          "notes": {
+            "nl": "aangemaakt",
+            "en": "created"
+          },
+          "auto": false,
+          "placement": false,
+          "kind": "manual",
+          "task": null
+        }
+      ]
+    },
+    {
       "id": "ood.interfaces",
       "parent": null,
       "kind": null,
@@ -768,14 +804,14 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": null,
-      "placement": "pending",
+      "lastSeen": "2026-12-23",
+      "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
         "open": true
       },
-      "windowSince": null,
-      "placementTask": null,
+      "windowSince": "2026-12-23T19:22:54.704Z",
+      "placementTask": "my0hrx2a6gce",
       "history": []
     },
     {
@@ -3470,6 +3506,210 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "my0gu6v4iyz5",
+      "at": "2026-12-23T18:28:11.969Z",
+      "skill": "test.unit-tests",
+      "source": "done",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 8,
+      "reviewRung": null,
+      "what": "R5: expected count fixed in UT_VRSetAvalibleButWithinCleaningTime",
+      "explained": true,
+      "explanation": "because the first reservation should go trough, only the second reservation should fail leading to one reservation in the list\nde 15 minute cleaning rule, because the time between is only 5 minutes",
+      "explainedAt": "2026-12-23T18:29:51.151Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T18:28:58.000Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my0h8itawfqi",
+      "at": "2026-12-23T18:39:20.639Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 3,
+      "reviewRung": null,
+      "what": "UT_VRSetAvalibleAftherCleaningTime",
+      "explained": true,
+      "explanation": "i forgot to add the test tag again, that was why the count was not going up\nit ignorese them\nbecause the unit tests are ignored",
+      "explainedAt": "2026-12-23T18:41:48.366Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T18:40:31.012Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-23T18:40:49.052Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my0hdlu1r5bi",
+      "at": "2026-12-23T18:43:17.833Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 4,
+      "reviewRung": null,
+      "what": "UT_VRSetAvalibleButOnCleaningTime",
+      "explained": true,
+      "explanation": "15 minuten\nschoonmaaktijd tussen\nsessies en niet 14 minuten en 59 seconden dus daarom gekozen voor groter dan in plaats van groter dan on gelijk\nnee, het zit er niet tussen, pas de seconde er na zit het er tussen\nwe gaan voor de gewone lezing, ik ga het aanpassen\nkijk of ik de taak nu goed afgerond heb\nals je zegt vanaf 18 jaar, mag je ook als je 18 bent meedoen. dus vandaar\ndan zou deze gewijgerd worden omdat de grenswaarde er dan niet binnen valt, groter dan of gelijk tekens achter elkaar zorgen dat de grenswaarde wel mee telt",
+      "explainedAt": "2026-12-23T18:50:39.798Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T18:45:03.579Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-23T18:46:11.243Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-23T18:49:14.999Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my0hrx2a6gce",
+      "at": "2026-12-23T19:20:42.118Z",
+      "skill": "ood.exceptions",
+      "source": "done",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 38,
+      "reviewRung": null,
+      "what": "R1: eigen OverLappingReservationException + 3 tests",
+      "explained": true,
+      "explanation": "omdat Exception een hele implementatie heeft die elke exeptie moet gebruiken en nu weet ik specefieker wat er fout gaat in plaats van een generieke exeption",
+      "explainedAt": "2026-12-23T19:22:54.700Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my0kj1k77flg",
+      "at": "2026-12-23T20:11:30.344Z",
+      "skill": "ood.exceptions",
+      "source": "done",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 37,
+      "reviewRung": null,
+      "what": "R2+R3: eigen exceptions, LaserCutter-duur gerepareerd",
+      "explained": true,
+      "explanation": "omdat ik de start en eindtijd met elkaar heb omgedraaid\nomdat dit de wortel van het probleem op lost\nomdat het dan lijkt alsof er echte tijd zit in de reservering terwijl de reservering helemaal niet kan",
+      "explainedAt": "2026-12-23T20:13:26.096Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T20:12:05.853Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-23T20:12:31.635Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my0kw4o9yel2",
+      "at": "2026-12-23T20:21:40.905Z",
+      "skill": "ood.exceptions",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 4,
+      "reviewRung": null,
+      "what": "UT_StudentMakesLaserCutterReservationWithNoCertification",
+      "explained": true,
+      "explanation": "ik was even vergeten er 0 van te maken omdat ik dit over het hooft had gezien maar er worden natuurlijk helemaal geen reserveringen gemaakt vanwege de exeption",
+      "explainedAt": "2026-12-23T20:23:33.732Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my0lp7bl7w3u",
+      "at": "2026-12-23T20:46:12.618Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 23,
+      "reviewRung": null,
+      "what": "ThreeDOverMaxDuration, VROverMaxDuration",
+      "explained": true,
+      "explanation": "omdat negatieve minuten altijd kleiner waren dat de max tijd\nomdat ik niet teste voor een scenario waarbij bij deze aparaten de max tijd overschreven werdt dus ik wist niet of deze check wel goed werkte, de max tijd check zeg maar",
+      "explainedAt": "2026-12-23T20:50:14.086Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T20:47:53.814Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -3689,6 +3929,78 @@
       "skill": "test.unit-tests",
       "tests": 2,
       "fixed": true
+    },
+    {
+      "at": "2026-12-23T19:07:43.343Z",
+      "skill": null,
+      "tests": 3,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-23T19:20:05.361Z",
+      "skill": null,
+      "tests": 3,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-23T19:44:10.032Z",
+      "skill": null,
+      "tests": 4,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-23T19:48:45.749Z",
+      "skill": null,
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-23T19:50:49.881Z",
+      "skill": null,
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-23T19:50:49.882Z",
+      "skill": null,
+      "tests": 2,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-23T19:56:21.346Z",
+      "skill": null,
+      "tests": 3,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-23T20:09:22.226Z",
+      "skill": null,
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-23T20:09:22.227Z",
+      "skill": null,
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-23T20:10:13.837Z",
+      "skill": null,
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-23T20:46:12.600Z",
+      "skill": null,
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-23T20:51:53.671Z",
+      "skill": null,
+      "tests": 1,
+      "fixed": true
     }
   ],
   "overrides": [
@@ -3739,10 +4051,10 @@
     {
       "skill": "test.unit-tests",
       "dir": "up",
-      "text": "test.unit-tests: 10/10 gelukt (≥ 85%), 7 met hint 0–1",
+      "text": "test.unit-tests: 10/10 gelukt (≥ 85%), 10 met hint 0–1",
       "texts": {
-        "nl": "test.unit-tests: 10/10 gelukt (≥ 85%), 7 met hint 0–1",
-        "en": "test.unit-tests: 10/10 succeeded (≥ 85%), 7 with hint 0–1"
+        "nl": "test.unit-tests: 10/10 gelukt (≥ 85%), 10 met hint 0–1",
+        "en": "test.unit-tests: 10/10 succeeded (≥ 85%), 10 with hint 0–1"
       }
     },
     {
@@ -3998,13 +4310,13 @@
     },
     {
       "date": "2026-12-23",
-      "sessions": 1,
-      "hints": 2,
+      "sessions": 2,
+      "hints": 5,
       "holds": 0,
-      "denials": 1,
+      "denials": 4,
       "overridesUsed": 0,
       "reviewHelp": 0,
-      "helpDropped": 0
+      "helpDropped": 2
     }
   ],
   "diary": [
@@ -4636,6 +4948,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → lukte met trede ≤ 1 (4 van 6 op trede 0) → niet te bepalen"
+    },
+    {
+      "date": "2026-12-23",
+      "n": 2,
+      "time": "2026-12-23 18:19–±20:55 (UTC)",
+      "skills": "test.unit-tests (L2), ood.exceptions (L2, geplaatst), cs.basis.datum-tijd (L2) · eindopdracht Makerlab (beoordeeld werk)",
+      "plan": "\"what is the next task?\" → R5 (schoonmaaktijd VR) en eigen exceptions R1–R3",
+      "confidenceBefore": "onbekend (antwoord \"1\" was \"begin met taak 1\")",
+      "wentWell": "R5 af met grenstests, en R1–R3 (plus R4 en filament) met eigen exception-types, alles getest en groen. Zelfstandig (trede 0): de verwachting in de R5-test zelf gecorrigeerd, en de certificaat-exception met test. Gelukt met hulp tot trede 1: R2/R3 en de duurtests voor Printer3D en VrSet. Met hulp tot trede 2: de grens \"minstens 15\" als >=. Het leren zat in grenswaarden (inclusief/exclusief) en in de duurberekening met DateTime; het patroon van de lasersnijder daarna zelf herkend bij de andere apparaten.",
+      "signals": "test.unit-tests L2 → L3: 10/10 gelukt, 10 met hint 0–1 → typ \"ja, doorzetten test.unit-tests\". Transfertaken open voor ood.aggregatie-compositie, uml.klassendiagram, ood.klassen-properties, ood.associaties, ood.encapsulatie.",
+      "reflection": {
+        "learned": "custom exeptions maken",
+        "confusing": "de negative tijd door mijn volgorder",
+        "confidenceAfter": "3",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte met trede ≤ 2 (2 van 7 op trede 0) → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -4692,6 +5021,16 @@
     {
       "at": "2026-11-26T14:22:28.659Z",
       "skill": "uml.klassendiagram",
+      "rung": 2
+    },
+    {
+      "at": "2026-12-23T19:34:08.204Z",
+      "skill": "ood.exceptions",
+      "rung": 1
+    },
+    {
+      "at": "2026-12-23T20:17:29.219Z",
+      "skill": "ood.exceptions",
       "rung": 2
     }
   ],
@@ -4997,6 +5336,27 @@
       "rung": 3,
       "taskSkill": "test.unit-tests",
       "task": "mxkr7d8bt0sb"
+    },
+    {
+      "at": "2026-12-23T18:54:25.570Z",
+      "skill": "ood.exceptions",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "my0hrx2a6gce"
+    },
+    {
+      "at": "2026-12-23T20:13:26.077Z",
+      "skill": "cs.basis.datum-tijd",
+      "rung": 2,
+      "taskSkill": "ood.exceptions",
+      "task": "my0kliv0fn54"
+    },
+    {
+      "at": "2026-12-23T20:44:17.361Z",
+      "skill": "cs.basis.datum-tijd",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "my0lp7bl7w3u"
     }
   ],
   "microProposals": [
@@ -5026,6 +5386,7 @@
       "teruggedraaid: verouderd bewijs (#32) en ongevraagde hints (#48)": "reverted: outdated evidence (#32) and unsolicited hints (#48)",
       "testuitvoer lezen": "reading test output",
       "wat een test controleert: zichtbaar gedrag": "what a test checks: visible behaviour",
+      "grens inclusief of exclusief (minstens → >=)": "boundary inclusive or exclusive (at least → >=)",
       "rol als associatie of rolklasse in plaats van subklasse": "role as an association or role class instead of a subclass",
       "State pattern / toestandsmachine": "State pattern / state machine",
       "Testtechnieken: equivalentieklassen, grenswaarden, beslissingstabel, toestanden": "Test techniques: equivalence classes, boundary values, decision table, states",
@@ -5175,6 +5536,20 @@
       "i forgot to add the [test] tag above the test fuction because i was not carefull enough to check if i had, ones i added it, the test worked again\nyou think all the tests pass while actualy the tests are not run this is dangerous because this can give you a false sense of security": "i forgot to add the [test] tag above the test fuction because i was not carefull enough to check if i had, ones i added it, the test worked again\nyou think all the tests pass while actualy the tests are not run this is dangerous because this can give you a false sense of security",
       "UT_VRSetAvalible": "UT_VRSetAvalible",
       "I incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set\nI incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set because it is not in the requirments": "I incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set\nI incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set because it is not in the requirments",
+      "R5: expected count fixed in UT_VRSetAvalibleButWithinCleaningTime": "R5: expected count fixed in UT_VRSetAvalibleButWithinCleaningTime",
+      "because the first reservation should go trough, only the second reservation should fail leading to one reservation in the list\nde 15 minute cleaning rule, because the time between is only 5 minutes": "because the first reservation should go through, only the second reservation should fail leading to one reservation in the list\nthe 15 minute cleaning rule, because the time between is only 5 minutes",
+      "UT_VRSetAvalibleAftherCleaningTime": "UT_VRSetAvalibleAftherCleaningTime",
+      "i forgot to add the test tag again, that was why the count was not going up\nit ignorese them\nbecause the unit tests are ignored": "i forgot to add the test tag again, that was why the count was not going up\nit ignores them\nbecause the unit tests are ignored",
+      "UT_VRSetAvalibleButOnCleaningTime": "UT_VRSetAvalibleButOnCleaningTime",
+      "15 minuten\nschoonmaaktijd tussen\nsessies en niet 14 minuten en 59 seconden dus daarom gekozen voor groter dan in plaats van groter dan on gelijk\nnee, het zit er niet tussen, pas de seconde er na zit het er tussen\nwe gaan voor de gewone lezing, ik ga het aanpassen\nkijk of ik de taak nu goed afgerond heb\nals je zegt vanaf 18 jaar, mag je ook als je 18 bent meedoen. dus vandaar\ndan zou deze gewijgerd worden omdat de grenswaarde er dan niet binnen valt, groter dan of gelijk tekens achter elkaar zorgen dat de grenswaarde wel mee telt": "15 minutes\ncleaning time between\nsessions and not 14 minutes and 59 seconds so that's why I chose greater than instead of greater than or equal\nno, it isn't in between, only the second after that is it in between\nwe're going with the normal reading, I'll change it\ncheck whether I finished the task correctly now\nif you say from 18 years old, you can also join when you're 18. so that's why\nthen it would be rejected because the boundary value doesn't fall inside it, greater than or equal signs next to each other make the boundary value count",
+      "R1: eigen OverLappingReservationException + 3 tests": "R1: own OverLappingReservationException + 3 tests",
+      "omdat Exception een hele implementatie heeft die elke exeptie moet gebruiken en nu weet ik specefieker wat er fout gaat in plaats van een generieke exeption": "because Exception has a whole implementation that every exception has to use and now I know more specifically what goes wrong instead of a generic exception",
+      "R2+R3: eigen exceptions, LaserCutter-duur gerepareerd": "R2+R3: own exceptions, LaserCutter duration fixed",
+      "omdat ik de start en eindtijd met elkaar heb omgedraaid\nomdat dit de wortel van het probleem op lost\nomdat het dan lijkt alsof er echte tijd zit in de reservering terwijl de reservering helemaal niet kan": "because I swapped the start and end time\nbecause this solves the root of the problem\nbecause then it looks like there's real time in the reservation while the reservation isn't possible at all",
+      "UT_StudentMakesLaserCutterReservationWithNoCertification": "UT_StudentMakesLaserCutterReservationWithNoCertification",
+      "ik was even vergeten er 0 van te maken omdat ik dit over het hooft had gezien maar er worden natuurlijk helemaal geen reserveringen gemaakt vanwege de exeption": "I had forgotten to make it 0 because I had overlooked it but of course no reservations are made at all because of the exception",
+      "ThreeDOverMaxDuration, VROverMaxDuration": "ThreeDOverMaxDuration, VROverMaxDuration",
+      "omdat negatieve minuten altijd kleiner waren dat de max tijd\nomdat ik niet teste voor een scenario waarbij bij deze aparaten de max tijd overschreven werdt dus ik wist niet of deze check wel goed werkte, de max tijd check zeg maar": "because negative minutes were always smaller than the max time\nbecause I didn't test for a scenario where the max time was exceeded for these devices so I didn't know whether this check worked properly, the max time check I mean",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -5452,7 +5827,16 @@
       "test.unit-tests L2 → L3: 10/10 gelukt, 7 met hint 0–1. Bevestigen met \"ja, doorzetten test.unit-tests\" of `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"10/10 gelukt\"`. Verder transfertaken open voor ood.aggregatie-compositie en uml.klassendiagram.": "test.unit-tests L2 → L3: 10/10 succeeded, 7 with hint 0–1. Confirm with \"ja, doorzetten test.unit-tests\" or `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"10/10 gelukt\"`. Transfer tasks still open for ood.aggregatie-compositie and uml.klassendiagram.",
       "vooraf onbekend → lukte met trede ≤ 1 (4 van 6 op trede 0) → niet te bepalen": "beforehand unknown → succeeded with rung ≤ 1 (4 of 6 at rung 0) → cannot be determined",
       "to spot when code belongs in the parent class and when it belongs in the child class": "to spot when code belongs in the parent class and when it belongs in the child class",
-      "when i forgot to add the test tag and all tests stayed green": "when i forgot to add the test tag and all tests stayed green"
+      "when i forgot to add the test tag and all tests stayed green": "when i forgot to add the test tag and all tests stayed green",
+      "2026-12-23 18:19–±20:55 (UTC)": "2026-12-23 18:19–±20:55 (UTC)",
+      "test.unit-tests (L2), ood.exceptions (L2, geplaatst), cs.basis.datum-tijd (L2) · eindopdracht Makerlab (beoordeeld werk)": "test.unit-tests (L2), ood.exceptions (L2, placed), cs.basis.datum-tijd (L2) · final assignment Makerlab (graded work)",
+      "\"what is the next task?\" → R5 (schoonmaaktijd VR) en eigen exceptions R1–R3": "\"what is the next task?\" → R5 (VR cleaning time) and own exceptions R1–R3",
+      "onbekend (antwoord \"1\" was \"begin met taak 1\")": "unknown (answer \"1\" meant \"start with task 1\")",
+      "R5 af met grenstests, en R1–R3 (plus R4 en filament) met eigen exception-types, alles getest en groen. Zelfstandig (trede 0): de verwachting in de R5-test zelf gecorrigeerd, en de certificaat-exception met test. Gelukt met hulp tot trede 1: R2/R3 en de duurtests voor Printer3D en VrSet. Met hulp tot trede 2: de grens \"minstens 15\" als >=. Het leren zat in grenswaarden (inclusief/exclusief) en in de duurberekening met DateTime; het patroon van de lasersnijder daarna zelf herkend bij de andere apparaten.": "R5 done with boundary tests, and R1–R3 (plus R4 and filament) with own exception types, all tested and green. Independently (rung 0): corrected the expectation in the R5 test, and the certificate exception with a test. Succeeded with help up to rung 1: R2/R3 and the duration tests for Printer3D and VrSet. With help up to rung 2: the boundary \"at least 15\" as >=. The learning was in boundary values (inclusive/exclusive) and in the duration calculation with DateTime; afterwards recognized the laser cutter pattern in the other devices on their own.",
+      "test.unit-tests L2 → L3: 10/10 gelukt, 10 met hint 0–1 → typ \"ja, doorzetten test.unit-tests\". Transfertaken open voor ood.aggregatie-compositie, uml.klassendiagram, ood.klassen-properties, ood.associaties, ood.encapsulatie.": "test.unit-tests L2 → L3: 10/10 succeeded, 10 with hint 0–1 → type \"ja, doorzetten test.unit-tests\". Transfer tasks open for ood.aggregatie-compositie, uml.klassendiagram, ood.klassen-properties, ood.associaties, ood.encapsulatie.",
+      "vooraf onbekend → lukte met trede ≤ 2 (2 van 7 op trede 0) → niet te bepalen": "beforehand unknown → succeeded with rung ≤ 2 (2 of 7 at rung 0) → cannot be determined",
+      "custom exeptions maken": "making custom exceptions",
+      "de negative tijd door mijn volgorder": "the negative time because of my order"
     }
   }
 }
