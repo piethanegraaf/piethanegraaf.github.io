@@ -20,6 +20,11 @@
 //   node .claude/hooks/skill.mjs replay <transcript.jsonl> [--dry-run]   (recover explanations a hook missed)
 //   node .claude/hooks/skill.mjs since-export              what is new since the last dashboard export, and after /diary
 //                                                           the question "Update the dashboard now?" (nothing when it is off)
+//   node .claude/hooks/skill.mjs setting configRepo <owner/name>|off   (the private repo of the settings page)
+//   node .claude/hooks/skill.mjs sync                      the rules per mode now, and how to fetch new ones
+//   node .claude/hooks/skill.mjs sync --from <file>|- [--yes]   check a config.json of the settings page (a file, or stdin
+//                                                           from `gh api ...`) and show what changes; --yes takes it over
+//                                                           (the harness itself never goes on the network: see core/config.mjs)
 // The guard blocks Claude from running any command except list, status and since-export (they only read).
 // There is deliberately NO command to mark a task as explained: that only happens via
 // an explanation in your own words in the chat (checked by reflect-gate.mjs). `replay` does not
@@ -34,9 +39,12 @@ import {
   lapseTasks, afterTask, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
   activeMinutesSince, readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
   sinceExportLine, dashboardAfterDiary, parseDashboardRepo, addMicro, conceptHelpOf, readEvents,
-  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf,
+  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf, readStdin,
 } from "../core/lib.mjs";
 import { EXPLAIN_MARK } from "../core/patterns.mjs";
+import { HOST } from "../core/host.mjs";
+import { loadConfig, syncConfig, changeLine, configRepoOf, deviationText } from "../core/config.mjs";
+import { REPO_RE, SETTINGS_PAGE, syncCommand } from "../core/ruleset.mjs";
 
 const [cmd, ...args] = process.argv.slice(2);
 const data = loadSkills();
@@ -64,6 +72,11 @@ function status() {
   const pend = pendingTasks();
   console.log(t("cli.status.today", { day: today() }) +
     (data.settings?.examDate ? t("cli.status.exam", { exam: data.settings.examDate }) : t("cli.status.noExam")));
+  // The rules of the settings page, when the learner changed any (skill.mjs sync shows them).
+  const cfg = loadConfig();
+  const changed = deviationText(cfg).length;
+  if (cfg.invalid) console.log(t("cli.sync.invalid"));
+  else if (changed) console.log(t("cli.status.settings", { n: changed }));
   console.log("\n" + t("cli.status.reviews", { list: due.length ? due.map((s) => s.id).join(", ") : t("cli.none") }));
   const lapsed = allTasks().filter((x) => x.lapsed).slice(-5);
   if (lapsed.length) console.log(t("cli.status.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
@@ -339,6 +352,19 @@ switch (cmd) {
       console.log(`${key} = ${r.value}`);
       break;
     }
+    if (key === "configRepo") {
+      // The private repo of the settings page (settings page of 23 Dec 2026): owner/name (or its GitHub URL), or off.
+      // The event does not name it: a repo name holds a user name.
+      const v = value.trim().replace(/^https:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+      if (v !== "off" && !REPO_RE.test(v)) exit("cli.setting.badConfigRepo", { value });
+      data.settings = data.settings ?? {};
+      data.settings.configRepo = v === "off" ? null : v;
+      saveSkills(data);
+      logEvent({ type: "setting", key, value: v === "off" ? "off" : "set" });
+      console.log(`${key} = ${v}`);
+      if (v !== "off") console.log(t("cli.sync.how", { cmd: syncCommand(v, { host: HOST }), page: SETTINGS_PAGE }));
+      break;
+    }
     if (key === "graded") {
       // Graded work (setup of 13 Nov, #49, #50, #54): only the learner sets it, and it is logged.
       //   setting graded add|remove "<path or glob>"   absolute (also outside this project), or relative to it
@@ -388,6 +414,57 @@ switch (cmd) {
     saveSkills(data);
     logEvent({ type: "setting", key, value });
     console.log(`${key} = ${value}`);
+    break;
+  }
+  case "sync": {
+    // The rules per mode from the settings page (core/config.mjs). The harness does not go on the network: the
+    // learner's own gh fetches the file (or the learner downloads it from the page), sync only reads it.
+    const k = args.indexOf("--from");
+    const apply = args.includes("--yes");
+    const unknown = args.filter((a, i) => /^-/.test(a) && a !== "-" && !["--from", "--yes"].includes(a) && !(k !== -1 && i === k + 1));
+    if (unknown.length) exit("cli.sync.usage");
+    if (k === -1) {
+      const cfg = loadConfig();
+      const repo = configRepoOf(data);
+      console.log(cfg.invalid ? t("cli.sync.invalid") : cfg.synced ? t("cli.sync.state", { day: String(cfg.appliedAt ?? "").slice(0, 10) || "-", hash: cfg.hash }) : t("cli.sync.never"));
+      const lines = deviationText(cfg);
+      // "never" and "invalid" already say that every rule has its default.
+      if (lines.length) console.log(t("cli.sync.deviations", { n: lines.length }) + "\n" + lines.join("\n"));
+      else if (cfg.synced && !cfg.invalid) console.log(t("cli.sync.defaults"));
+      console.log("\n" + (repo ? t("cli.sync.how", { cmd: syncCommand(repo, { host: HOST }), page: SETTINGS_PAGE }) : t("cli.sync.noRepo", { page: SETTINGS_PAGE })));
+      break;
+    }
+    const from = args[k + 1];
+    if (!from) exit("cli.sync.usage");
+    let text = null;
+    try {
+      if (from === "-") text = await readStdin();
+      else {
+        const file = path.resolve(from);
+        const st = fs.statSync(file);
+        if (st.isFile() && st.size <= 256 * 1024) text = fs.readFileSync(file, "utf8");
+      }
+    } catch { text = null; }
+    if (text === null) exit("cli.sync.badFile", { file: from });
+    const r = syncConfig(data, text, { apply, source: from === "-" ? "stdin" : "file" });
+    for (const w of r.warnings) console.log(t("cli.sync.warning", { text: w }));
+    if (!r.ok) {
+      for (const e of r.errors) console.error(t("cli.sync.error", { text: e }));
+      process.exit(1);
+    }
+    if (r.changes.length) {
+      console.log(t("cli.sync.changes", { n: r.changes.length }));
+      for (const c of r.changes) console.log("  " + changeLine(c));
+    } else console.log(t(r.applied ? "cli.sync.firstSync" : "cli.sync.upToDate"));
+    if (!apply) {
+      if (r.changes.length) console.log("\n" + t("cli.sync.dryRun"));
+      break;
+    }
+    if (r.applied) {
+      console.log("\n" + t("cli.sync.applied", { hash: r.hash }));
+      if (r.logged) console.log(t("cli.sync.logged", { n: r.logged }));
+      for (const f of r.files) console.log(t("cli.sync.rulesFile", { file: f }));
+    }
     break;
   }
   default:

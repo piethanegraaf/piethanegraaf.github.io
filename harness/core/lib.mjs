@@ -447,6 +447,16 @@ export function gradedOf(data) {
   return { paths, bases, aiLevel, maxRung, logDir, res };
 }
 
+// Only the AI-use log of graded work. The rules of graded work can be changed on the settings page (23 Dec 2026);
+// with graded.no-write off Claude may write the work itself, but never the log (graded.ai-log is locked).
+export function gradedLogOnly(G) {
+  if (!G) return null;
+  const res = [new RegExp(`^${escapeRe(G.logDir)}(?:/.*)?$`, "i")];
+  const real = realPath(G.logDir).split(path.sep).join("/");
+  if (real.toLowerCase() !== G.logDir.toLowerCase()) res.push(new RegExp(`^${escapeRe(real)}(?:/.*)?$`, "i"));
+  return { ...G, paths: [G.logDir], bases: [G.logDir], res };
+}
+
 // Is p (relative to cwd) graded work, or the AI-use log? The record itself (learningDir, with the diary) is not.
 export function isGradedPath(data, p, cwd = ROOT, G = gradedOf(data)) {
   if (!G || p === undefined || p === null || p === "") return false;
@@ -1853,7 +1863,7 @@ export function catchUpSessions(data, currentSid, { days = 7, limit = 1, now = D
     if (!last || now - last > days * 86400000 || (!st.endedAt && now - last < idle)) continue;
     const w = sessionWork(sid, st, events);
     if (!w.has || diaryHasSession(sid, { all: true })) continue;
-    out.push({ sid, last, minutes: w.minutes, kinds: w.kinds });
+    out.push({ sid, last, minutes: w.minutes, kinds: w.kinds, graded: Boolean(st.graded) });
   }
   return out.sort((a, b) => b.last - a.last).slice(0, limit);
 }

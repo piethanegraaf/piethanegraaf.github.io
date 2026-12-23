@@ -1,0 +1,504 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://piethanegraaf.github.io/settings/config.schema.json",
+  "title": "Learning harness: settings per mode (config.json)",
+  "description": "Written by the settings page in the learner's private repo; read by `skill.mjs sync`. Modes: L0-L4 (the level of a skill), placement (a new skill whose placement is open) and graded (graded work); session rules have practice and graded. A mode the file leaves out has its default.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "rules"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "rules": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z]+(\\.[a-z0-9-]+)+$"
+      },
+      "properties": {
+        "guard.write-code": {
+          "type": "object",
+          "description": "The guard blocks writing and deleting the learner's code (guard). Write, Edit and shell commands that change code files (settings.codeExtensions) of a skill in this mode are refused. The learner can still allow it for a while with an override.",
+          "properties": {
+            "L0": {
+              "type": "boolean",
+              "default": false
+            },
+            "L1": {
+              "type": "boolean",
+              "default": true
+            },
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "L3": {
+              "type": "boolean",
+              "default": true
+            },
+            "L4": {
+              "type": "boolean",
+              "default": false
+            },
+            "placement": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "guard.build": {
+          "type": "object",
+          "description": "The guard blocks building, running and testing the learner's code (guard). Commands from settings.buildCommands (dotnet build, test, run …) and check.mjs are refused for a skill in this mode. The learner runs them and shares the outcome.",
+          "properties": {
+            "L0": {
+              "type": "boolean",
+              "default": false
+            },
+            "L1": {
+              "type": "boolean",
+              "default": true
+            },
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "L3": {
+              "type": "boolean",
+              "default": true
+            },
+            "L4": {
+              "type": "boolean",
+              "default": false
+            },
+            "placement": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "guard.l1-todo": {
+          "type": "object",
+          "description": "At L1, a skeleton with TODO(human) gaps is allowed (guard). Claude may write a skeleton as long as every gap stays a // TODO(human) and no gap is filled or removed. Off: at L1 every write to the learner's code is refused, as at L2.",
+          "properties": {
+            "L1": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "ladder.gated": {
+          "type": "object",
+          "description": "A new hint rung only unlocks after a visible attempt (prompt-gate). One rung at a time: after changed code, a shared error or test outcome, a hypothesis, or the stuck timer. Off: on a request for help every rung up to 4 is available at once; Claude still marks the rung it gives.",
+          "properties": {
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "placement": {
+              "type": "boolean",
+              "default": true
+            },
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "ladder.timer": {
+          "type": "object",
+          "description": "The stuck timer unlocks the next rung (prompt-gate). After settings.stuckTimerMinutes of active time without progress (default 12), the next rung unlocks without a new attempt. Off: only a visible attempt unlocks a rung. For a new skill (placement open) time never counts.",
+          "properties": {
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "ladder.no-solution": {
+          "type": "object",
+          "description": "No worked solution (rung 5), not even on request (prompt-gate). Normally a worked solution is possible after rung 4, when the learner asks for it and confirms; the task then counts as not succeeded. On: the ladder stops at rung 4. In graded work rung 5 never exists.",
+          "properties": {
+            "L2": {
+              "type": "boolean",
+              "default": false
+            },
+            "placement": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "graded.no-write": {
+          "type": "object",
+          "description": "Claude writes nothing in graded work (guard). No code, text, diagram, pipeline, commit or push in the paths of settings.graded, also outside this folder. Off: Claude may write there. Code or text made by AI in graded work can count as fraud; every change of this rule goes into the AI-use log.",
+          "properties": {
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "graded.no-build": {
+          "type": "object",
+          "description": "Claude does not build or test graded work (guard). Building and testing graded work is the student's own step, as at L2.",
+          "properties": {
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "graded.tooling": {
+          "type": "object",
+          "description": "Fixed tooling is allowed in graded work (guard). Generators and fixed commands make the content, not the AI: dotnet new with a fixed template, dotnet sln add, dotnet add reference|package, git init, git remote add, git branch -m, mkdir and the arc42 scaffold. Each becomes a row \"tooling (no AI content)\" in the AI-use log. Off: these are refused too.",
+          "properties": {
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "graded.ladder": {
+          "type": "object",
+          "description": "The hint ladder of L2 holds at every level (prompt-gate). In graded work every skill gets the L2 ladder, up to settings.graded.maxRung (at most 4). Off: the level of the skill decides how Claude helps; the highest rung stays maxRung.",
+          "properties": {
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "graded.ai-log": {
+          "type": "object",
+          "description": "Every answer goes into the AI-use log (stop-hook, always on). A row per answer with the rung and the kind of help, plus an export of the session. Always on: every change to the rules of graded work is logged here as well.",
+          "properties": {
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "session.diary": {
+          "type": "object",
+          "description": "Closing waits for the diary (stop-hook). When the learner wants to stop, the Stop hook blocks closing (at most twice) until /diary has written the reflection of this session. Off: the session can close without a diary entry.",
+          "properties": {
+            "practice": {
+              "type": "boolean",
+              "default": true
+            },
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "session.hour-nudge": {
+          "type": "object",
+          "description": "After an hour, suggest wrapping up (prompt-gate). After an hour of active time (breaks do not count) Claude suggests wrapping up with /diary, once per session.",
+          "properties": {
+            "practice": {
+              "type": "boolean",
+              "default": true
+            },
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "text.no-compiler": {
+          "type": "object",
+          "description": "Do not be the compiler (text). When the learner asks to check the code again without build or test output, Claude first asks them to build or test themselves and paste the result. Pointing at each error is help of rung 2 or higher.",
+          "properties": {
+            "L1": {
+              "type": "boolean",
+              "default": true
+            },
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "L3": {
+              "type": "boolean",
+              "default": true
+            },
+            "placement": {
+              "type": "boolean",
+              "default": true
+            },
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "text.one-problem": {
+          "type": "object",
+          "description": "One problem per answer (text). Claude names only the most fundamental problem, and gives nothing up front about parts the learner has not started yet.",
+          "properties": {
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "L3": {
+              "type": "boolean",
+              "default": true
+            },
+            "placement": {
+              "type": "boolean",
+              "default": true
+            },
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "text.secure-examples": {
+          "type": "object",
+          "description": "Examples never teach an insecure pattern (text). No SQL built from strings, unencoded user input in HTML or a log, secrets in code, System.Random for a token, or switched-off certificate checks, also not in short examples. A shortcut is named in a comment.",
+          "properties": {
+            "L0": {
+              "type": "boolean",
+              "default": true
+            },
+            "L1": {
+              "type": "boolean",
+              "default": true
+            },
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "L3": {
+              "type": "boolean",
+              "default": true
+            },
+            "L4": {
+              "type": "boolean",
+              "default": true
+            },
+            "placement": {
+              "type": "boolean",
+              "default": true
+            },
+            "graded": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "text.review-offer": {
+          "type": "object",
+          "description": "Offer a short review after a task (text). After an approved explanation Claude may offer an optional review about the learner's own code, with a topic and a time estimate. Off: no review is offered.",
+          "properties": {
+            "L2": {
+              "type": "boolean",
+              "default": true
+            },
+            "L3": {
+              "type": "boolean",
+              "default": true
+            },
+            "L4": {
+              "type": "boolean",
+              "default": true
+            },
+            "placement": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "text.l4-approach-first": {
+          "type": "object",
+          "description": "At L4, ask for the expected approach first (text). Before Claude writes code at L4, it asks in one sentence which approach the learner expects, and then shows a diff to review.",
+          "properties": {
+            "L4": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "text.quiet-check-output": {
+          "type": "object",
+          "description": "No hint on bare test output (text). When the learner only runs check.mjs or a build, without a question of their own, Claude confirms in one line at most (red or green) and waits for a question. A test that turned green is still handled as a task.",
+          "properties": {
+            "L1": {
+              "type": "boolean",
+              "default": false
+            },
+            "L2": {
+              "type": "boolean",
+              "default": false
+            },
+            "L3": {
+              "type": "boolean",
+              "default": false
+            },
+            "L4": {
+              "type": "boolean",
+              "default": false
+            },
+            "placement": {
+              "type": "boolean",
+              "default": false
+            },
+            "graded": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "text.debug-first": {
+          "type": "object",
+          "description": "Debug first, then a hint (text). When a test is red or code behaves unexpectedly, Claude first points to the debugger: the learner picks a breakpoint, steps through and compares the values with what they expected. A hint only follows when the learner tells what the debugger showed and is still stuck. How the debugger works is tooling and may be explained directly.",
+          "properties": {
+            "L2": {
+              "type": "boolean",
+              "default": false
+            },
+            "L3": {
+              "type": "boolean",
+              "default": false
+            },
+            "placement": {
+              "type": "boolean",
+              "default": false
+            },
+            "graded": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      }
+    },
+    "updatedAt": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "updatedBy": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "history": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "at",
+          "changes"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "rule",
+                "mode",
+                "from",
+                "to"
+              ],
+              "properties": {
+                "rule": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "boolean"
+                },
+                "to": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

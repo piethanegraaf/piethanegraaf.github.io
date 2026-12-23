@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { t, setLanguage } from "./core/i18n.mjs";
 import { hostText } from "./core/host.mjs";
+import { applySection, effective, validateConfig, stripSection } from "./core/ruleset.mjs";
 
 const HARNESS = path.dirname(fileURLToPath(import.meta.url));
 const VERSION = JSON.parse(fs.readFileSync(path.join(HARNESS, "package.json"), "utf8")).version;
@@ -59,6 +60,9 @@ const hookCommand = (script) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${scrip
 
 const fail = (key, vars) => { console.error(t("install.error", { msg: t(key, vars) })); process.exit(1); };
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
+// The rules file has a section that the hooks regenerate after skill.mjs sync (settings page of 23 Dec 2026): it
+// does not count as a change by the learner, so the manifest hashes the file without it.
+const shaOf = (rel, s) => sha256(/(^|\/)leerharnas\.md$/.test(rel) ? stripSection(s) : s);
 const readText = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } };
 
 // ---------- 1. Arguments ----------
@@ -269,7 +273,16 @@ const agentTexts = fs.readdirSync(path.join(HARNESS, "agents")).filter((f) => /^
 const rules = localized(path.join(HARNESS, "templates"), "leerharnas");
 if (rules === null) fail("install.noRules");
 const mapNotes = localized(path.join(HARNESS, "maps", mapId), "notes");
-const rulesText = rules.trimEnd() + "\n" + (mapNotes ? "\n" + mapNotes.trimEnd() + "\n" : "");
+// The section "Your settings" at the end (settings page of 23 Dec 2026): from the local copy of the settings in the
+// record (state/config.json, written by skill.mjs sync), or the defaults. The hooks keep it up to date after a sync.
+const synced = (() => {
+  try {
+    const raw = JSON.parse(readText(learningDir ? path.join(learningDir, "state", "config.json") : inTarget(".learning/state/config.json")) ?? "null");
+    const v = validateConfig(raw);
+    return v.ok ? { rules: effective(v.rules), date: typeof raw.appliedAt === "string" ? raw.appliedAt.slice(0, 10) : "" } : null;
+  } catch { return null; }
+})();
+const rulesText = applySection(rules.trimEnd() + "\n" + (mapNotes ? "\n" + mapNotes.trimEnd() + "\n" : ""), synced?.rules ?? effective({}), { lang, date: synced?.date ?? "" });
 if (withCC) {
   for (const [name, skill] of skillTexts) code.set(`.claude/skills/${name}/SKILL.md`, skill);
   for (const [name, text] of agentTexts) code.set(`.claude/agents/${name}.md`, text);
@@ -379,7 +392,7 @@ for (const [rel, content] of code) {
   if (cur === null) add(rel, "new", content);
   else if (cur === content) add(rel, "same");
   else {
-    const changedByUser = manifest?.files?.[rel] && manifest.files[rel] !== sha256(cur);
+    const changedByUser = manifest?.files?.[rel] && manifest.files[rel] !== shaOf(rel, cur);
     add(rel, "replace", content, changedByUser || legacy ? "localBackup" : "backup");
   }
 }
@@ -559,7 +572,7 @@ const now = new Date().toISOString();
 // One manifest per host, each with its own files (both hosts can share one folder and one record).
 for (const [on, rel, prefix, m, host] of [[withCC, MANIFEST, ".claude/", ccManifest, "claude-code"], [withOC, OC_MANIFEST, ".opencode/", ocManifest, "opencode"]]) {
   if (!on) continue;
-  const files = Object.fromEntries([...code].filter(([r]) => r.startsWith(prefix)).map(([r, c]) => [r, sha256(c)]));
+  const files = Object.fromEntries([...code].filter(([r]) => r.startsWith(prefix)).map(([r, c]) => [r, shaOf(r, c)]));
   fs.writeFileSync(inTarget(rel), JSON.stringify({
     name: "leerharnas", version: VERSION, map: mapId, language: lang, ...(host === "opencode" ? { host } : {}),
     installedAt: m?.installedAt ?? now, updatedAt: now, files,

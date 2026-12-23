@@ -26,7 +26,11 @@ The settings live in `.learning/skills.json`, under `settings`. Change them with
 | `buildCommands` | `dotnet build/test/run …`, `msbuild` | Regular expressions for commands that build or test. `check.mjs` always counts. |
 | `toolingTerms` | `rider, sdk, nuget …` | Tooling words: "it works" about these is not a finished task. |
 
+| `configRepo` | none | Your private settings repository as `owner/name`, for `skill.mjs sync`. Set it with `setting configRepo <owner>/<name>`, or `off`. See [Settings page](settings-page.md). |
+
 An invalid value falls back to the default, so the guard never lets everything through.
+
+Which rules hold per level and for graded work (the guard, the hint ladder, the diary, the instructions to Claude) you choose on the [settings page](settings-page.md). It keeps them in your own private GitHub repository; `skill.mjs sync` brings them into the practice folder, as a local copy in `.learning/state/config.json`.
 
 ## Claude Code settings
 

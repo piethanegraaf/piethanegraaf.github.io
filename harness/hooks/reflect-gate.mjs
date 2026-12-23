@@ -35,6 +35,7 @@ import { logAnswer, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
 import { turnOf } from "../core/transcript.mjs";
 import { codeFloor } from "../core/floor.mjs";
 import { fromClaudeCode } from "./cc-transcript.mjs";
+import { ruleOn, sessionMode } from "../core/config.mjs";
 
 let input;
 try { input = JSON.parse(await readStdin()); } catch { process.exit(0); }
@@ -474,6 +475,13 @@ if (diaryHasSession(sid)) {
 if (ASKS_CONFIDENCE.test(answer) && st.diaryAsked !== String(promptKey)) {
   st.diaryAsked = String(promptKey);
   logEvent({ type: "diary-asked", session: sid });
+  done();
+}
+
+// session.diary off (settings page): closing does not wait for the diary. A diary the learner still writes counts
+// as before (above: open tasks lapse, the end request ends).
+if (!ruleOn("session.diary", sessionMode(Boolean(G && st.graded)))) {
+  if (!st.diaryOptional) { st.diaryOptional = true; logEvent({ type: "diary-optional", session: sid }); }
   done();
 }
 

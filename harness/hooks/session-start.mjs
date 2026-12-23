@@ -9,6 +9,8 @@ import {
   gradedOf, LEARN, LEARN_ELSEWHERE, catchUpSessions, gradedChangedFiles, skillForFile, isGradedDir, ROOT, STATE_DIR,
 } from "../core/lib.mjs";
 import path from "node:path";
+import { loadConfig, ruleOn, sessionMode, refreshRulesFiles } from "../core/config.mjs";
+import { deviationLines } from "../core/ruleset.mjs";
 
 let input = {};
 try { input = JSON.parse(await readStdin()); } catch { /* ignore */ }
@@ -68,13 +70,22 @@ const progressText = progress.length ? t("ss.progress", { list: progress.map((p)
 const noFolders = skills.filter((s) => !isMicro(s) && needsNextExercise(data, s)).map((s) => s.id);
 
 const fresh = source === "startup" || source === "clear";
+// The rules per mode from the settings page (skill.mjs sync). The rules file gets its section again when it is out
+// of date (after an update, or a sync in another folder that shares the record); Claude gets the changes here too,
+// since CLAUDE.md may have been read before this hook ran.
+const cfg = loadConfig();
+try { refreshRulesFiles(cfg); } catch { /* the context below names the changes anyway */ }
+const settingDevs = deviationLines(cfg.rules, settings.language);
+const settingsCtx = cfg.invalid ? [t("ss.settings.invalid", { file: "state/config.json" })]
+  : settingDevs.length ? [t("ss.settings", { n: settingDevs.length }), ...settingDevs] : [];
 const G = gradedOf(data);
 const sid8 = (s) => String(s).slice(0, 8);
 const dayOf = (ms) => new Date(ms).toLocaleDateString("sv-SE");
 
 // A session with work that closed without a diary entry (review of 13 Nov, night, #56): a short catch-up
 // diary first, once. The entry gets the marker of THAT session.
-const catchUp = fresh ? catchUpSessions(data, input.session_id ?? null) : [];
+// Not for a session whose diary was optional (rule session.diary of the settings page).
+const catchUp = fresh ? catchUpSessions(data, input.session_id ?? null).filter((c) => ruleOn("session.diary", sessionMode(c.graded), cfg)) : [];
 for (const c of catchUp) logEvent({ type: "catchup-offered", of: c.sid, session: input.session_id ?? null });
 
 // Work in the graded folder since the previous session (#57): files that changed while no session ran, for
@@ -144,6 +155,7 @@ const ctx = [
   "",
   t("ss.overrides", { list: overrides.length ? overrides.map((o) => t("ss.override", { skill: o.skill, until: o.until, reason: o.reason })).join("; ") : t("ss.none") }),
   t("ss.lastDiary", { file: lastDiary ?? t("ss.noneYet") }),
+  ...(settingsCtx.length ? ["", ...settingsCtx] : []),
   ...[upsLine, progressText].filter(Boolean),
   ...(changedLines.length ? ["", t("ss.changed"), ...changedLines] : []),
   "",
@@ -158,6 +170,7 @@ const msg = t("ss.msg", { n: skills.length }) +
   (offers.length ? t("ss.msg.offers", { list: offers.map((o) => `${o.id} ${o.from} → ${o.to}`).join(", ") }) : "") +
   (overrides.length ? t("ss.msg.overrides", { n: overrides.length }) : "") +
   (G ? "\n" + t("ss.msg.graded", { max: G.maxRung, level: G.aiLevel }) : "") +
+  (cfg.invalid ? "\n" + t("ss.msg.settingsInvalid") : settingDevs.length ? "\n" + t("ss.msg.settings", { n: settingDevs.length }) : "") +
   (catchUp.length ? "\n" + t("ss.msg.catchUp", { sid8: sid8(catchUp[0].sid), day: dayOf(catchUp[0].last) }) : "") +
   (changedLines.length ? "\n" + t("ss.msg.changed", { n: changedLines.length }) : "") +
   // The explanation check wants a reason word; the learner hears it at every start (review of 17 Nov, #76).

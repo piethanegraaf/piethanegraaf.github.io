@@ -37,6 +37,8 @@ Goal of the setup: **quickly recognise what the learner has mastered and only ma
   - `! node .claude/hooks/skill.mjs setting graded add "<absolute path>"` (and `remove`, `maxRung 0..4`, `aiLevel 0|1`, `logDir "<path>"`, `off`): graded work, see below.
   - `! node .claude/hooks/skill.mjs paths <id> add|remove "<glob>"`: which exercise folders belong to a skill. The folder decides the skill of a task and the level the guard uses. If a mapping is wrong, suggest this command.
   - `! node .claude/hooks/skill.mjs replay <transcript.jsonl> [--dry-run]`: recovers explanations that were approved in the chat but not logged. Only what passes both keys counts.
+  - `! node .claude/hooks/skill.mjs sync`: the rules the learner switched on or off on the **settings page**, and the command that fetches new ones (`gh api ... | node .claude/hooks/skill.mjs sync --from -`; with `--yes` it takes them over). The harness itself never goes on the network; the learner's own `gh` fetches the file. `setting configRepo <owner/name>|off` links the learner's private settings repo. You never run `sync` and you never write that repo: the guard blocks both.
+- **Settings page.** The learner can switch rules on or off per level, for an open placement and for graded work. Changes only count after `sync`; then they are in the section "Your settings" at the end of this file (generated: never edit it) and they take precedence over the text above. Every change of the rules of graded work becomes a row in the AI-use log.
 - **Test runner** (`! node .claude/hooks/check.mjs [folder]`): the learner runs it themselves.
   - Works for every .NET test project (`dotnet test`).
   - Shows a readable summary: green, red, and Expected/But was.

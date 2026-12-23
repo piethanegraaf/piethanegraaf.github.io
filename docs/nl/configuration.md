@@ -26,7 +26,11 @@ De instellingen staan in `.learning/skills.json`, onder `settings`. Je wijzigt z
 | `buildCommands` | `dotnet build/test/run …`, `msbuild` | Reguliere expressies voor commando's die bouwen of testen. `check.mjs` telt altijd mee. |
 | `toolingTerms` | `rider, sdk, nuget …` | Woorden over tooling: "het werkt" daarover is geen afgeronde taak. |
 
+| `configRepo` | geen | Je privé-instellingenrepo als `eigenaar/naam`, voor `skill.mjs sync`. Zet het met `setting configRepo <eigenaar>/<naam>`, of `off`. Zie [Instellingenpagina](settings-page.md). |
+
 Een ongeldige waarde valt terug op de standaard. De guard laat dan dus nooit alles door.
+
+Welke regels per niveau en voor beoordeeld werk gelden (de guard, de hintladder, het dagboek, de instructies aan Claude), kies je op de [instellingenpagina](settings-page.md). Die bewaart ze in je eigen privérepo op GitHub; `skill.mjs sync` haalt ze de oefenmap in, als lokale kopie in `.learning/state/config.json`.
 
 ## Instellingen van Claude Code
 

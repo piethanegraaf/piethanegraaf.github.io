@@ -10,6 +10,7 @@ The site is in English (at the root) and Dutch (under /nl/). The code is AGPL-3.
 - [How it works](https://piethanegraaf.github.io/how-it-works/): skill levels L0–L4, the hint ladder and the guard hook
 - [Install](https://piethanegraaf.github.io/install/): set up the harness in a Claude Code project
 - [Configuration and privacy](https://piethanegraaf.github.io/configuration/): settings, skill maps and what data is stored
+- [Settings page](https://piethanegraaf.github.io/settings-page/): switch the rules per skill level and for graded work, saved in your own private GitHub repository
 - [Reference](https://piethanegraaf.github.io/reference/): every hook, command and file
 - [Progress dashboard](https://piethanegraaf.github.io/progress-dashboard/): what the dashboard shows and how to publish your own data
 - [For junior developers](https://piethanegraaf.github.io/for-juniors/): keep learning at work while the AI writes the rest
@@ -23,6 +24,7 @@ The site is in English (at the root) and Dutch (under /nl/). The code is AGPL-3.
 - [The shift in skill needs](https://piethanegraaf.github.io/research/skill-shift/): jobs, the economics of hand-written code, and what to practise
 - [Risks and mitigation](https://piethanegraaf.github.io/research/risks/): eighteen risks of practising with an agentic coding assistant, scored, with a mitigation plan
 - [Design of the harness](https://piethanegraaf.github.io/research/design/): the design principles and the Claude Code setup that enforces them
+- [Architecture review: settings page](https://piethanegraaf.github.io/architecture-review/): GitHub login on a static page, a private repository per user, and an offline sync
 - [Build log](https://piethanegraaf.github.io/research/build-log/): what the first sessions showed, the revisions and the change log
 - [References](https://piethanegraaf.github.io/research/references/): all sources of the review, by topic
 - [Research notes](https://piethanegraaf.github.io/notes/): dated evidence updates behind the review

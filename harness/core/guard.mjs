@@ -13,12 +13,49 @@ import os from "node:os";
 import path from "node:path";
 import {
   loadSkills, levelForPath, skillForPath, isOverrideActive, logEvent, rel, isHarnessPath,
-  codeExtRe, buildRes, PROTECTED, levelName, t, ROOT, isRecordFile, gradedOf, isGradedPath, isGradedDir, mentionsGraded, protectedDirOf, holdsProtected, isUserHarnessPath,
-  loadSession, saveSession, HOST_DIR,
+  codeExtRe, buildRes, levelName, t, ROOT, isRecordFile, gradedOf, isGradedPath, isGradedDir, mentionsGraded, protectedDirOf, holdsProtected, isUserHarnessPath,
+  loadSession, saveSession, HOST_DIR, gradedLogOnly,
 } from "./lib.mjs";
 import { parseCommand, commandName } from "./shell.mjs";
+// The rules per mode from the settings page (core/config.mjs): which levels the guard protects, and the rules of
+// graded work. Without a synced config every rule has its default, the behaviour from before the settings page.
+import { ruleOn, skillMode, configRepoOf } from "./config.mjs";
 
 const ALLOW = Object.freeze({ decision: "allow" });
+
+// The settings of the harness live in the learner's private config repo (settings page of 23 Dec 2026). Only the
+// learner changes them, on the page. A command that writes that repo, clones it, or shows the GitHub token that
+// could write it is refused. A determined way around stays possible (the learner's own login); the diff at
+// `skill.mjs sync`, the history of the repo and the AI-use log make a change visible.
+const WEB_CLIENTS = new Set(["curl", "wget", "invoke-webrequest", "iwr", "invoke-restmethod", "irm"]);
+function configRepoWrite(name, args, raw, repo) {
+  const lower = String(raw).toLowerCase();
+  const words = args.filter((a) => !/^-/.test(a)).map((a) => a.toLowerCase());
+  if (name === "gh" && words[0] === "auth" && (words[1] === "token" || (words[1] === "status" && args.some((a) => /^(-t|--show-token)$/.test(a))))) return true;
+  const [owner, rname] = repo.toLowerCase().split("/");
+  const names = new RegExp(`(^|[^a-z0-9._-])${owner.replace(/[.-]/g, "\\$&")}/${rname.replace(/[.-]/g, "\\$&")}(\\.git)?($|[^a-z0-9._-])`).test(lower);
+  if (!names) return false;
+  if (name === "gh") {
+    if (words[0] === "api") {
+      const k = args.findIndex((a) => /^(-X|--method)$/.test(a));
+      const eq = args.find((a) => /^--method=/.test(a));
+      const method = k !== -1 ? args[k + 1] ?? "" : eq ? eq.slice(9) : null;
+      const fields = args.some((a) => /^(-f|-F|--field|--raw-field|--input)$/.test(a) || /^--(field|raw-field|input)=/.test(a));
+      return method !== null ? !/^get$/i.test(method) : fields;
+    }
+    return words[0] === "repo" && ["clone", "delete", "edit", "archive", "unarchive", "rename", "sync", "fork"].includes(words[1] ?? "");
+  }
+  if (name === "git") {
+    // The subcommand comes after the global options; -C, -c, --git-dir and --work-tree take a value.
+    let i = 0;
+    while (i < args.length && /^-/.test(args[i])) i += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[i]) ? 2 : 1;
+    return ["clone", "push", "remote", "submodule", "fetch", "pull"].includes(String(args[i] ?? "").toLowerCase());
+  }
+  if (WEB_CLIENTS.has(name)) {
+    return args.some((a, i) => (/^(-X|--request|-Method)$/i.test(a) && !/^get$/i.test(args[i + 1] ?? "")) || /^(-d|--data|--data-binary|--data-raw|--json|-T|--upload-file|-Body|-InFile|--post-data|--post-file|--method)/i.test(a));
+  }
+  return false;
+}
 
 // Learner code (settings.codeExtensions) and build commands (settings.buildCommands): see lib.mjs.
 // Only commands that build, run or test code (or change the project) are blocked.
@@ -43,7 +80,7 @@ function writesFiles(argv, raw) {
 }
 // Everything except list/status changes the learner's record. RECORD_CMD is only a first, textual check; the
 // decision is made on the parsed words (security review of 13 Nov, V1: a quoted subcommand passed the regex).
-const RECORD_CMD = /skill\.mjs["']?\s+(set|review|override|untask|correct|add-micro|add|done|setting|paths|replay)\b/i;
+const RECORD_CMD = /skill\.mjs["']?\s+(set|review|override|untask|correct|add-micro|add|done|setting|paths|replay|sync)\b/i;
 const CLI_READ = new Set(["list", "status", "since-export"]);
 // The scripts in .claude/hooks/ that Claude may run itself: the CLI (read commands only), the test runner (a
 // build, judged below) and the scaffold of graded work. Every other hook script changes state when run by hand.
@@ -151,7 +188,10 @@ function describe(level, skill) {
 }
 
 function protectedReason(level, skill, what) {
-  return t("guard.protected", { what, describe: describe(level, skill), advice: t(`guard.advice.${level}`), id: skill ? skill.id : "*" });
+  // L0 and L4 are only protected when the learner switched it on (settings page); at L1 without skeletons
+  // (guard.l1-todo off) the advice of L2 holds.
+  const advice = level === "L1" && !ruleOn("guard.l1-todo", "L1") ? "guard.advice.L2" : `guard.advice.${level}`;
+  return t("guard.protected", { what, describe: describe(level, skill), advice: t(advice), id: skill ? skill.id : "*" });
 }
 
 function judge(req) {
@@ -166,6 +206,9 @@ function judge(req) {
   const CODE_EXT = codeExtRe(data);
   const BUILD_RES = buildRes(data);
   const GRADED = gradedOf(data);
+  // Where Claude may not write (rule graded.no-write): graded work and its AI-use log. With the rule off only the
+  // log: graded.ai-log is locked, so the log stays the hooks' alone.
+  const GW = GRADED && (ruleOn("graded.no-write", "graded") ? GRADED : gradedLogOnly(GRADED));
   // A path for the log: project-relative, or with ~ for the home folder (never the full home path).
   const shown = (p) => rel(p) ?? String(p).split(os.homedir()).join("~");
   const gradedDeny = (what, event) => deny(t("guard.graded", { what, max: GRADED.maxRung, level: GRADED.aiLevel }), { ...event, graded: true });
@@ -188,16 +231,17 @@ function judge(req) {
     }
     if (isHarnessPath(rel(file))) deny(t("guard.harness"), { tool, file: rel(file) });
     if (isUserHarnessPath(file)) deny(t("guard.userHarness"), { tool, file: shown(file) });
-    // 2) Graded work: every file, inside or outside this project (#54), whatever the level.
-    if (file && isGradedPath(data, file, ROOT, GRADED)) gradedDeny(t("guard.what.gradedWrite", { file: shown(file) }), { tool, file: shown(file) });
+    // 2) Graded work: every file, inside or outside this project (#54), whatever the level (rule graded.no-write).
+    if (file && isGradedPath(data, file, ROOT, GW)) gradedDeny(t("guard.what.gradedWrite", { file: shown(file) }), { tool, file: shown(file) });
     if (!file || !CODE_EXT.test(file)) return ALLOW;
 
     const { inProject, level, skill } = levelForPath(data, file);
-    if (!inProject || !PROTECTED.has(level)) return ALLOW;
+    // The levels the guard protects (rule guard.write-code; by default L1-L3 and an open placement).
+    if (!inProject || !ruleOn("guard.write-code", skillMode(data, skill, level))) return ALLOW;
     if (skill && isOverrideActive(skill.id)) { logEvent({ type: "override-used", tool, file: rel(file), skill: skill.id }); return ALLOW; }
     if (!skill && isOverrideActive("*")) { logEvent({ type: "override-used", tool, file: rel(file), skill: "*" }); return ALLOW; }
 
-    if (level === "L1") {
+    if (level === "L1" && ruleOn("guard.l1-todo", "L1")) {
       // Allowed: scaffolding that leaves TODO(human) gaps. Not allowed: filling or removing gaps. The adapter gives
       // the text before and after (Write: the file and the new content; Edit: old and new strings; opencode: the
       // removed and added lines of the diff). Without that text, an edit at L1 is denied.
@@ -250,15 +294,15 @@ function judge(req) {
       if (!m) return [s];
       return m[1].split(",").slice(0, 32).flatMap((alt) => braces(s.slice(0, m.index) + alt + s.slice(m.index + m[0].length))).slice(0, 32);
     };
-    const mayBeGraded = (cwd, w) => {
+    const mayBeGraded = (cwd, w, G = GRADED) => {
       const variants = braces(String(w));
-      if (variants.length > 1) return variants.some((v) => mayBeGraded(cwd, v));
+      if (variants.length > 1) return variants.some((v) => mayBeGraded(cwd, v, G));
       const e = expand(w, cwd);
-      if (e.unknown === -1) return isGradedPath(data, resolvePath(cwd, w), ROOT, GRADED);
+      if (e.unknown === -1) return isGradedPath(data, resolvePath(cwd, w), ROOT, G);
       const prefix = e.text.slice(0, e.unknown);
       if (!prefix) return true;
       const dir = /[\\/]/.test(prefix) ? path.resolve(cwd, prefix.replace(/[^\\/]*$/, "").replace(/^\/([a-zA-Z])\//, "$1:/")) : cwd;
-      return isGradedDir(data, dir, ROOT, GRADED) || isGradedPath(data, dir, ROOT, GRADED);
+      return isGradedDir(data, dir, ROOT, G) || isGradedPath(data, dir, ROOT, G);
     };
     const looksLikePath = (w) => /[\\/]/.test(w) || CODE_EXT.test(w) || /^\.\.?$/.test(w);
     // A word that is, or stands for, a folder: it ends in / or is ".", it has a glob, it exists as a folder, or it
@@ -270,15 +314,18 @@ function judge(req) {
 
     // Which skills does this command touch? Per simple command: the working directory at that point
     // (cd, pushd, Set-Location) plus the paths in its arguments. A directory gets a probe file inside it.
-    const hits = new Map(); // skill id -> { level, skill, building }
+    // Writing and building are two rules (guard.write-code, guard.build), so both are kept per skill.
+    const hits = new Map(); // skill id -> { level, skill, building, writing }
     const addPath = (p, building) => {
       const r = rel(p);
       if (r !== null && /^\.(claude|opencode|learning)\//i.test(r)) return; // harness scripts/data are not learner code
       const { inProject, level, skill } = levelForPath(data, p);
       if (!inProject) return;
       const key = skill?.id ?? "(standaard)";
-      hits.set(key, { level, skill, building: building || hits.get(key)?.building || false });
+      const prev = hits.get(key);
+      hits.set(key, { level, skill, building: building || prev?.building || false, writing: !building || prev?.writing || false });
     };
+    const CONFIG_REPO = configRepoOf(data);
     let cwd = req.cwd ?? process.cwd();
     // false after a cd to a folder the guard cannot resolve ($X, $(...)): from then on graded work fails closed (V2).
     let cwdKnown = true;
@@ -302,6 +349,8 @@ function judge(req) {
           if (sub !== undefined && !CLI_READ.has(sub.toLowerCase())) deny(t("guard.recordCmd"), { tool, cmd: short });
         }
       }
+      // The config repo of the settings page is the learner's (see configRepoWrite).
+      if (CONFIG_REPO && configRepoWrite(name, args, raw, CONFIG_REPO)) deny(t("guard.configRepo", { repo: CONFIG_REPO }), { tool, cmd: short });
       if (CD.has(name)) {
         const target = args.find((a) => !/^-/.test(a));
         if (target) {
@@ -313,12 +362,13 @@ function judge(req) {
         continue;
       }
       // Graded work: deterministic tooling is allowed and logged (#55). Only when it is about graded work;
-      // elsewhere the same command is judged as before (dotnet new is a build at L1-L3).
+      // elsewhere the same command is judged as before (dotnet new is a build at L1-L3). Rule graded.tooling; the
+      // commit of the AI-use log (#64) belongs to the log itself (graded.ai-log, always on).
       if (GRADED) {
         const kind = gradedTooling(name, args, redirects, cwd);
         const aboutGraded = kind && (kind === "commit-log" || isGradedDir(data, cwd, ROOT, GRADED) || mentionsGraded(GRADED, raw)
           || args.some((a) => !/^-/.test(a) && isGradedPath(data, resolvePath(cwd, a), ROOT, GRADED)));
-        if (aboutGraded) { allowedTooling.push(raw.trim().replace(/\s+/g, " ").slice(0, 200)); continue; }
+        if (aboutGraded && (kind === "commit-log" || ruleOn("graded.tooling", "graded"))) { allowedTooling.push(raw.trim().replace(/\s+/g, " ").slice(0, 200)); continue; }
       }
       // Writes: redirect targets, plus the files named by a command that writes (cp, sed -i, Set-Content ...).
       const targets = redirects.filter((r) => !NOWHERE.test(r)).map((r) => resolvePath(cwd, r));
@@ -400,23 +450,23 @@ function judge(req) {
           if (skillForPath(data, probe)) addPath(probe, false);
         }
       }
-      // Graded work (#49, #54): any write there, by any program, also outside this project.
-      if (GRADED) {
+      // Graded work (#49, #54): any write there, by any program, also outside this project (GW: see above).
+      if (GW) {
         // The words as the shell will see them, for a graded folder named through a variable (V2).
         const seen = [name, ...args.map((a) => expand(a, cwd).text)].join(" ");
-        const names = mentionsGraded(GRADED, raw) || mentionsGraded(GRADED, seen);
+        const names = mentionsGraded(GW, raw) || mentionsGraded(GW, seen);
         // Why: a path the guard could not resolve gets its own message (write the path out in full).
         const unresolvedWord = (w) => expand(w, cwd).unknown !== -1;
         let unresolved = false;
         const gradedWrite = (() => {
-          if (targets.some((p) => isGradedPath(data, p, ROOT, GRADED))) return true;
-          if (redirects.some((r) => !NOWHERE.test(r) && mayBeGraded(cwd, r))) { unresolved = redirects.some(unresolvedWord); return true; }
+          if (targets.some((p) => isGradedPath(data, p, ROOT, GW))) return true;
+          if (redirects.some((r) => !NOWHERE.test(r) && mayBeGraded(cwd, r, GW))) { unresolved = redirects.some(unresolvedWord); return true; }
           const wide = writes || GRADED_WRITE_PROGRAMS.has(name);
           // Every argument of a program that writes, also one without a slash ("touch Bank.cs", "mkdir Domain"), and
           // one the guard cannot resolve.
-          if (wide && args.some((a) => !/^-/.test(a) && mayBeGraded(cwd, a))) { unresolved = args.some((a) => !/^-/.test(a) && unresolvedWord(a)); return true; }
+          if (wide && args.some((a) => !/^-/.test(a) && mayBeGraded(cwd, a, GW))) { unresolved = args.some((a) => !/^-/.test(a) && unresolvedWord(a)); return true; }
           // A write the arguments do not show ([IO.File]::WriteAllText(...), a program without paths): the folder decides.
-          if (wide && (isGradedDir(data, cwd, ROOT, GRADED) || names)) return true;
+          if (wide && (isGradedDir(data, cwd, ROOT, GW) || names)) return true;
           // After a cd the guard could not follow, any write may land in graded work: fail closed (V2).
           if (!cwdKnown && (wide || redirects.some((r) => !NOWHERE.test(r)))) { unresolved = true; return true; }
           // git: a command that changes the repo, in a graded folder (git -C <dir> or the working folder).
@@ -425,17 +475,17 @@ function judge(req) {
             while (k < args.length && /^-/.test(args[k])) {
               if (/^-C$/.test(args[k])) {
                 const w = args[k + 1] ?? ".";
-                dirUnknown = expand(w, cwd).unknown !== -1 && mayBeGraded(cwd, w);
+                dirUnknown = expand(w, cwd).unknown !== -1 && mayBeGraded(cwd, w, GW);
                 dir = resolvePath(cwd, w);
               }
               k += /^-(C|c)$/.test(args[k]) || /^--(git-dir|work-tree)$/.test(args[k]) ? 2 : 1;
             }
             const sub = (args[k] ?? "").toLowerCase();
-            if (sub && !gitReadOnly(sub, args.slice(k + 1)) && (dirUnknown || isGradedDir(data, dir, ROOT, GRADED) || names)) { unresolved = dirUnknown; return true; }
+            if (sub && !gitReadOnly(sub, args.slice(k + 1)) && (dirUnknown || isGradedDir(data, dir, ROOT, GW) || names)) { unresolved = dirUnknown; return true; }
           }
           // Inline code (node -e, python -c ...): in a graded folder, or naming one.
           const inline = INLINE_CODE.find(([prog]) => prog === name);
-          if (inline && args.some((a) => inline[1].test(a)) && (!cwdKnown || isGradedDir(data, cwd, ROOT, GRADED) || names)) return true;
+          if (inline && args.some((a) => inline[1].test(a)) && (!cwdKnown || isGradedDir(data, cwd, ROOT, GW) || names)) return true;
           return false;
         })();
         if (gradedWrite) gradedDeny(t(unresolved ? "guard.what.gradedUnresolved" : "guard.what.gradedShell"), { tool, cmd: short });
@@ -455,7 +505,7 @@ function judge(req) {
       const isBuild = isCheck || BUILD_RES.some((re) => re.exec(line)?.index === 0);
       if (!isBuild) continue;
       // Graded work: building or testing it is the student's own step too, as at L2 (#49).
-      if (GRADED) {
+      if (GRADED && ruleOn("graded.no-build", "graded")) {
         const k = args.findIndex((a) => commandName(a) === "check.mjs");
         const dirs = isCheck ? [args[k + 1] && !/^-/.test(args[k + 1]) ? args[k + 1] : "."]
           : args.filter((a) => !/^-/.test(a) && !/^https?:/i.test(a) && looksLikePath(a));
@@ -480,10 +530,15 @@ function judge(req) {
         addPath(CODE_EXT.test(a) ? abs : path.join(abs, "__probe__.cs"), true);
       }
     }
-    for (const [, { level, skill, building }] of hits) {
-      if (!PROTECTED.has(level)) continue;
+    for (const [, { level, skill, building, writing }] of hits) {
+      // Two rules per mode (settings page): building (guard.build) and writing (guard.write-code). By default both
+      // hold at L1-L3 and for an open placement, so this is the check of before.
+      const mode = skillMode(data, skill, level);
+      const blockBuild = building && ruleOn("guard.build", mode);
+      const blockWrite = writing && ruleOn("guard.write-code", mode);
+      if (!blockBuild && !blockWrite) continue;
       if (isOverrideActive(skill ? skill.id : "*")) { logEvent({ type: "override-used", tool, skill: skill?.id ?? "*", cmd: short }); continue; }
-      deny(protectedReason(level, skill, t(building ? "guard.what.build" : "guard.what.shellWrite")) + (building ? " " + t("guard.buildAsk") : ""),
+      deny(protectedReason(level, skill, t(blockBuild ? "guard.what.build" : "guard.what.shellWrite")) + (blockBuild ? " " + t("guard.buildAsk") : ""),
         { tool, cmd: short, skill: skill?.id ?? null, level });
     }
     // Allowed tooling in graded work (#55): the Stop hook writes a row per command in the AI-use log.

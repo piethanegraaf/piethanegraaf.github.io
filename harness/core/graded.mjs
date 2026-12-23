@@ -132,6 +132,25 @@ export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, ru
   return file;
 }
 
+// A change of the rules of graded work on the settings page (settings page of 23 Dec 2026): one row per change,
+// written by `skill.mjs sync` when the learner takes the new settings over. The decision of 23 Dec: those rules may
+// be changed, but every change is in the log. No session (the learner ran sync), no rung; the last column stays
+// empty for the student's own reason. `describe(change)` gives the text of the kind column. Never throws.
+export function logRuleChanges(G, changes, { at = new Date(), describe = (c) => `${c.rule} ${c.mode}: ${c.from} -> ${c.to}` } = {}) {
+  try {
+    if (!changes.length) return { ok: true, rows: 0 };
+    const file = path.join(G.logDir, names().log);
+    fs.mkdirSync(G.logDir, { recursive: true });
+    const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : t("graded.logHead").trimEnd() + "\n";
+    const stamp = `${localDay(at)} ${localTime(at)}`;
+    const rows = changes.map((c) => `| ${stamp} | ${cell(t("graded.sync"))} | - | - | ${cell(t("graded.kind.rule", { change: describe(c) }))} |  |`);
+    fs.writeFileSync(file, text.replace(/\s+$/, "") + "\n" + rows.join("\n") + "\n");
+    return { ok: true, rows: rows.length, log: file };
+  } catch (e) {
+    return { ok: false, error: String(e?.message ?? e).slice(0, 200) };
+  }
+}
+
 // The export of the whole session so far, written again after every answer.
 export function writeSessionExport(G, { sid, entries, lastMessage = null, startedAt = null, scrub }) {
   const { turns, model } = sessionTurns(entries, lastMessage);
