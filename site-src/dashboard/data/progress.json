@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-12",
-  "exportedAt": "2026-12-12T22:22:44.579Z",
+  "generatedAt": "2026-12-23",
+  "exportedAt": "2026-12-23T16:47:27.485Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -634,7 +634,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-12",
+      "lastSeen": "2026-12-23",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -3296,6 +3296,180 @@
       "corrections": [],
       "void": false,
       "voidReason": null
+    },
+    {
+      "id": "mxyx3ccq4d75",
+      "at": "2026-12-22T16:27:40.491Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 3,
+      "reviewRung": null,
+      "what": "UT_ThreeDPrinterInMaintenanceRejected",
+      "explained": true,
+      "explanation": "because the if statement with the exeption missed it because of the mistike with the capital letter\nif the string are exactly the same. it just did nothing because the make reservation if statement was also not matched but no exeption whas trown because it was missed",
+      "explainedAt": "2026-12-22T17:03:53.693Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-22T17:02:26.171Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mxz6f08vl1xr",
+      "at": "2026-12-22T20:48:41.215Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 17,
+      "reviewRung": null,
+      "what": "UT_LaserCutterInMaintenanceRejected, UT_LaserCutterDefectiveRejected, UT_SolderingIronDefectiveRejected",
+      "explained": true,
+      "explanation": "i realised these methodes are the same for each device so i added them to the device class, because all the specific devices inherent from the device class, they now al have these methodes",
+      "explainedAt": "2026-12-22T20:50:29.229Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mxz6lfz2n2l4",
+      "at": "2026-12-22T20:53:41.534Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 5,
+      "reviewRung": null,
+      "what": "UT_SolderingIronInMaintenanceRejected",
+      "explained": true,
+      "explanation": "SetResturnStatusToInMaintenance. It was a leftover from the previous refactor and the unit test UT_SolderingIronInMaintenanceRejected called it on the second to last row of the unit test. it now relies only on the methode in device with the same name witch is already implemented\nif a methode is definded in the child claas, the child instant always goes to the child class version of the methode\nif a methode is definded in the child claas, the child instant always goes to the child class version of the methode because a child methode always overwrites the parent methode",
+      "explainedAt": "2026-12-22T21:01:45.062Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-22T20:58:36.736Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-22T20:59:44.154Z",
+          "by": "hook",
+          "reasons": [
+            "geen waarom (gebruik bv. 'omdat', 'doordat', 'zodat', 'anders', of 'als …, dan …')"
+          ]
+        },
+        {
+          "at": "2026-12-22T20:59:48.525Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "mxzy9rdo17rf",
+      "at": "2026-12-23T09:48:25.692Z",
+      "skill": "test.unit-tests",
+      "source": "done",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 11,
+      "reviewRung": null,
+      "what": "LaserCutter geaccepteerd bij Available",
+      "explained": true,
+      "explanation": "if the reservation would still fail if the student had a sertification, that this ut would have cought that\nbecause they do not test for this logic brange, they only test for rejection scenario's",
+      "explainedAt": "2026-12-23T09:50:09.103Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T09:49:23.852Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my02lp6n5zxp",
+      "at": "2026-12-23T11:49:41.184Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 33,
+      "reviewRung": null,
+      "what": "UT_VRSetDefective, UT_VRSetInMaintanace",
+      "explained": true,
+      "explanation": "i forgot to add the [test] tag above the test fuction because i was not carefull enough to check if i had, ones i added it, the test worked again\nyou think all the tests pass while actualy the tests are not run this is dangerous because this can give you a false sense of security",
+      "explainedAt": "2026-12-23T11:52:35.311Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T11:51:44.341Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
+    },
+    {
+      "id": "my0a8nekmmxg",
+      "at": "2026-12-23T15:23:29.277Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 4,
+      "reviewRung": null,
+      "what": "UT_VRSetAvalible",
+      "explained": true,
+      "explanation": "I incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set\nI incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set because it is not in the requirments",
+      "explainedAt": "2026-12-23T15:25:32.842Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-23T15:25:00.289Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null
     }
   ],
   "reviews": [],
@@ -3491,6 +3665,30 @@
       "skill": "test.unit-tests",
       "tests": 10,
       "fixed": true
+    },
+    {
+      "at": "2026-12-22T16:25:05.410Z",
+      "skill": "test.unit-tests",
+      "tests": 7,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-22T17:52:26.028Z",
+      "skill": "test.unit-tests",
+      "tests": 7,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-23T15:23:29.260Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-23T15:29:34.475Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": true
     }
   ],
   "overrides": [
@@ -3536,6 +3734,15 @@
       "texts": {
         "nl": "ood.encapsulatie: 5x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
         "en": "ood.encapsulatie: 5x independent on 1 day(s); the transfer task is still missing, and it counts as one of the three times, on another day"
+      }
+    },
+    {
+      "skill": "test.unit-tests",
+      "dir": "up",
+      "text": "test.unit-tests: 10/10 gelukt (≥ 85%), 7 met hint 0–1",
+      "texts": {
+        "nl": "test.unit-tests: 10/10 gelukt (≥ 85%), 7 met hint 0–1",
+        "en": "test.unit-tests: 10/10 succeeded (≥ 85%), 7 with hint 0–1"
       }
     },
     {
@@ -3754,9 +3961,49 @@
       "sessions": 2,
       "hints": 7,
       "holds": 0,
-      "denials": 4,
+      "denials": 5,
       "overridesUsed": 0,
       "reviewHelp": 1,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-17",
+      "sessions": 1,
+      "hints": 0,
+      "holds": 0,
+      "denials": 0,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-19",
+      "sessions": 4,
+      "hints": 0,
+      "holds": 0,
+      "denials": 1,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-22",
+      "sessions": 1,
+      "hints": 0,
+      "holds": 0,
+      "denials": 0,
+      "overridesUsed": 0,
+      "reviewHelp": 1,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-23",
+      "sessions": 1,
+      "hints": 2,
+      "holds": 0,
+      "denials": 1,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
       "helpDropped": 0
     }
   ],
@@ -4355,6 +4602,40 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → afgerond met hulp tot trede 3 → niet te bepalen"
+    },
+    {
+      "date": "2026-12-19",
+      "n": 1,
+      "time": "2026-12-19",
+      "skills": "eindopdracht Makerlab (beoordeeld werk), planning en OER",
+      "plan": "overzicht van de achterstand bij de eindopdracht",
+      "confidenceBefore": "onbekend",
+      "wentWell": "overzicht en takenlijst (A–K) opgesteld, met de AI-grenzen uit de OER erbij.",
+      "signals": "geen",
+      "reflection": {
+        "learned": null,
+        "confusing": null,
+        "confidenceAfter": null,
+        "nextStep": null
+      },
+      "calibration": "onbekend"
+    },
+    {
+      "date": "2026-12-23",
+      "n": 1,
+      "time": "2026-12-19 16:17 – 2026-12-23 ±15:50 (UTC, over meerdere dagen)",
+      "skills": "test.unit-tests (L2), ood.overerving (L3), ood.polymorfie (L2, plaatsing open) · eindopdracht Makerlab (beoordeeld werk)",
+      "plan": "\"I want to start work on R3, only reserving on devices that are avalible, give an overview of there i stand on this task\"",
+      "confidenceBefore": "onbekend",
+      "wentWell": "R3 helemaal af en getest: voor alle vier apparaten geweigerd bij In maintenance/Defective en geaccepteerd bij Available. Vier van de zes taken zelfstandig (trede 0), twee gelukt met hulp tot trede 1 (Socratische vragen). Zelf gezien dat de statusmethoden voor elk apparaat gelijk zijn en ze naar Device verplaatst (ood.overerving), zelf de terugvallen opgelost en TDD gevolgd (eerst de test, dan de code).",
+      "signals": "test.unit-tests L2 → L3: 10/10 gelukt, 7 met hint 0–1. Bevestigen met \"ja, doorzetten test.unit-tests\" of `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"10/10 gelukt\"`. Verder transfertaken open voor ood.aggregatie-compositie en uml.klassendiagram.",
+      "reflection": {
+        "learned": "to spot when code belongs in the parent class and when it belongs in the child class",
+        "confusing": "when i forgot to add the test tag and all tests stayed green",
+        "confidenceAfter": "4",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte met trede ≤ 1 (4 van 6 op trede 0) → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -4399,6 +4680,12 @@
       "skill": "cs.basis.referentie-vs-kopie",
       "rung": 2,
       "reviewOf": "mxkr7d8bt0sb"
+    },
+    {
+      "at": "2026-12-22T21:02:57.917Z",
+      "skill": "ood.polymorfie",
+      "rung": 2,
+      "reviewOf": "mxz6lfz2n2l4"
     }
   ],
   "helpDropped": [
@@ -4876,6 +5163,18 @@
       "dat snap ik nog steeds niet goed, de docent zij dat de api onderdeel was van de application layer...\ndan zou de domein laag afhankelijk worden van de aplicatie laag en dat is niet de bedoeling omdat de bussines logica moet bepalen hoe de aplicatie laag werkt\ndie breken dan, dat is niet handig": "I still do not really get that, the teacher said the api was part of the application layer...\nthen the domain layer would become dependent on the application layer and that is not the idea because the business logic should determine how the application layer works\nthose break then, that is not handy",
       "refactor MakeReservation": "refactor MakeReservation",
       "omdat ik in de constructor van Staff alleen de naam definieerede en alleen in de reservation de naam van de user aan de User probeerde te handen zonder de hele user door te geven\nuser was nog een string in Revervation?\nnog null bij een gloednieuwe reservering dus heeft die ook nog geen Name?\ngeeft de User waarop de methode wordt aageroepen door aan de property van reservation doordat user het type User heeft en de property User user krijgt": "because in the constructor of Staff I only defined the name and only in the reservation tried to hand the name of the user to the User without passing on the whole user\nuser was still a string in Reservation?\nstill null for a brand-new reservation so it doesn't have a Name yet either?\npasses the User the method is called on to the property of reservation because user has the type User and the property User gets user",
+      "UT_ThreeDPrinterInMaintenanceRejected": "UT_ThreeDPrinterInMaintenanceRejected",
+      "because the if statement with the exeption missed it because of the mistike with the capital letter\nif the string are exactly the same. it just did nothing because the make reservation if statement was also not matched but no exeption whas trown because it was missed": "because the if statement with the exeption missed it because of the mistike with the capital letter\nif the string are exactly the same. it just did nothing because the make reservation if statement was also not matched but no exeption whas trown because it was missed",
+      "UT_LaserCutterInMaintenanceRejected, UT_LaserCutterDefectiveRejected, UT_SolderingIronDefectiveRejected": "UT_LaserCutterInMaintenanceRejected, UT_LaserCutterDefectiveRejected, UT_SolderingIronDefectiveRejected",
+      "i realised these methodes are the same for each device so i added them to the device class, because all the specific devices inherent from the device class, they now al have these methodes": "i realised these methodes are the same for each device so i added them to the device class, because all the specific devices inherent from the device class, they now al have these methodes",
+      "UT_SolderingIronInMaintenanceRejected": "UT_SolderingIronInMaintenanceRejected",
+      "SetResturnStatusToInMaintenance. It was a leftover from the previous refactor and the unit test UT_SolderingIronInMaintenanceRejected called it on the second to last row of the unit test. it now relies only on the methode in device with the same name witch is already implemented\nif a methode is definded in the child claas, the child instant always goes to the child class version of the methode\nif a methode is definded in the child claas, the child instant always goes to the child class version of the methode because a child methode always overwrites the parent methode": "SetResturnStatusToInMaintenance. It was a leftover from the previous refactor and the unit test UT_SolderingIronInMaintenanceRejected called it on the second to last row of the unit test. it now relies only on the methode in device with the same name witch is already implemented\nif a methode is definded in the child claas, the child instant always goes to the child class version of the methode\nif a methode is definded in the child claas, the child instant always goes to the child class version of the methode because a child methode always overwrites the parent methode",
+      "LaserCutter geaccepteerd bij Available": "LaserCutter accepted when Available",
+      "if the reservation would still fail if the student had a sertification, that this ut would have cought that\nbecause they do not test for this logic brange, they only test for rejection scenario's": "if the reservation would still fail if the student had a sertification, that this ut would have cought that\nbecause they do not test for this logic brange, they only test for rejection scenario's",
+      "UT_VRSetDefective, UT_VRSetInMaintanace": "UT_VRSetDefective, UT_VRSetInMaintanace",
+      "i forgot to add the [test] tag above the test fuction because i was not carefull enough to check if i had, ones i added it, the test worked again\nyou think all the tests pass while actualy the tests are not run this is dangerous because this can give you a false sense of security": "i forgot to add the [test] tag above the test fuction because i was not carefull enough to check if i had, ones i added it, the test worked again\nyou think all the tests pass while actualy the tests are not run this is dangerous because this can give you a false sense of security",
+      "UT_VRSetAvalible": "UT_VRSetAvalible",
+      "I incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set\nI incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set because it is not in the requirments": "I incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set\nI incorrectly still had an if statement that checked licenses but that is not nessesry for de vr set because it is not in the requirments",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -5142,7 +5441,18 @@
       "vooraf onbekend → afgerond met hulp tot trede 3 → niet te bepalen": "beforehand unknown → completed with help up to rung 3 → cannot be determined",
       "\"doorgeven van objecten in fucties die je op het object zelf aanroept, hier in ieder geval mee geoefend. verschil tussen referenties en copien van objecten in properties.\"": "\"passing on objects in functions that you call on the object itself, practised with this in any case. difference between references and copies of objects in properties.\"",
       "\"ik vond het lastig om aanknopingspunten te vinden hoe ik het object moest doorgeven zonder het expliciet als input variabele in de methode mee te geven.\"": "\"I found it hard to find leads on how to pass on the object without explicitly giving it to the method as an input variable.\"",
-      "2 (\"nivau 2\")": "2 (\"level 2\")"
+      "2 (\"nivau 2\")": "2 (\"level 2\")",
+      "eindopdracht Makerlab (beoordeeld werk), planning en OER": "final assignment Makerlab (graded work), planning and OER",
+      "overzicht van de achterstand bij de eindopdracht": "overview of the backlog on the final assignment",
+      "overzicht en takenlijst (A–K) opgesteld, met de AI-grenzen uit de OER erbij.": "drew up an overview and task list (A–K), including the AI limits from the OER.",
+      "2026-12-19 16:17 – 2026-12-23 ±15:50 (UTC, over meerdere dagen)": "2026-12-19 16:17 – 2026-12-23 ±15:50 (UTC, across several days)",
+      "test.unit-tests (L2), ood.overerving (L3), ood.polymorfie (L2, plaatsing open) · eindopdracht Makerlab (beoordeeld werk)": "test.unit-tests (L2), ood.overerving (L3), ood.polymorfie (L2, placement open) · final assignment Makerlab (graded work)",
+      "\"I want to start work on R3, only reserving on devices that are avalible, give an overview of there i stand on this task\"": "\"I want to start work on R3, only reserving on devices that are avalible, give an overview of there i stand on this task\"",
+      "R3 helemaal af en getest: voor alle vier apparaten geweigerd bij In maintenance/Defective en geaccepteerd bij Available. Vier van de zes taken zelfstandig (trede 0), twee gelukt met hulp tot trede 1 (Socratische vragen). Zelf gezien dat de statusmethoden voor elk apparaat gelijk zijn en ze naar Device verplaatst (ood.overerving), zelf de terugvallen opgelost en TDD gevolgd (eerst de test, dan de code).": "R3 fully done and tested: for all four devices rejected when In maintenance/Defective and accepted when Available. Four of the six tasks independently (rung 0), two succeeded with help up to rung 1 (Socratic questions). Noticed on their own that the status methods are the same for every device and moved them to Device (ood.overerving), fixed the relapses themselves and followed TDD (first the test, then the code).",
+      "test.unit-tests L2 → L3: 10/10 gelukt, 7 met hint 0–1. Bevestigen met \"ja, doorzetten test.unit-tests\" of `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"10/10 gelukt\"`. Verder transfertaken open voor ood.aggregatie-compositie en uml.klassendiagram.": "test.unit-tests L2 → L3: 10/10 succeeded, 7 with hint 0–1. Confirm with \"ja, doorzetten test.unit-tests\" or `! node .claude/hooks/skill.mjs set test.unit-tests L3 \"10/10 gelukt\"`. Transfer tasks still open for ood.aggregatie-compositie and uml.klassendiagram.",
+      "vooraf onbekend → lukte met trede ≤ 1 (4 van 6 op trede 0) → niet te bepalen": "beforehand unknown → succeeded with rung ≤ 1 (4 of 6 at rung 0) → cannot be determined",
+      "to spot when code belongs in the parent class and when it belongs in the child class": "to spot when code belongs in the parent class and when it belongs in the child class",
+      "when i forgot to add the test tag and all tests stayed green": "when i forgot to add the test tag and all tests stayed green"
     }
   }
 }
