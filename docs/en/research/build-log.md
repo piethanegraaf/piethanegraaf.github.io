@@ -581,7 +581,28 @@ The gray zone ([§10.12](#1012-revision-of-24-december-2026-the-gray-zone-of-gra
 - **With `graded.no-write` off**, every write by Claude in graded work still gets a row in the log.
 - **In opencode the gray zone and Delegate stay closed.** There the harness sets fixed rules per session, and a fixed rule cannot look at the change.
 
-Open: whether teachers accept a request through a pull request, and how this works out on the real code of the assignment.
+Open: whether teachers accept a request through a pull request.
+
+#### 10.13.6 A trial with a real assignment, and a third check
+
+**The trial.** The harness was updated in a copy of the final assignment of the pilot student, on his own computer, and a session was played there. The update went well, and a hook took about 0.1 seconds. Four things did not fit how such a project looks:
+
+- **Every class is in one folder.** Claude then names files like `{Member,Book}.cs`, and the harness refused those. Now it takes them.
+- **A task is named after the behaviour, not after the part.** With `done: refuse a late return` the harness asked for a skill. Now it takes the part whose files changed and the skill in the new code. It only asks when more than one fits. The code of a requirement (`R2`) names the part too.
+- **Reporting a task gave a hint.** `done: own exception for overlap` has a word that looks like a call for help. A rung then opened, and the next task counted as made with a hint. A report opens nothing any more.
+- **A confirmed division came by again** when Claude repeated it. Now the harness only shows it.
+
+**The check.** After the merge a third agent looked at the gray zone, Delegate and the parts together. What it found is fixed, with a test for each point (`review-2412-merge.test.mjs`):
+
+- **Claude could approve itself**, through `pandoc` into the approvals file. Converting now only works from a file that is already in the assignment, and never into the folder of the log.
+- **"I do not want to delegate this" opened Delegate**, and so did a question about a `delegate` in C#. Now only a message that starts with it counts, and "don't delegate" takes it back.
+- **New content came in as form:** through `.vscode/`, through the planning file, as an arrow in a diagram, as another number or as another method of a library.
+- **An option in front of the verb** (`kubectl -n prod apply`) turned a change in the cloud into reading.
+- **Two assignments ran into each other:** a class Claude wrote in one was allowed in the other, and a question about the second came in the log of the first.
+- **"Claude builds" did not hold for the commands of that part**, and the skill unit tests counted as test process, so Claude could not write a test for it.
+- **With `graded.no-write` off**, only code was in the log. Now every file and every command is.
+
+What remains: the guard does not see a script that Claude writes elsewhere and then runs, and in another language than C# it does not see which skill is in the code. A test from a template (`dotnet new nunit`) that Claude put there can still count as the first green test of the learner; the explanation stays necessary. Not done yet: a real session with Claude in that assignment.
 
 ---
 
@@ -727,8 +748,8 @@ The pilot student reviewed the dashboard and the way up, and had points 83–88 
 - **#87 Delegate per part in graded work.** Claude builds a part when the teacher approved every skill in it. The guard refuses lines with another skill. An earlier version with an AI level 2 was never online.
 - **#88 The dashboard** has the views For me, For teachers and All data. Two mistakes are fixed: a transfer signal was labelled as a relapse, and an unanswered question about confidence could become a number in the chart.
 - **Sources added:** Koedinger et al. (2011) and van de Sande (2016) on tasks with several skills, and Barnett & Ceci (2002) on transfer.
-- **Checked beforehand:** a second agent tried to get around the rules. What it found is fixed (§10.13.4).
-- **Merged with the gray zone** of the same day (§10.13.5).
+- **Checked beforehand:** twice another agent tried to get around the rules. What it found is fixed (§10.13.4 and §10.13.6).
+- **Merged with the gray zone** of the same day (§10.13.5), and tried on a copy of a real assignment (§10.13.6).
 - **Changed in the design:** §5.2 (the criterion for L4) and the mitigations of R2 and R11.
 
 ### 24 December 2026: the gray zone of graded work

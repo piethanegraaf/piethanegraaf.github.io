@@ -193,6 +193,7 @@ En van de grijze zone van beoordeeld werk (24 december 2026):
 | `graded-gray` | De guard liet een handeling van de grijze zone door: de `rule` (zoals `graded.order.rename`), `what` (het bestand of commando, met `~` voor de thuismap), de soort, en bij een hernoeming de namen met van wie ze zijn (`names`). Het krijgt een regel in het AI-logboek. Staat `graded.no-write` uit, dan staat elke schrijfactie hier met die regel. |
 | `graded-delegate` | De guard liet een wijziging door voor een uitbestede vaardigheid: `skill` (of meer, `skills`), `pr` (de goedkeurende pull request), `what`, en bij een bestand het onderdeel (`part`) en het aantal regels (`lines`); `ask: true` voor een actie in de cloud die jou eerst vroeg. |
 | `graded-delegate-asked` | Je vroeg om Uitbesteden in een prompt: de vaardigheden die tellen (`skills`) en de bestanden die je noemde. |
+| `graded-delegate-stop` | Je nam Uitbesteden terug in deze sessie, voor deze `skills`. |
 | `graded-logged` | De guard schrijft alleen events; een `row` erin noemt de opdracht. Zoveel van die events (`n`) van een opdracht (`key`) hebben hun regel in het AI-logboek. |
 | `graded-readme-note` | De student hoorde één keer dat de `README.md` van het AI-logboek nog zegt dat Claude niets schreef, terwijl dat niet meer klopt. |
 

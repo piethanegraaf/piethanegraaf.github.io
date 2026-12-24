@@ -249,7 +249,7 @@ Die schrijft alleen in `~/.claude/`, nadat hij het plan heeft laten zien. Vanaf 
 2. Je maakte in deze opdracht zelf een taak ervan, zonder hint over die vaardigheid, en je uitleg is goedgekeurd.
 3. Je docent keurde haar goed, met een pull request in de repo van de opdracht.
 
-Je vraagt erom op een van twee manieren. Je noemt in een sessie de vaardigheid en de bestanden: "uitbesteden ood.klassen-properties: Domain/Bank.cs". Of je werkt met [onderdelen](#werk-en-onderdelen): is elke vaardigheid van een onderdeel goedgekeurd, dan staat het bij *Claude bouwt*, en dat geldt na je "ja, klopt".
+Je vraagt erom op een van twee manieren. Je begint een bericht met "uitbesteden", de vaardigheid en de bestanden: "uitbesteden ood.klassen-properties: Domain/Bank.cs". Met "niet uitbesteden" neem je het terug. Of je werkt met [onderdelen](#werk-en-onderdelen): is elke vaardigheid van een onderdeel goedgekeurd, dan staat het bij *Claude bouwt*, en dat geldt na je "ja, klopt".
 
 Claude schrijft daar alleen regels die bij het uitbestede horen. Zit er een andere vaardigheid in, dan weigert de guard die regels. In een tekst verandert Claude alleen het diagram, nooit je zinnen. Claude mag zijn eigen werk ook bouwen, testen en draaien; `check.mjs` blijft van jou, en git mag alleen via de vaardigheid Git. Elk bestand staat met het aantal regels en de link naar de pull request in het AI-logboek, ook als een sessie halverwege stopt. Staat in de `README.md` van dat logboek nog dat Claude niets schreef, pas dat dan zelf aan: de harnas zegt het je één keer.
 

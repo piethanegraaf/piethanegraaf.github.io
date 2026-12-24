@@ -584,7 +584,28 @@ De grijze zone ([§10.12](#1012-herziening-van-24-december-2026-de-grijze-zone-v
 - **Staat `graded.no-write` uit**, dan krijgt elke schrijfactie van Claude in beoordeeld werk toch een regel in het logboek.
 - **In opencode blijven de grijze zone en Uitbesteden dicht.** Daar zet de harnas vaste regels per sessie, en een vaste regel kan niet naar de wijziging kijken.
 
-Open: of docenten een verzoek via een pull request accepteren, en hoe dit uitpakt op echte code van de opdracht.
+Open: of docenten een verzoek via een pull request accepteren.
+
+#### 10.13.6 Een proef met een echte opdracht, en een derde controle
+
+**De proef.** De harnas is bijgewerkt in een kopie van de eindopdracht van de pilotstudent, op zijn eigen computer, en daar is een sessie nagespeeld. Bijwerken ging goed, en een hook duurde ongeveer 0,1 seconde. Vier dingen pasten niet bij hoe zo'n project eruitziet:
+
+- **Alle klassen staan in één map.** Claude noemt dan bestanden als `{Lid,Boek}.cs`, en die weigerde de harnas. Nu mag het.
+- **Een taak heet naar het gedrag, niet naar het onderdeel.** Bij `af: te laat terugbrengen weigeren` vroeg de harnas om een vaardigheid. Nu kiest hij het onderdeel waarvan de bestanden wijzigden en de vaardigheid in de nieuwe code. Hij vraagt het alleen als er meer mogelijk zijn. De code van een eis (`R2`) wijst het onderdeel ook aan.
+- **Een afmelding gaf een hint.** In `af: eigen exception voor overlap` staat een woord dat op een hulpvraag lijkt. Dan ging er een trede open, en de volgende taak telde als gemaakt met een hint. Een afmelding opent nu niets meer.
+- **Een bevestigde verdeling kwam opnieuw langs** als Claude haar herhaalde. Nu toont de harnas haar alleen.
+
+**De controle.** Een derde agent keek na het samenvoegen naar de grijze zone, Uitbesteden en de onderdelen samen. Wat hij vond is opgelost, met een test per punt (`review-2412-merge.test.mjs`):
+
+- **Claude kon zichzelf goedkeuren**, via `pandoc` naar het goedkeuringsbestand. Omzetten kan nu alleen van een bestand dat al in de opdracht staat, en nooit naar de map van het logboek.
+- **"Dit wil ik niet uitbesteden" opende Uitbesteden**, en een vraag over een `delegate` in C# ook. Nu telt alleen een bericht dat ermee begint, en "niet uitbesteden" neemt het terug.
+- **Nieuwe inhoud kwam binnen als vorm:** via `.vscode/`, via het planningsbestand, als pijl in een diagram, als ander getal of als andere methode uit een library.
+- **Een optie vóór het werkwoord** (`kubectl -n prod apply`) maakte van een wijziging in de cloud een leesactie.
+- **Twee opdrachten liepen door elkaar:** een klasse van Claude uit de ene mocht in de andere, en een vraag over de tweede kwam in het logboek van de eerste.
+- **"Claude bouwt" gold niet voor de commando's van dat onderdeel**, en de vaardigheid unit tests telde als testproces, zodat Claude er geen test voor mocht schrijven.
+- **Staat `graded.no-write` uit**, dan stond alleen code in het logboek. Nu staat elk bestand en elk commando erin.
+
+Wat blijft: een script dat Claude elders schrijft en dan draait, ziet de guard niet, en van een andere taal dan C# ziet hij niet welke vaardigheid erin zit. Een test uit een sjabloon (`dotnet new nunit`) die Claude neerzette, kan nog als eerste groene test van de lerende tellen; de uitleg blijft nodig. Nog niet gedaan: een echte sessie met Claude in die opdracht.
 
 ---
 
@@ -730,8 +751,8 @@ De pilotstudent bekeek het dashboard en de weg omhoog, en liet punt 83–88 bouw
 - **#87 Uitbesteden per onderdeel in beoordeeld werk.** Claude bouwt een onderdeel als de docent elke vaardigheid erin goedkeurde. Regels met een andere vaardigheid weigert de guard. Een eerdere versie met een AI-niveau 2 is niet online geweest.
 - **#88 Het dashboard** heeft de weergaven Voor mij, Voor docenten en Alle gegevens. Twee fouten zijn hersteld: een transfersignaal heette een terugval, en een onbeantwoorde vraag naar het zelfvertrouwen kon als getal in de grafiek komen.
 - **Bronnen erbij:** Koedinger et al. (2011) en van de Sande (2016) over taken met meerdere vaardigheden, en Barnett & Ceci (2002) over transfer.
-- **Vooraf gecontroleerd:** een tweede agent probeerde om de regels heen te komen. Wat hij vond, is opgelost (§10.13.4).
-- **Samengevoegd met de grijze zone** van dezelfde dag (§10.13.5).
+- **Vooraf gecontroleerd:** twee keer probeerde een andere agent om de regels heen te komen. Wat die vond, is opgelost (§10.13.4 en §10.13.6).
+- **Samengevoegd met de grijze zone** van dezelfde dag (§10.13.5), en geprobeerd op een kopie van een echte opdracht (§10.13.6).
 - **Gewijzigd in het ontwerp:** §5.2 (het criterium voor L4) en de maatregelen bij R2 en R11.
 
 ### 24 december 2026: de grijze zone van beoordeeld werk

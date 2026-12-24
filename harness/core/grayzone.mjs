@@ -4,7 +4,8 @@
 // Edit is first applied to the file on disk), so a change is always judged on the whole file.
 //
 // Each check is strict on purpose: when in doubt it says "no", and the guard denies (fail closed).
-//   rename       only names change, consistently, to names that did not occur in the file yet (order.rename)
+//   rename       only names change, consistently, to names that did not occur in the file yet (order.rename). The guard
+//                also asks whether the code declares the name (declares): Math.Floor is no name of the student
 //   format       only whitespace, or the order of the using lines (order.format)
 //   remove       only whole lines go, each removed run balanced in { } ( ) [ ] (order.remove)
 //   namespace    only the namespace and the using directives change (order.move)
@@ -13,6 +14,7 @@
 //   csproj       only known properties in a PropertyGroup (order.project-settings)
 //   layout       the words of a text stay the same, plus a table of contents of its own headings (order.text-layout)
 //   spelling     a few small changes of words in a text (hand.spelling)
+//                in both, code blocks, diagrams, numbers and words like "niet" stay as they are
 
 // ---- Code ----
 // Reserved words of C#, Java, JavaScript/TypeScript and Python, plus the contextual words of C# that change
@@ -109,6 +111,31 @@ export function renameOnly(before, after) {
   const old = new Set(a.filter((x) => x.type === "word").map((x) => x.text));
   for (const y of map.values()) if (old.has(y)) return null;
   return { map: [...map.entries()] };
+}
+
+// Does this code declare the name: a type, a member, a variable, a parameter, a value of an enum or a part of a namespace?
+// "Math.Floor(x)" and "Is.GreaterThan(3)" only use a name of a library, so changing one of those is no rename.
+const TYPE_WORDS = new Set("bool byte char decimal double dynamic float int long nint nuint object sbyte short string uint ulong ushort var void let const function def fn fun val class struct interface record enum delegate event boolean number any".split(" "));
+export function declares(src, name) {
+  if (!String(src ?? "").includes(name)) return false;
+  const tk = codeTokens(src).filter((x) => x.type !== "comment");
+  let enumDepth = -1, depth = 0;
+  for (let i = 0; i < tk.length; i++) {
+    const x = tk[i], prev = tk[i - 1], next = tk[i + 1];
+    if (x.text === "{") { depth++; if (enumDepth === -1 && tk.slice(Math.max(0, i - 6), i).some((y) => y.text === "enum")) enumDepth = depth; }
+    if (x.text === "}") { if (depth === enumDepth) enumDepth = -1; depth--; }
+    if (x.type !== "word" || x.text !== name) continue;
+    if (depth === enumDepth && (prev?.text === "{" || prev?.text === "," || prev?.text === "]")) return true;
+    if (tk.slice(Math.max(0, i - 12), i).some((y, k, a) => y.text === "namespace" && a.slice(k + 1).every((z) => z.type === "word" || z.text === "."))) return true;
+    // A type in front of it ("Rekening van", "List<int> uren", "int[] uren", "Rekening? van") and what follows a new name.
+    const typed = prev?.type === "word" ? TYPE_WORDS.has(prev.text) || !KEYWORDS.has(prev.text) : [">", "]", "?"].includes(prev?.text);
+    if (typed && (!next || ["(", "{", "=", ";", ",", ")", "<", ":", "["].includes(next.text) || next.text === "in")) return true;
+    // An untyped parameter of a lambda: "x => x.Naam", "(a, b) => ...".
+    if (next?.text === "=" && tk[i + 2]?.text === ">") return true;
+    // Python, JavaScript: a plain assignment at the start of a line.
+    if (next?.text === "=" && tk[i + 2]?.text !== "=" && prev?.text !== ".") return /(^|\n)[ \t]*$/.test(src.slice(Math.max(0, x.start - 80), x.start));
+  }
+  return false;
 }
 
 const USING_LINE = /^\s*(?:global\s+)?using\s+(?:static\s+)?[A-Za-z_][\w.]*\s*;\s*$/;
@@ -298,12 +325,26 @@ export function containsRun(text, body) {
   return false;
 }
 
+// Where the attributes at the start of a line end: "[Test, Category("a]")] public void X()". 0 without any.
+function attributeEnd(l) {
+  let end = 0, i = 0, depth = 0, quote = false;
+  for (; i < l.length; i++) {
+    const c = l[i];
+    if (quote) { if (c === "\\") i++; else if (c === '"') quote = false; continue; }
+    if (c === '"') { if (!depth) break; quote = true; } else if (c === "[") depth++;
+    else if (c === "]") { if (--depth === 0) end = i + 1; if (depth < 0) break; } else if (!depth && !/\s/.test(c)) break;
+  }
+  return end;
+}
 // Only test case IDs as attributes with text: [Category("TC-01")], [Property("Id", "TC-01")] or [Trait("TestCase", "TC-01")],
 // also inside an existing attribute list ([Test, Category("TC-01")]).
-const ID_ATTR = /,?\s*\b(?:Category|Property|Trait)\s*\(\s*"[^"\n]{0,80}"(?:\s*,\s*"[^"\n]{0,80}")?\s*\)\s*,?/g;
+// The text is an ID: one word with a number in it. A sentence there would be content.
+const ID_ATTR = /,?\s*\b(?:Category|Property|Trait)\s*\(\s*(?:"[\w -]{1,30}"\s*,\s*)?"(?=[^"\n]*\d)[\w.#/-]{1,24}"\s*\)\s*,?/g;
 export function testIdsOnly(before, after) {
   if (before === after) return false;
-  const norm = (s) => lines(s).map((l) => l.replace(ID_ATTR, (m) => (/^,.*,$/.test(m.trim()) ? ", " : "")).replace(/\[\s*,?\s*\]/g, "").replace(/\[\s*,?\s*/g, "[").replace(/\s*,?\s*\]/g, "]").trim()).filter(Boolean);
+  // Only in the attributes a line starts with: "string[] namen" and "builder.Property("Naam")" are code.
+  const attributes = (l) => l.replace(ID_ATTR, (m) => (/^,.*,$/.test(m.trim()) ? ", " : "")).replace(/\[\s*,?\s*\]/g, "").replace(/\[\s*,?\s*/g, "[").replace(/\s*,?\s*\]/g, "]");
+  const norm = (s) => lines(s).map((l) => { const k = attributeEnd(l); return (attributes(l.slice(0, k)) + l.slice(k)).trim(); }).filter(Boolean);
   const x = norm(before), y = norm(after);
   return x.length === y.length && x.every((l, i) => l === y[i]);
 }
@@ -332,10 +373,34 @@ const HEADING = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/;
 const TOC_HEAD = /^\s{0,3}#{1,6}\s+(inhoudsopgave|inhoud|table of contents|contents)\s*$/i;
 const TOC_LINE = /^\s*(?:[-*+]|\d+\.)\s+\[([^\]]+)\]\(#[^)\s]*\)\s*$/;
 
+// What is no layout and no spelling. Code blocks and diagrams, where a sign is content ("*--" is another relation than "-->"):
+// the lines in them stay, and a new block only holds lines that were in the text already. The same for `code` in a sentence. And
+// a sign that belongs to a number ("< 200 ms", "-5", "40%").
+const blocksOf = (s) => {
+  const out = [];
+  let open = null;
+  for (const l of lines(s)) {
+    const m = /^\s{0,3}(`{3,}|~{3,})(.*)$/.exec(l);
+    if (!open && m) { open = { mark: m[1], kind: m[2].trim().split(/\s+/)[0].toLowerCase(), body: [] }; out.push(open); }
+    else if (open && m && m[1][0] === open.mark[0] && m[1].length >= open.mark.length && !m[2].trim()) open = null;
+    else open?.body.push(l.trimEnd());
+  }
+  return out.map((b) => ({ kind: b.kind, text: b.body.join("\n") }));
+};
+const outside = (s) => lines(s).join("\n").replace(/^\s{0,3}(`{3,}|~{3,})[\s\S]*?(?:^\s{0,3}\1[`~]*\s*$|(?![\s\S]))/gm, " ");
+const spansOf = (s) => (outside(s).match(/(?<!`)`[^`\n]+`(?!`)/g) ?? []).map((x) => x.slice(1, -1).trim());
+const signsOf = (s) => lines(s).join("\n").replace(/^\s{0,3}(?:`{3,}|~{3,}).*$/gm, "").replace(/^\s{0,3}>\s?/gm, "").match(/(?:[<>]=?|[\u2264\u2265\u00B1=\u2248~])\s*\d|(?<![\p{L}\p{N}])[-\u2212]\d|\d\s*[%\u2030\u20AC$]|[\u20AC$]\s*\d/gu)?.map((x) => x.replace(/\s+/g, "")).join(" ") ?? "";
+function sameContent(before, after) {
+  const flat = (s) => lines(s).map((l) => l.trimEnd()).join("\n"), was = flat(before), now = flat(after), x = blocksOf(before), y = blocksOf(after);
+  if (x.some((b) => !y.some((c) => c.text === b.text && (c.kind === b.kind || !b.kind))) || y.some((c) => !was.includes(c.text) || (c.kind === "mermaid" && !x.some((b) => b.text === c.text)))) return false;
+  if (spansOf(before).some((c) => !now.includes(c)) || spansOf(after).some((c) => !was.includes(c))) return false;
+  return signsOf(before) === signsOf(after);
+}
+
 // The words stay the same (in the same order): only markup, whitespace and punctuation change. A table of contents
 // may be added: a heading for it, and lines that link to headings the text already has.
 export function layoutOnly(before, after) {
-  if (before === after) return false;
+  if (before === after || !sameContent(before, after)) return false;
   const heads = new Set(lines(before).map((l) => HEADING.exec(l)?.[1]).filter(Boolean).map((h) => words(h).join(" ").toLowerCase()));
   const hadToc = lines(before).some((l) => TOC_HEAD.test(l));
   const rest = lines(after).filter((l) => {
@@ -343,7 +408,9 @@ export function layoutOnly(before, after) {
     const m = TOC_LINE.exec(l);
     return !(m && heads.has(words(m[1]).join(" ").toLowerCase()) && !lines(before).some((x) => x.trim() === l.trim()));
   }).join("\n");
-  const x = words(before), y = words(rest);
+  // The line of a code block with the name of its language is markup.
+  const bare = (s) => lines(s).filter((l) => !/^\s{0,3}(`{3,}|~{3,})\s*[\w+#.-]{0,20}\s*$/.test(l)).join("\n");
+  const x = words(bare(before)), y = words(bare(rest));
   return x.length === y.length && x.every((w, i) => w === y[i]);
 }
 
@@ -362,9 +429,13 @@ function distance(a, b) {
 
 // Spelling and grammar: the words of the text, with a few small changes. Each change replaces at most 3 words by at
 // most 3 words, within a few letters (at most 3, or 40% of the longest side); at most one change per 8 words, and
-// never more than a quarter of the words. Punctuation and whitespace are free.
+// never more than a quarter of the words. Punctuation and whitespace are free. A number and a word that turns a sentence
+// around ("niet", "geen", "not") are no spelling: those stay, in the same order.
+const HARD = /^(niet|geen|nooit|nimmer|zonder|wel|altijd|not|no|never|without|always|cannot)$|n['\u2019]t$|\d/i;
 export function spellingOnly(before, after) {
-  if (before === after) return false;
+  if (before === after || !sameContent(before, after)) return false;
+  const hard = (s) => words(s).filter((w) => HARD.test(w)).join(" ").toLowerCase();
+  if (hard(before) !== hard(after)) return false;
   const x = words(before), y = words(after);
   if (!x.length) return false;
   let i = 0, j = 0, hunks = 0, changed = 0;

@@ -517,9 +517,13 @@ export function gradedOf(data, root = ROOT) {
   // The logs and the approvals are in it too, also when they are elsewhere: Claude may never approve a delegation itself.
   return { ...G, res: [...list.flatMap((x) => x.res), ...hooksOnly(G)] };
 }
+// The folders of the AI-use logs: where they are now, and where they were in the other language or before the setting
+// named another folder. An old log is still a log.
+export const LOG_DIRS = ["ai-verantwoording", "ai-use"];
+const logDirsOf = (G) => [...new Set(G.list.flatMap((x) => [x.logDir, ...LOG_DIRS.map((d) => `${x.base}/${d}`)]))];
 // What only the hooks and the student write: the AI-use logs (with the approvals of Delegate next to them), and the
 // approvals file when the setting names another one.
-const hooksOnly = (G) => [...new Set(G.list.map((x) => x.logDir))].flatMap(matchersOf).concat(G.approvals ? matchersOf(G.approvals) : []);
+const hooksOnly = (G) => logDirsOf(G).flatMap(matchersOf).concat(G.approvals ? matchersOf(G.approvals) : []);
 
 // Is this file a planning file the student pointed out (settings.graded.planFiles)? Never the AI-use log.
 export function isPlanFile(G, file, cwd = ROOT) {
@@ -534,8 +538,15 @@ export function isPlanFile(G, file, cwd = ROOT) {
 // with graded.no-write off Claude may write the work itself, but never the log (graded.ai-log is locked).
 export function gradedLogOnly(G) {
   if (!G) return null;
-  const dirs = [...new Set(G.list.map((x) => x.logDir))];
+  const dirs = logDirsOf(G);
   return { ...G, paths: dirs, bases: dirs, res: hooksOnly(G) };
+}
+// The setting with this assignment first: for a session elsewhere that is about another one than the first.
+export function gradedFor(G, key) {
+  const x = G?.list.find((y) => y.key === key);
+  if (!x || x === G.list[0]) return G;
+  const list = [x, ...G.list.filter((y) => y !== x)];
+  return { ...G, list, paths: list.map((y) => y.path), bases: list.map((y) => y.base), logDir: x.logDir };
 }
 // The assignment a path is in: the deepest one, so a folder inside an assignment can be an assignment with its own approvals.
 export function gradedAt(G, p, cwd = ROOT) {
@@ -557,20 +568,26 @@ export function isGradedPath(data, p, cwd = ROOT, G = gradedOf(data)) {
 // A folder counts when something inside it would (C:/repo for the pattern C:/repo/**).
 export const isGradedDir = (data, dir, cwd = ROOT, G = gradedOf(data)) => isGradedPath(data, `${absPath(dir, cwd)}/__probe__`, ROOT, G);
 
-// Does a text name a graded folder? In a command or tool input: the full folder. In a prompt (names: true)
-// also its last part, when that is at least 5 characters ("eindopdracht").
-export function mentionsGraded(G, text, { names = false } = {}) {
-  if (!G || !text) return false;
+// Which graded folder does a text name? In a command or tool input: the full folder, and not another one that only starts
+// the same ("C:/school/opdracht-oud" for "C:/school/opdracht"). In a prompt (names: true) also its last part, when that is at
+// least 5 characters ("eindopdracht"). Returns the index in G.bases of the longest one, or -1.
+function mentioned(G, text, names) {
+  if (!G || !text) return -1;
   const home = os.homedir().split(path.sep).join("/").toLowerCase();
   let s = String(text).toLowerCase().replace(/\\+/g, "/").replace(/(^|[\s"'=(])~\//g, `$1${home}/`);
   if (process.platform === "win32") s = s.replace(/(^|[\s"'=(])\/([a-z])\//g, "$1$2:/");
-  return G.bases.some((b) => {
-    const base = b.toLowerCase();
-    if (base.length > 3 && s.includes(base)) return true;
-    const name = base.split("/").pop();
-    return names && name.length >= 5 && new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(name)}($|[^\\p{L}\\p{N}])`, "u").test(s);
+  let best = -1;
+  G.bases.forEach((b, i) => {
+    const base = b.toLowerCase(), name = base.split("/").pop();
+    const hit = (base.length > 3 && new RegExp(`${escapeRe(base)}(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])`, "u").test(s))
+      || (names && name.length >= 5 && new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(name)}($|[^\\p{L}\\p{N}])`, "u").test(s));
+    if (hit && (best === -1 || base.length > G.bases[best].length)) best = i;
   });
+  return best;
 }
+export const mentionsGraded = (G, text, { names = false } = {}) => mentioned(G, text, names) !== -1;
+// The assignment a prompt or a working folder is about, or null.
+export const gradedAbout = (G, { cwd = null, prompt = null, names = true } = {}) => (G && prompt ? G.list[mentioned(G, prompt, names)] : null) ?? (cwd ? gradedAt(G, `${absPath(cwd)}/__probe__`) : null) ?? null;
 
 // Why a session is about graded work, or null: this project is graded work, the working folder is,
 // or the prompt names a graded folder.
@@ -945,7 +962,7 @@ export function changedCodeFiles(data, since, { under = "", limit = 50 } = {}) {
 // diagram is Markdown), without build output, IDE folders, git, the harness and the AI-use log.
 // Absolute paths with forward slashes, newest first.
 const GRADED_SKIP = /^(bin|obj|\.vs|\.idea|\.vscode|\.git|\.claude|\.opencode|\.learning|node_modules|TestResults)$/i;
-export function gradedChangedFiles(G, since, { limit = 20 } = {}) {
+export function gradedChangedFiles(G, since, { limit = 20, first = false } = {}) {
   if (!G) return [];
   const out = [];
   let budget = 6000;
@@ -961,8 +978,8 @@ export function gradedChangedFiles(G, since, { limit = 20 } = {}) {
       try { const m = fs.statSync(f).mtimeMs; if (m > since) out.push({ file: f.split(path.sep).join("/"), mtime: m }); } catch { /* skip */ }
     }
   };
-  // In an assignment only its own files, elsewhere those of every assignment.
-  for (const b of G.here ? G.bases.slice(0, 1) : G.bases) {
+  // In an assignment only its own files, elsewhere those of every assignment, or of the one the session is about (`first`).
+  for (const b of G.here || first ? G.bases.slice(0, 1) : G.bases) {
     try { if (fs.statSync(b).isDirectory()) walk(b); } catch { /* a base that does not exist yet */ }
   }
   return out.sort((a, b) => b.mtime - a.mtime).slice(0, limit);

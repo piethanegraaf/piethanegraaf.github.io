@@ -42,6 +42,8 @@ function unpack(s) {
 const take = (known, h) => { const n = known.get(h) ?? 0; if (!n) return false; known.set(h, n - 1); return true; };
 
 // ---------- Files ----------
+// Is this file (relative to the project) work of a project: code, a page, a setting, a text? Not what a build or the harness makes.
+export const isSource = (data, r) => Boolean(r) && (codeExtRe(data).test(r) || SOURCE.test(r.split("/").pop())) && !r.split("/").slice(0, -1).some((d) => SKIP_DIR.test(d));
 // The learner's files in this project: code (settings.codeExtensions, codeFiles) and Markdown (a diagram).
 function projectFiles(data, { source = false } = {}) {
   const code = codeExtRe(data), out = [];
@@ -145,10 +147,16 @@ export function noteClaudeForm(file, full = null) {
   if (!full) return noteClaude(file.map((f) => ({ f, l: "", g: 1 })));
   const old = addedLines(full.after, full.before);
   let added = addedLines(full.before, full.after);
-  if (full.exists && added.length === old.length) {
+  if (full.exists) {
     const known = unpack(loadBaseline()?.files[file]);
     const typed = unpack(pack(linesOf(full.before).filter((l) => !take(known, hashLine(l)))));
-    added = added.filter((l, i) => !take(typed, hashLine(old[i])));
+    if (added.length === old.length) added = added.filter((l, i) => !take(typed, hashLine(old[i])));
+    else if (old.length && old.every((l) => take(typed, hashLine(l)))) added = []; // a line of the learner, written out over more lines
+  }
+  // A new file with code that stood in another one (a split): what the learner typed since the last task is still new here.
+  if (!full.exists) {
+    const known = new Set(Object.values(loadBaseline()?.files ?? {}).flatMap((x) => [...unpack(x).keys()]));
+    added = added.filter((l) => known.has(hashLine(l)));
   }
   noteClaude([{ f: file, l: pack(added), g: 1, ...marks(full) }]);
 }
@@ -158,11 +166,11 @@ export function noteClaudeForm(file, full = null) {
 export const noteClaudeFile = (files) => noteClaude(files.map((f) => ({ f: f || "/" })));
 
 const covers = (x, f) => x.f === "/" || x.f === f || (x.f.endsWith("/") && f.startsWith(x.f));
-// What Claude wrote since the baseline, in any session: { lines, files, since }, both 0 when it wrote nothing or only changed
-// the form. since: the moment of the baseline.
+// What Claude wrote since the baseline, in any session: { lines, files, since, form }, lines and files 0 when it wrote nothing or
+// only changed the form (then `form` is true). since: the moment of the baseline.
 export function claudeDelta() {
   const base = loadBaseline(), wrote = (base?.wrote ?? []).filter((x) => x.l !== "" && !x.g);
-  return { since: base?.at ?? 0, lines: wrote.reduce((n, x) => n + (x.l?.length ?? 0) / HASH, 0), files: new Set(wrote.map((x) => x.f)).size };
+  return { since: base?.at ?? 0, form: !wrote.length && (base?.wrote ?? []).length > 0, lines: wrote.reduce((n, x) => n + (x.l?.length ?? 0) / HASH, 0), files: new Set(wrote.map((x) => x.f)).size };
 }
 // Did the learner change anything since the baseline? A file counts when it was different somewhere between the baseline, the
 // writes of Claude and now; saving it again without a change does not count. So a line taken out or moved, a page or a setting
@@ -264,9 +272,23 @@ export const CODE_PATTERNS = {
 };
 // A diagram in Markdown, and a file whose name says it.
 const DIAGRAMS = [[/^classDiagram\b/, "uml.klassendiagram"], [/^stateDiagram/, "uml.toestandsdiagram"], [/^sequenceDiagram\b/, "uml.sequentiediagram"]];
+// The kinds of diagrams in a text: "class", "sequence", "state", "component", "er", "flow", "c4", "usecase". Mermaid says it on its
+// first line; PlantUML shows it by its words. An empty list: nobody can tell (a drawing in XML).
+const MERMAID_KINDS = [[/^classDiagram/, "class"], [/^sequenceDiagram/, "sequence"], [/^stateDiagram/, "state"], [/^erDiagram/, "er"], [/^(flowchart|graph)\b/, "flow"], [/^C4/, "c4"], [/^(journey|gantt|pie|mindmap|timeline|gitGraph|quadrantChart|requirementDiagram|sankey|xychart|block|packet|architecture|kanban)/, "other"]];
+const PLANT_KINDS = [[/^\s*(?:abstract\s+class|abstract|class|interface|enum|annotation)\s+["\w]/m, "class"], [/^\s*(?:participant|autonumber|activate|deactivate)\b/m, "sequence"], [/\[\*\]/, "state"],
+  [/^\s*(?:component|node|artifact|cloud)\b|^\s*\[[^\]\n]+\]/m, "component"], [/^\s*(?:usecase\b|\(.+\))/m, "usecase"], [/^\s*entity\s+["\w]+.*\{/m, "er"], [/^\s*["\w]+\s*<?-{1,2}>{1,2}\s*["\w]+\s*:/m, "sequence"]];
+export const mermaidBlocks = (text) => (String(text ?? "").replace(/\r\n?/g, "\n").match(/^\s*```mermaid[\s\S]*?^\s*```\s*$/gm) ?? []);
+export function diagramKinds(file, text) {
+  const mermaid = (s) => { const l = String(s).split("\n").map((x) => x.trim()).find((x) => x && !/^(```|%%|---|title:|config:)/.test(x)) ?? ""; return MERMAID_KINDS.find(([re]) => re.test(l))?.[1] ?? null; };
+  if (/\.(md|markdown)$/i.test(file)) return [...new Set(mermaidBlocks(text).map(mermaid).filter(Boolean))];
+  if (/\.(mmd|mermaid)$/i.test(file)) return [mermaid(text)].filter(Boolean);
+  if (/\.(puml|plantuml|pu|iuml)$/i.test(file)) { const body = String(text ?? "").replace(/^\s*'.*$/gm, ""); const kind = PLANT_KINDS.find(([re]) => re.test(body))?.[1]; return kind ? [kind] : []; }
+  return [];
+}
 const BY_FILE = [[/(^|\/)Dockerfile$|(^|\/)\.github\/workflows\/[^/]+\.ya?ml$|(^|\/)azure-pipelines[^/]*\.ya?ml$/i, "devops.container-cicd"]];
 const CSHARP = /\.(cs|razor|cshtml)$/i;
 const isTestSkill = (id) => /^test\./.test(id);
+export const hasCsharpPattern = (s) => Boolean(s && CODE_PATTERNS[s.id]);
 // The skills a pattern can see. For the others only a hint with an id, the plan or "af:" says that they were used.
 export const hasPattern = (s) => Boolean(s && (CODE_PATTERNS[s.id] || [...DIAGRAMS, ...BY_FILE].some(([, id]) => id === s.id) || ownWords(s).length));
 

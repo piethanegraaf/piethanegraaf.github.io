@@ -249,7 +249,7 @@ It writes in `~/.claude/` only, after showing the plan: from then on, in every o
 2. You did a task of it yourself in this assignment, without a hint about that skill, and your explanation was approved.
 3. Your teacher approved it, with a pull request in the repo of the assignment.
 
-You ask for it in one of two ways. In a session you name the skill and the files: "delegate ood.klassen-properties: Domain/Bank.cs". Or you work with [parts](#work-and-parts): when every skill of a part is approved, it stands under *Claude builds*, and that holds after your "yes, correct".
+You ask for it in one of two ways. You start a message with "delegate", the skill and the files: "delegate ood.klassen-properties: Domain/Bank.cs". With "don't delegate" you take it back. Or you work with [parts](#work-and-parts): when every skill of a part is approved, it stands under *Claude builds*, and that holds after your "yes, correct".
 
 There Claude only writes lines that belong to what is delegated. When they have another skill, the guard refuses those lines. In a text Claude only changes the diagram, never your sentences. Claude may also build, test and run its own work; `check.mjs` stays yours, and git is only allowed through the skill Git. Every file is in the AI-use log with the number of lines and the link to the pull request, also when a session stops halfway. If the `README.md` of that log still says that Claude wrote nothing, change that yourself: the harness tells you once.
 

@@ -314,7 +314,7 @@ test("naming the assignment in another project does not turn that project into g
 
 // ---------- Ways around the parts ----------
 test("Delegate judges the whole line and the whole file, not the piece that was edited", () => {
-  run({ levels: KLASSEN, files: { "Domain/Lid.cs": "public class Lid : IPersoon\r\n{\r\n}\r\n" } }, (x) => {
+  run({ levels: KLASSEN, files: { "Domain/Lid.cs": "public class Lid : IPersoon\r\n{\r\n}\r\n", "Domain/IPersoon.cs": "public interface IPersoon\r\n{\r\n}\r\n" } }, (x) => {
     assignment(x);
     const change = (a, b) => decision(edit(x, "Domain/Lid.cs", a, b));
     assert.match(reason(edit(x, "Domain/Lid.cs", "IPersoon", "Persoon, IPersoon")), /zit ook overerving \(#ood\.overerving, L3\)/);

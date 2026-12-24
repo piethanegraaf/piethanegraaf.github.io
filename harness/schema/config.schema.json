@@ -222,7 +222,7 @@
         },
         "graded.order.rename": {
           "type": "object",
-          "description": "Renaming (guard). Claude renames a test, method, class, property or variable wherever it occurs, to the name you give, and may suggest names. The guard only allows a change that changes nothing but names. A name you take from Claude is in the AI-use log as a suggestion.",
+          "description": "Renaming (guard). Claude renames a test, method, class, property or variable wherever it occurs, to the name you give, and may suggest names. The guard only allows a change of names that your own code makes. A name you take from Claude is in the AI-use log as a suggestion.",
           "properties": {
             "graded": {
               "type": "boolean",
@@ -300,7 +300,7 @@
         },
         "graded.order.project-settings": {
           "type": "object",
-          "description": "Project and IDE settings (guard). Properties in a .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion and the like), files in .vscode or .idea, and launchSettings.json. No logic.",
+          "description": "Project and IDE settings (guard). Properties in a .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion and the like), settings in .vscode or .idea (json or xml), and launchSettings.json. No logic.",
           "properties": {
             "graded": {
               "type": "boolean",
@@ -326,7 +326,7 @@
         },
         "graded.order.text-layout": {
           "type": "object",
-          "description": "Layout of your text (guard). Markdown tables, heading levels, lists and a table of contents, and converting with pandoc. The guard only allows a change in which the words stay the same.",
+          "description": "Layout of your text (guard). Markdown tables, heading levels, lists and a table of contents, and converting with pandoc from a file that is already in the assignment. The guard only allows a change in which the words, the code blocks and the diagrams stay the same.",
           "properties": {
             "graded": {
               "type": "boolean",
@@ -378,7 +378,7 @@
         },
         "graded.hand.spelling": {
           "type": "object",
-          "description": "Spelling and grammar (guard). Claude points out errors in your text and corrects them: spelling and grammar only, no other words. The guard only allows small changes to words.",
+          "description": "Spelling and grammar (guard). Claude points out errors in your text and corrects them: spelling and grammar only, no other words. The guard only allows small changes to words; numbers and words such as \"not\" stay.",
           "properties": {
             "graded": {
               "type": "boolean",

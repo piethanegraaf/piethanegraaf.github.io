@@ -193,6 +193,7 @@ And of the gray zone of graded work (24 December 2026):
 | `graded-gray` | The guard allowed an act of the gray zone: the `rule` (such as `graded.order.rename`), `what` (the file or command, with `~` for the home folder), the kind, and for a rename the names and whose they are (`names`). It gets a row in the AI-use log. With `graded.no-write` off, every write is here under that rule. |
 | `graded-delegate` | The guard allowed a change for a delegated skill: `skill` (or more, `skills`), `pr` (the approving pull request), `what`, and for a file the part (`part`) and the number of lines (`lines`); `ask: true` for an action in the cloud that asked you first. |
 | `graded-delegate-asked` | You asked for Delegate in a prompt: the skills that count (`skills`) and the files you named. |
+| `graded-delegate-stop` | You took Delegate back in this session, for these `skills`. |
 | `graded-logged` | The guard only writes events; a `row` in them names the assignment. This many of those events (`n`) of an assignment (`key`) have their row in the AI-use log. |
 | `graded-readme-note` | The learner heard once that the `README.md` of the AI-use log still says that Claude wrote nothing, while that is no longer true. |
 

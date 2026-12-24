@@ -536,7 +536,7 @@ test("static deny rules: a level the learner protects or frees, and graded work 
     data.settings.graded = { paths: [slash(repo)], aiLevel: 1, maxRung: 4 };
     fs.writeFileSync(cfg, JSON.stringify({ schemaVersion: 1, rules: { "graded.no-write": { graded: false } } }, null, 2));
     const g = staticDenyRules(data).rules.filter((x) => x.why === "graded").map((x) => x.pattern);
-    assert.ok(g.length > 0 && g.every((x) => x.includes("ai-verantwoording")), "only the log stays protected");
+    assert.ok(g.length > 0 && g.every((x) => /\/ai-(verantwoording|use)(\/|$)/.test(x)), "only the log stays protected, also the one of the other language");
   } finally { rm(repo); fs.rmSync(cfg, { force: true }); }
 });
 

@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT, absPath, gradedAt, soloTasks, familyIds, workKeyOf, gradedSessionsOf, readEvents, eventsStamp, effectiveLevel, loadSession, findSkill, today } from "./lib.mjs";
 import { ruleOn } from "./config.mjs";
+import { hasCsharpPattern } from "./code-skills.mjs";
 
 export const APPROVAL_FILES = ["goedkeuringen.json", "approvals.json"];
 export const PR_RE = /^https:\/\/github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}\/pull\/\d{1,7}$/;
@@ -89,7 +90,7 @@ function doneAlone(data, G, at, skill) {
 }
 
 // The state of delegation for one skill in an assignment: { ok, code, skill, approval }. code: ok, rule-off, level0, broad,
-// no-skill, no-approval, expired, teacher, level, no-task. broad: the path of the assignment covers several projects, so nobody
+// no-skill, no-approval, expired, teacher, level, no-task, shared (more assignments with one approvals file). broad: the path of the assignment covers several projects, so nobody
 // knows for which one the teacher approved it; then the student adds the folder of this one.
 export function delegationOf(data, G, skillId, { cfg, at = G?.list[0] ?? null, day = today() } = {}) {
   const skill = findSkill(data, skillId);
@@ -97,6 +98,8 @@ export function delegationOf(data, G, skillId, { cfg, at = G?.list[0] ?? null, d
   if (!G || !at || !ruleOn("graded.delegate", "graded", cfg)) return out("rule-off");
   if (G.aiLevel !== 1) return out("level0");
   if (at.project) return out("broad");
+  // One approvals file for more than one assignment (settings.graded.logDir or approvals): then nobody knows either.
+  if (G.list.some((x) => x !== at && x.key !== at.key && approvalPaths(G, x).some((p) => approvalPaths(G, at).includes(p)))) return out("shared");
   if (!skill || skill.kind === "zone") return out("no-skill");
   const mine = readApprovals(G, at).entries.filter((e) => e.skill.toLowerCase() === skill.id.toLowerCase());
   if (!mine.length) return out("no-approval");
@@ -123,8 +126,10 @@ export function familiesOf(skill) {
   const s = `${skill?.id ?? ""} ${skill?.title ?? ""}`;
   const out = new Set();
   if (/\bgit\b|github|versiebeheer|version control/i.test(s)) out.add("git");
-  if (/docker|container|ci\s*\/\s*cd|\bci\b|\bcd\b|pipeline|deploy|cloud|azure|devops/i.test(s)) out.add("cloud");
-  if (/testproces|test[ -]?process|testbasis|test[ -]?basis|testplan|testontwerp|test[ -]?design|traceer|traceab|issue/i.test(s)) out.add("testprocess");
+  if (/docker|container|ci\s*\/\s*cd|\bci\b|\bcd\b|pipeline|deploy|cloud|azure/i.test(s) || (/devops/i.test(s) && !out.has("git"))) out.add("cloud");
+  // Tests in code, also when the title names the test plan too ("Unit tests (NUnit): grenswaarden, TDD, testplan").
+  if (/unit[ -]?tests?\b|integratie|integration|system ?tests?\b|\b[nx]unit\b/i.test(s)) out.add("test");
+  else if (/testproces|test[ -]?process|testbasis|test[ -]?basis|testplan|testontwerp|test[ -]?design|traceer|traceab|issue/i.test(s)) out.add("testprocess");
   if (/diagram|\buml\b|\bc4\b|arc42/i.test(s)) out.add("diagram");
   if (/asp\.?net|ef ?core|entity ?framework|web ?api|\bmvc\b|razor|blazor/i.test(s)) out.add("web");
   if (/test/i.test(s) && !out.has("testprocess")) out.add("test");
@@ -148,18 +153,33 @@ export function fileKind(file, codeRe) {
   return "other";
 }
 
+// Which of these kinds of diagrams (code-skills.mjs, diagramKinds) do the delegated skills not cover? A skill whose title names
+// no kind ("UML-diagrammen") covers them all.
+const DIAGRAM_WORDS = { class: /klass|class/i, sequence: /sequen/i, state: /toestand|state/i, component: /component/i, er: /\ber[dm]?\b|entit|datamodel/i, flow: /flow|activit|stroom/i, c4: /\bc4\b|arc42|context/i, usecase: /use ?case/i };
+export function uncoveredDiagrams(skills, kinds) {
+  const named = skills.filter((s) => familiesOf(s).has("diagram")).map((s) => Object.keys(DIAGRAM_WORDS).filter((k) => DIAGRAM_WORDS[k].test(`${s.id} ${s.title ?? ""}`)));
+  return kinds.filter((k) => !named.some((n) => !n.length || n.includes(k)));
+}
+
 const KINDS = { code: ["code", "other"], test: ["code", "other", "test"], testprocess: ["test"], diagram: ["diagram"], git: ["git"], cloud: ["pipeline"], web: ["code", "other"] };
 export const kindsOf = (families) => new Set([...families].flatMap((f) => KINDS[f] ?? []));
 
 // ---- What the student named ----
-const DELEGATE_WORD = /(^|[^\p{L}])(uitbested\p{L}*|uitbesteed\p{L}*|delegat\p{L}*)/iu;
+// A request starts with the word, or has only words like "ik wil", "graag" and the skill in front of it. In "waarom compileert
+// mijn delegate niet?" it is a word of C#, and "dat wil ik niet uitbesteden" is the opposite.
+const DELEGATE_WORD = /(?<![\p{L}\p{N}])(uitbested\p{L}*|uitbesteed\p{L}*|besteed(?=.{0,120}?\buit\b)|delegate|delegating)(?![\p{L}\p{N}])/iu;
+const LEAD = /^[\s,:;.()#-]*(?:(?:ik|wil|we|ga|gaan|graag|nu|mag|kun|kan|je|even|ook|dan|en|de|het|dit|voor|van|vaardigheid|please|i|want|to|would|like|now|also|and|then|the|this|for|skill)[\s,:;.()#-]+)*$/iu;
+const NOT = /(?<![\p{L}\p{N}])(niet|geen|nooit|stop|stoppen|zelf|not|don['\u2019]?t|never|no longer|myself)(?![\p{L}\p{N}])/iu;
 const escapeRe = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// A prompt that delegates: the skills it names (by id, or by a title of at least 4 letters) among `candidates`, and
-// the paths it names (a word with a slash, or a file name with an extension). Null without the word "uitbesteden".
+// A prompt that delegates ("uitbesteden ood.klassen-properties: Domain/Bank.cs"): the skills it names (by id, or by a title of
+// at least 4 letters) among `candidates`, and the paths it names (a word with a slash, or a file name with an extension).
+// { stop: true, skills } when the student takes it back: those skills, or everything when it names none. A question and any
+// other use of the word is null.
 export function parseDelegation(prompt, candidates = []) {
   const text = String(prompt ?? "").slice(0, 20000);
-  if (!DELEGATE_WORD.test(text)) return null;
+  const word = DELEGATE_WORD.exec(text);
+  if (!word || /\?/.test(text)) return null;
   const lower = text.toLowerCase();
   const skills = candidates.filter((c) => {
     const id = String(c.id ?? "").toLowerCase();
@@ -167,6 +187,13 @@ export function parseDelegation(prompt, candidates = []) {
     const title = String(c.title ?? "").toLowerCase().trim();
     return title.length >= 4 && lower.includes(title);
   }).map((c) => c.id);
+  // The words of the student, without the names of skills and files.
+  const names = candidates.flatMap((c) => [c.id, c.title]).map((x) => String(x ?? "").toLowerCase().trim()).filter((x) => x.length >= 4).sort((a, b) => b.length - a.length);
+  const plain = (s) => names.reduce((x, n) => x.split(n).join(" "), s).replace(/\S*[\\/]\S*|\S+\.[a-z0-9]\S*/g, " ");
+  // "delegate" is a word of C# too, so there the "not" has to stand right in front of it ("don't delegate").
+  const before = plain(lower.slice(0, word.index));
+  if (NOT.test(/^delegat/i.test(word[0]) ? before.split(/\s+/).slice(-4).join(" ") : plain(lower))) return { stop: true, skills, paths: [] };
+  if (!LEAD.test(before)) return null;
   const ids = new Set(candidates.map((c) => String(c.id ?? "").toLowerCase()));
   const paths = [];
   for (let w of text.split(/[\s"'`]+/)) {
@@ -196,6 +223,9 @@ export function isNamed(file, named, cwd = ROOT) {
   return false;
 }
 
+// A skill about C# covers no other programming language: the guard cannot see there what the lines show.
+const OTHER_LANGUAGE = /\.([mc]?[jt]sx?|vue|svelte|py|java|kt|go|rs|php|rb|sql|ps1|sh|vb|fsx?|cpp|cc|h|swift|dart|r|lua)$/i;
+const speaks = (skill, file) => !(hasCsharpPattern(skill) && OTHER_LANGUAGE.test(String(file)));
 const links = (approvals) => [...new Set(approvals.map((a) => a.pr))].join(", ");
 // May Claude build in this file? { skills, pr, kind, part } or { why, skill } with what is missing.
 // - The student named the file and a skill in this session (st.delegate). The file may not belong (by the paths of the map) to
@@ -203,12 +233,13 @@ const links = (approvals) => [...new Set(approvals.map((a) => a.pr))].join(", ")
 // - Or the file is in confirmed parts of the work (`parts`): then every skill of those parts, and the skill of the file itself,
 //   is delegated.
 // The file is of a kind the skill covers. `diagram`: the change only touches the diagrams in a text file, so for a skill about
-// diagrams that is no report text.
-export function delegatedFile(data, G, file, st, { cfg, codeRe, cwd = ROOT, skillOfPath = () => null, parts = [], diagram = false } = {}) {
+// diagrams that is no report text. `diagrams`: the kinds of diagrams in the change, each of which must be delegated.
+export function delegatedFile(data, G, file, st, { cfg, codeRe, cwd = ROOT, skillOfPath = () => null, parts = [], diagram = false, diagrams = [] } = {}) {
   const at = gradedAt(G, file, cwd) ?? G.list[0];
   const owner = skillOfPath(file), own = owner && owner.kind !== "zone" ? owner : null;
   const kind = diagram ? "diagram" : fileKind(file, codeRe);
-  const covers = (skills) => kindsOf(new Set(skills.flatMap((s) => [...familiesOf(s)]))).has(kind);
+  const covers = (skills) => skills.some((s) => kindsOf(familiesOf(s)).has(kind) && speaks(s, file));
+  const other = (skills) => (kind === "diagram" ? uncoveredDiagrams(skills, diagrams) : []);
   let last = { why: "not-named" };
   const d = st?.delegate;
   if (Array.isArray(d?.skills) && d.skills.length) {
@@ -219,6 +250,7 @@ export function delegatedFile(data, G, file, st, { cfg, codeRe, cwd = ROOT, skil
       if (!s.ok) last = { why: s.code, skill: id };
       else if (own && own.id !== s.skill.id) last = { why: "other-skill", skill: id };
       else if (!covers([s.skill])) last = { why: "kind", skill: id };
+      else if (other([s.skill]).length) last = { why: "diagram", skill: other([s.skill]).join(", ") };
       else return { skills: [s.skill], pr: s.approval.pr, kind, part: null };
     }
   }
@@ -229,40 +261,66 @@ export function delegatedFile(data, G, file, st, { cfg, codeRe, cwd = ROOT, skil
   const open = all.find((s) => !s.ok);
   if (open) return { why: open.code, skill: open.id };
   const skills = all.map((s) => s.skill);
+  if (covers(skills) && other(skills).length) return { why: "diagram", skill: other(skills).join(", ") };
   return covers(skills) ? { skills, pr: links(all.map((s) => s.approval)), kind, part: parts[0].name } : { why: "kind", skill: ids.join(", ") };
 }
 
-// The delegations of this session that are in force, for commands: [{ skill, approval, families }].
-export function sessionDelegations(data, G, st, { cfg, at = G?.list[0] } = {}) {
-  const d = st?.delegate;
-  if (!d || !Array.isArray(d.skills)) return [];
-  return d.skills.map((id) => delegationOf(data, G, id, { cfg, at })).filter((s) => s.ok)
-    .map((s) => ({ skill: s.skill, approval: s.approval, families: familiesOf(s.skill) }));
+// The delegations that are in force, for commands: [{ skill, approval, families }]. The skills the student named in this
+// session, and those of the confirmed parts of this work (`parts`) that Claude builds: every skill of the part is delegated.
+// `part`: only by a part, so what it covers is the work of that part (building waits until Claude wrote in it, guard.mjs).
+export function sessionDelegations(data, G, st, { cfg, at = G?.list[0], parts = [] } = {}) {
+  const state = (id) => delegationOf(data, G, id, { cfg, at });
+  const named = Array.isArray(st?.delegate?.skills) ? st.delegate.skills : [];
+  const built = parts.filter((p) => p.skills.length && p.skills.every((id) => state(id).ok)).flatMap((p) => p.skills);
+  return [...new Set([...named, ...built])].map(state).filter((s) => s.ok)
+    .map((s) => ({ skill: s.skill, approval: s.approval, families: familiesOf(s.skill), part: !named.includes(s.skill.id) }));
 }
 
 // ---- Commands in the cloud and on GitHub ----
 const CLOUD_LAST = new Set(["az", "azd", "gcloud", "doctl"]); // the verb is the last word before the options
 const CLOUD_FIRST = new Set(["kubectl", "helm", "terraform", "tofu", "pulumi", "flyctl", "fly", "heroku", "vercel", "netlify", "railway"]);
 const READ_VERB = /^(list|ls|show|get|describe|status|tail|logs?|view|version|help|whoami|plan|output|validate|fmt|exists|check|check-name|query|history|top|events|explain|search|info|inspect|diff|login|logout|browse|watch)$/i;
-// null (not a cloud command), "read" or "write".
+const WRITE_VERB = /^(apply|create|delete|destroy|deploy|rm|rb|mb|cp|mv|sync|patch|edit|replace|scale|rollout|run|exec|set|unset|add|remove|install|upgrade|uninstall|rollback|push|up|down|import|taint|untaint|update|start|stop|restart|promote|publish|label|annotate|drain|cordon|expose|env|secrets?|config|put|invoke|assign|enable|disable|reset|link)$|^(put|create|delete|update|start|stop|run|terminate|attach|detach|modify)-/i;
+const HELP = /^(--?version|-v|--?help|-h)$/i;
+// null (not a cloud command), "read" or "write". An option in front of the verb can have a value ("kubectl -n prod apply"), so
+// then every word counts: one that writes makes it a write, and without a word that reads nobody knows, so it writes too.
 export function cloudAction(name, args) {
   const words = [];
   for (const a of args) { if (/^-/.test(a)) break; words.push(a); }
+  const all = args.filter((a) => !/^-/.test(a));
   if (name === "docker" || name === "podman") {
-    const sub = args.find((a) => !/^-/.test(a)) ?? "";
-    return /^(push|manifest|buildx)$/i.test(sub) ? "write" : null;
+    const sub = all[0] ?? "", rest = all.slice(1);
+    if (/^(push|manifest|buildx)$/i.test(sub)) return "write";
+    // An option with a value in front ("docker --context az push x").
+    if (/^-/.test(args[0] ?? "") && all.some((w) => /^push$/i.test(w))) return "write";
+    if (/^(compose|image)$/i.test(sub)) return rest.some((w) => /^push$/i.test(w)) ? "write" : null;
+    return /^(stack|service|swarm)$/i.test(sub) && !rest.some((w) => READ_VERB.test(w) || /^ps$/i.test(w)) ? "write" : null;
   }
   let verb;
   if (CLOUD_LAST.has(name)) verb = words[words.length - 1];
   else if (name === "aws") verb = words[1] ?? words[0];
   else if (CLOUD_FIRST.has(name)) verb = words[0];
   else return null;
-  if (verb === undefined) return "read";
+  if (verb === undefined) {
+    if (args.some((a) => HELP.test(a))) return "read";
+    if (!args.length) return name === "vercel" ? "write" : "read"; // only "vercel" deploys without a word
+    return all.some((w) => READ_VERB.test(w) || /^(list|get|describe|show)-/i.test(w)) && !all.some((w) => WRITE_VERB.test(w)) ? "read" : "write";
+  }
   return READ_VERB.test(verb) || /^(list|get|describe|show)-/i.test(verb) ? "read" : "write";
 }
 
-// gh: null (not gh), { action: "read" } or { action: "write", family } with the kind of skill that may do it
-// (null: never in graded work, such as secrets and raw API writes).
+// git with a delegated Git skill: commit, push, branches and what belongs to them. Not what brings in content from outside the repo
+// (a patch, another folder), hides something in it, turns checks off, or overwrites the history: that is the student's proof.
+export function gitDelegable(sub, rest) {
+  if (/^(am|apply|update-index|update-ref|hash-object|fast-import|filter-branch|filter-repo|replace|submodule|bundle|config)$/.test(sub)) return false;
+  if (rest.some((a) => /^--no-verify$/.test(a)) || (sub === "commit" && rest.some((a) => /^-[a-z]*n[a-z]*$/.test(a)))) return false;
+  if (sub === "push") return !rest.some((a) => /^(-f|--force.*|--mirror|--delete|-d|--prune)$/.test(a) || /^-[a-z]*f/.test(a) || /^[+:]/.test(a));
+  if (/^(pull|fetch|remote|merge)$/.test(sub)) return !rest.some((a) => /^(\.{0,2}[\\/]|~|[a-z]:|file:)/i.test(a));
+  return true;
+}
+
+// gh: null (not gh), { action: "read" } or { action: "write", family, ask } with the kind of skill that may do it
+// (null: never in graded work, such as secrets and raw API writes), and `ask` when the student says yes every time.
 const GH_READ = {
   run: /^(list|view|watch)$/, pr: /^(list|view|status|checks|diff)$/, issue: /^(list|view|status)$/, repo: /^(view|list)$/,
   workflow: /^(list|view)$/, release: /^(list|view)$/, label: /^list$/, cache: /^list$/, secret: /^list$/, variable: /^list$/,
@@ -287,7 +345,11 @@ export function ghAction(all) {
   if (GH_READ[group]?.test(sub ?? "")) return { action: "read" };
   // Issues and labels belong to the test process (findings as issues; decision 20), the rest of the repo to Git.
   if (["issue", "label"].includes(group)) return { action: "write", family: "testprocess" };
-  if (["pr", "repo", "release", "gist"].includes(group)) return { action: "write", family: "git" };
+  // A review is a verdict of a person. Merging a pull request (that is also how a teacher approves a delegation) and changing the
+  // repo itself (who may see it) ask for the student's yes every time, like the cloud.
+  if (group === "pr" && sub === "review") return { action: "write", family: null };
+  if ((group === "pr" && sub === "merge") || ["repo", "gist"].includes(group)) return { action: "write", family: "git", ask: true };
+  if (["pr", "release"].includes(group)) return { action: "write", family: "git" };
   if (["workflow", "run", "cache"].includes(group)) return { action: "write", family: "cloud" };
   return { action: "write", family: null };
 }

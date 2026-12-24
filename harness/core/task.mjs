@@ -21,7 +21,8 @@ const couldBeClaudes = (data, s, at, since) => buildLevel(data, s, { at }) === "
 // learner did type, or it is Claude's work: null.
 function ownSkill(data, skill, delta, { byClaude, inPart, reported, at }) {
   // Written since the last task in any session, or in an earlier one for this part.
-  if (!byClaude.files && !inPart) return skill;
+  // When Claude only changed the form (a line it took out) and the learner changed nothing, a green test shows nothing either.
+  if (!byClaude.files && !inPart) return byClaude.form && !reported && learnerChanged(data) === false ? null : skill;
   if ((!reported || inPart) && learnerChanged(data) === false) return null;
   const could = (s) => couldBeClaudes(data, s, at, byClaude.since);
   if (!could(skill)) return skill;

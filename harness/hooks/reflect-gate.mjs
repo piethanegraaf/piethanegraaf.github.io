@@ -31,7 +31,7 @@ import {
   isLearnerEntry, learnerEntryText, entryText, readTranscript, loadSkills, findSkill, familyIds, autoDemote,
   applyVerdict, findVerdict, lapseTasks, promotionAdvice, offerIsNew, offerText, newWorkSignal, beginNewWork, explanationText,
   noteConceptHelp, checkMicroProposal, microOfferText, readEvents, isOtherFamily, familyOf, placeAfterExplanation, recheckDemotion,
-  verdictFromAgent, t, gradedOf, isGradedPath, isGradedDir, mentionsGraded, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro, allTasks,
+  verdictFromAgent, t, gradedOf, gradedFor, gradedAt, gradedAbout, isGradedPath, isGradedDir, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro, allTasks,
 } from "../core/lib.mjs";
 import path from "node:path";
 import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, GRAY_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK, idsIn } from "../core/patterns.mjs";
@@ -467,18 +467,22 @@ if (st.demotionPending && data) {
 // A session is about graded work when prompt-gate saw that (this project, the working folder, or a prompt
 // that names the folder), or when Claude used a tool on a graded path in this turn (it read a file there).
 // Then every answer gets a row in the log, and the export of the session is written again.
-const G = data ? gradedOf(data) : null;
-if (G && !st.graded) {
-  const turn = entries.slice(lastPromptIdx + 1);
-  const touched = turn.some((e) => e.type === "assistant" && Array.isArray(e.message?.content) && e.message.content.some((p) => {
-    if (p.type !== "tool_use") return false;
-    const x = p.input ?? {};
-    return [x.file_path, x.notebook_path, x.path].some((v) => typeof v === "string" && isGradedPath(data, v, input.cwd ?? undefined, G))
-      || (typeof x.command === "string" && mentionsGraded(G, x.command));
-  }));
-  const why = touched ? "tool" : input.cwd && isGradedDir(data, input.cwd, undefined, G) ? "cwd" : null;
-  if (why) { st.graded = true; logEvent({ type: "graded-session", why, session: sid }); }
+const setting = data ? gradedOf(data) : null;
+if (setting?.here && !st.graded) { st.graded = true; logEvent({ type: "graded-session", why: "project", session: sid }); }
+if (setting && !setting.here) {
+  // From another project: the assignment Claude read or named in this turn gets the row, else the one of the prompt.
+  let touched = false;
+  for (const e of entries.slice(lastPromptIdx + 1)) for (const p of e.type === "assistant" && Array.isArray(e.message?.content) ? e.message.content : []) {
+    if (p.type !== "tool_use") continue;
+    const x = p.input ?? {}, file = [x.file_path, x.notebook_path, x.path].find((v) => typeof v === "string" && isGradedPath(data, v, input.cwd ?? undefined, setting));
+    const at = file ? gradedAt(setting, file, input.cwd ?? undefined) : typeof x.command === "string" ? gradedAbout(setting, { prompt: x.command, names: false }) : null;
+    if (file || at) touched = true;
+    if (at) st.gradedKey = at.key;
+  }
+  const why = st.graded ? null : touched ? "tool" : input.cwd && isGradedDir(data, input.cwd, undefined, setting) ? "cwd" : null;
+  if (why) { st.graded = true; st.gradedKey = st.gradedKey ?? gradedAbout(setting, { cwd: input.cwd })?.key; logEvent({ type: "graded-session", why, session: sid }); }
 }
+const G = setting?.here ? setting : gradedFor(setting, st.gradedKey);
 if (G && st.graded) {
   const rungs = [...answer.matchAll(RUNG_MARK)].map((m) => Number(m[1]));
   const reviews = [...answer.matchAll(REVIEW_RUNG_MARK)].map((m) => Number(m[1]));

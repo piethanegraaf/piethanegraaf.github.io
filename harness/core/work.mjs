@@ -75,7 +75,8 @@ export function currentWork(data, { dir = null, w = loadWork() } = {}) {
   const graded = Boolean(G?.here), at = graded ? G.list[0] : null;
   const find = (key) => w.items.find((x) => x.key === key && !x.closedAt) ?? null;
   if (dir && !graded && isExerciseDir(data, dir)) return { key: EXERCISES, kind: "exercise", title: dir.split("/").pop(), item: null, graded: false };
-  const cur = w.current[rootKey()] ? find(w.current[rootKey()]) : null;
+  // An assignment is one piece of work: its tasks, parts, approvals and log belong together, whatever "werk: ..." said.
+  const cur = !graded && w.current[rootKey()] ? find(w.current[rootKey()]) : null;
   if (cur) return { key: cur.key, kind: cur.kind, title: cur.title, item: cur, graded, at };
   if (graded) return { key: at.key, kind: "graded", title: oneLine(at.name), item: find(at.key), graded: true, at };
   if (exerciseFolders(data).length) return { key: EXERCISES, kind: "exercise", title: null, item: null, graded: false };
@@ -89,13 +90,14 @@ export function currentWork(data, { dir = null, w = loadWork() } = {}) {
 }
 
 // The key a task gets (task.work, #85): the graded assignment as a whole, all exercises together, or the item. `inGraded`:
-// the task was about the assignment, seen from another project (a file there changed).
+// the task was about the assignment, seen from another project (a file there changed); a text is the key of that assignment.
 export function workOfTask(data, { dir = null, inGraded = false } = {}) {
   const G = gradedOf(data);
   if (G?.here) return gradedKey(G);
   const at = G && dir ? gradedAt(G, dir) : null;
   if (at) return at.key;
-  return inGraded && G ? gradedKey(G) : currentWork(data, { dir }).key;
+  if (inGraded && G) return G.list.some((x) => x.key === inGraded) ? inGraded : gradedKey(G);
+  return currentWork(data, { dir }).key;
 }
 
 const DOCUMENT = /\.(md|markdown|docx?|pdf|txt|adoc|html?|rst)$/i;

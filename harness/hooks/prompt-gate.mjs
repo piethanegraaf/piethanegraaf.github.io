@@ -10,7 +10,7 @@ import {
   settingsOf, codeExtRe, toolingRe, touch, activeMinutesSince, effectiveLevel, isPlacementPending, isReviewDue,
   allTasks, readEvents, openOffer, promote, exerciseDirs, newWorkSignal, beginNewWork, noteExplanationWords,
   taskRung, addMicro, recheckDemotion, openOfFamily, familyRungOf, solvedInFamily, keywordHits, isSolved, verdictKey, needsNextExercise, progressOf, progressLine, t,
-  gradedOf, gradedWhy, gradedChangedFiles, skillForFile, lapseTasks, familyIds, rel,
+  gradedOf, gradedWhy, gradedAbout, gradedFor, gradedChangedFiles, skillForFile, lapseTasks, familyIds, rel,
 } from "../core/lib.mjs";
 import { completeTask, reportedSkill, askAbout, titles } from "../core/task.mjs";
 import { ensureBaseline, codeDelta } from "../core/code-skills.mjs";
@@ -18,7 +18,7 @@ import { currentWork, workLines, workForClaude, openParts, activePart, partByNam
 import {
   HINT, SOLUTION, SOLVED_STRONG, SOLVED_WEAK, CODE_CONTEXT, NOT_SOLVED, RESUME, ATTEMPT, CHECKING,
   STUCK, DONT_KNOW, MORE_EXPLANATION, errorSignature, promotionAnswer, microAnswer, isEnd, DONE_PREFIX, confidenceOf, catchUpAnswer,
-  WORK_PREFIX, planAnswer, agrees,
+  WORK_PREFIX, WORK_CLOSED, planAnswer, agrees,
 } from "../core/patterns.mjs";
 // The rules per mode from the settings page (core/config.mjs, synced with skill.mjs sync). Without a synced
 // config every rule has its default: the ladder as described in .claude/leerharnas.md.
@@ -183,7 +183,13 @@ let catchUpMsg = null;
 // own words. The harness answers itself (workMsg), so the learner sees who builds what.
 let workMsg = null;
 const workMatch = WORK_PREFIX.exec(prompt);
-if (workMatch) {
+if (workMatch && gradedOf(data)?.here && !WORK_CLOSED.test(workMatch[1].trim())) {
+  // An assignment is one piece of work, with its own parts, log and approvals. "werk: R5" in it says which part comes now.
+  const work = currentWork(data), part = partByName(work.item, workMatch[1], { short: true });
+  if (part) st.activePart = part.name;
+  workMsg = workLines(data, work) || null;
+  ctx.push(t("pg.work.assignment", { title: work.title, part: part ? t("pg.work.assignment.part", { part: part.name }) : "" }));
+} else if (workMatch) {
   const r = setWork(workMatch[1], { session: sid });
   delete st.planOffer; delete st.activePart;
   if (r.item) {
@@ -324,11 +330,17 @@ const placementOpen = skill ? isPlacementPending(data, skill) : false;
 // project is, the working folder is, or the prompt names a graded folder; then it stays so (the cautious
 // side). The hint ladder of L2 and the stuck timer hold for every skill, also at L0, L1, L3 and L4, up to
 // graded.maxRung (at most 4): a worked solution (rung 5) is never available there.
-const G = gradedOf(data);
-if (G && !st.graded) {
-  const why = gradedWhy(data, { cwd: input.cwd ?? null, prompt }, G);
+const setting = gradedOf(data);
+if (setting && !st.graded) {
+  const why = gradedWhy(data, { cwd: input.cwd ?? null, prompt }, setting);
   if (why) { st.graded = true; logEvent({ type: "graded-session", why, session: sid }); }
 }
+// From another project: the assignment this prompt names, else the one of a moment ago. Its log gets the row.
+if (setting && !setting.here && st.graded) {
+  const about = gradedAbout(setting, { prompt, cwd: st.gradedKey ? null : input.cwd ?? null });
+  if (about) st.gradedKey = about.key;
+}
+const G = setting?.here ? setting : gradedFor(setting, st.gradedKey);
 const graded = Boolean(G && st.graded);
 // The mode of this prompt for the rules of the settings page: in a graded session the column "graded" counts for
 // every rule, otherwise the mode of the skill (placement open, or its effective level).
@@ -342,17 +354,26 @@ const noSolution = ruleOn("ladder.no-solution", mode, cfg);
 if (graded) ctx.push(t(G.aiLevel === 0 ? "pg.graded.level0" : "pg.graded", { max: G.maxRung, dir: G.bases.join(", "), log: G.logDir, level: G.aiLevel }));
 // graded.ladder off (settings page): the level of the skill decides how Claude helps, under the ceiling of graded work.
 if (graded && ladderLevel !== "L2" && G.aiLevel !== 0) ctx.push(t("pg.graded.ownLevel", { level, max: G.maxRung }));
-// The gray zone of graded work (24 Dec 2026): the choices that are on, and Delegate. A prompt with the word "uitbesteden"
-// names the skills and the files Claude may build in this session (core/delegate.mjs); the guard checks every write. A
-// confirmed part of the work does the same (#86, below).
+// The gray zone of graded work (24 Dec 2026): the choices that are on, and Delegate. "uitbesteden <skill>: <files>" names the
+// skills and the files Claude may build in this session (core/delegate.mjs), and "niet uitbesteden" takes it back; the guard
+// checks every write. A confirmed part of the work does the same (#86, below).
 if (graded && G.aiLevel === 1 && ruleOn("graded.no-write", "graded", cfg)) {
   const L = settings.language === "en" ? "en" : "nl";
   const on = RULES.filter((r) => /^graded\.(order|hand)\./.test(r.id) && ruleOn(r.id, "graded", cfg));
   ctx.push(on.length ? t("pg.graded.gray", { list: on.map((r) => `${r.title[L]} (${r.id.replace(/^graded\./, "")})`).join(", ") }) : t("pg.graded.grayOff"));
   if (ruleOn("graded.delegate", "graded", cfg)) {
-    const all = delegations(data, G, { cfg });
+    // From another project the files decide which assignment it is; the guard looks up the approval of that one.
+    const at = G.here || st.gradedKey ? G.list.slice(0, 1) : G.list;
+    const all = [...new Map(at.flatMap((x) => delegations(data, G, { cfg, at: x })).sort((a, b) => a.ok - b.ok).map((d) => [d.id, d])).values()];
     const asked = parseDelegation(prompt, all.map((d) => ({ id: d.id, title: d.skill?.title ?? "" })));
-    if (asked) {
+    if (asked?.stop) {
+      const left = asked.skills.length ? (st.delegate?.skills ?? []).filter((id) => !asked.skills.includes(id)) : [];
+      if (st.delegate?.skills?.length > left.length) {
+        ctx.push(t("pg.graded.delegateStop", { skills: st.delegate.skills.filter((id) => !left.includes(id)).join(", ") }));
+        logEvent({ type: "graded-delegate-stop", skills: st.delegate.skills.filter((id) => !left.includes(id)), session: sid });
+        if (left.length) st.delegate = { ...st.delegate, skills: left }; else delete st.delegate;
+      }
+    } else if (asked) {
       const ok = asked.skills.filter((id) => all.find((d) => d.id === id)?.ok);
       const prev = st.delegate ?? { skills: [], paths: [] };
       st.delegate = { skills: [...new Set([...prev.skills, ...ok])].slice(0, 10), paths: [...new Set([...prev.paths, ...asked.paths])].slice(0, 40), at: now };
@@ -484,26 +505,26 @@ function guessAf(what) {
   const seen = !graded || G.here ? reportedSkill(data, { word, st }) : null;
   if (seen?.sure || word) return seen ?? { skill: word, part: null, sure: false };
   // The newest changed file only: a file without a skill is no reason to look at an older one.
-  const newest = graded ? gradedChangedFiles(G, now - 14 * 86400000, { limit: 1 })[0] : null;
+  const newest = graded ? gradedChangedFiles(G, now - 14 * 86400000, { limit: 1, first: Boolean(st.gradedKey) })[0] : null;
   const s = newest ? skillForFile(data, newest.file)?.skill ?? seen?.skill : skill ?? seen?.skill;
   return s ? { skill: s, part: null, sure: false } : null;
 }
 // The task that is finished now: logged by completeTask, with the other skills in the learner's new code and the part.
 // `also`: the skills the explanation can cover too (#84).
 function finish(target, { source, what, part = null }) {
-  const r = completeTask(data, st, { skill: target, source, what, session: sid, part, now, inGraded: graded && source === "af", ...(source === "chat" ? { level } : {}) });
+  const r = completeTask(data, st, { skill: target, source, what, session: sid, part, now, inGraded: graded && source === "af" ? st.gradedKey ?? true : false, ...(source === "chat" ? { level } : {}) });
   if (part && isWholePart(part, what)) finishPart(currentWork(data).key, part.name);
   if (r.delegated) ctx.push(t("pg.delegated", { part: part?.name ?? r.part?.name ?? target.title ?? target.id }));
   return r;
 }
 // True when a task was logged.
 function logAfTask(target, what, part = null) {
-  const latest = graded ? gradedChangedFiles(G, now - 14 * 86400000, { limit: 20 }) : [];
+  const latest = graded ? gradedChangedFiles(G, now - 14 * 86400000, { limit: 20, first: Boolean(st.gradedKey) }) : [];
   const famTasks = allTasks().filter((x) => familyIds(data, familyOf(target)).includes(x.skill));
   const lastAt = famTasks.length ? Math.max(...famTasks.map((x) => Date.parse(x.at) || 0)) : 0;
   // The part is finished, and everything in it is logged already (its green tests were the tasks): no second task for
   // the same code. Only when the harness knows that nothing is new: after a pull it does not.
-  const key = workOfTask(data, { inGraded: graded });
+  const key = workOfTask(data, { inGraded: graded ? st.gradedKey ?? true : false });
   const started = Boolean(part) && allTasks().some((x) => x.part === part.name && x.work === key);
   if (started && isWholePart(part, what)) {
     const delta = codeDelta(data);

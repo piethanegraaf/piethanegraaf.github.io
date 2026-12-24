@@ -127,8 +127,8 @@ export const RULES = [
   {
     id: "graded.order.rename", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
     title: { nl: "Hernoemen", en: "Renaming" },
-    text: { nl: "Claude hernoemt een test, methode, klasse, property of variabele overal waar die voorkomt, naar de naam die je geeft, en mag namen voorstellen. De guard laat alleen een wijziging toe die alleen namen verandert. Een naam die je van Claude overneemt, staat als voorstel in het AI-logboek.",
-      en: "Claude renames a test, method, class, property or variable wherever it occurs, to the name you give, and may suggest names. The guard only allows a change that changes nothing but names. A name you take from Claude is in the AI-use log as a suggestion." },
+    text: { nl: "Claude hernoemt een test, methode, klasse, property of variabele overal waar die voorkomt, naar de naam die je geeft, en mag namen voorstellen. De guard laat alleen een wijziging toe van namen die jouw code zelf maakt. Een naam die je van Claude overneemt, staat als voorstel in het AI-logboek.",
+      en: "Claude renames a test, method, class, property or variable wherever it occurs, to the name you give, and may suggest names. The guard only allows a change of names that your own code makes. A name you take from Claude is in the AI-use log as a suggestion." },
   },
   {
     id: "graded.order.move", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
@@ -163,8 +163,8 @@ export const RULES = [
   {
     id: "graded.order.project-settings", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
     title: { nl: "Project- en IDE-instellingen", en: "Project and IDE settings" },
-    text: { nl: "Eigenschappen in een .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion en dergelijke), bestanden in .vscode of .idea, en launchSettings.json. Geen logica.",
-      en: "Properties in a .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion and the like), files in .vscode or .idea, and launchSettings.json. No logic." },
+    text: { nl: "Eigenschappen in een .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion en dergelijke), instellingen in .vscode of .idea (json of xml), en launchSettings.json. Geen logica.",
+      en: "Properties in a .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion and the like), settings in .vscode or .idea (json or xml), and launchSettings.json. No logic." },
   },
   {
     id: "graded.order.read-logs", group: "graded-order", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
@@ -175,8 +175,8 @@ export const RULES = [
   {
     id: "graded.order.text-layout", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
     title: { nl: "Opmaak van je tekst", en: "Layout of your text" },
-    text: { nl: "Markdown-tabellen, kopniveaus, lijsten en een inhoudsopgave, en omzetten met pandoc. De guard laat alleen een wijziging toe waarin de woorden gelijk blijven.",
-      en: "Markdown tables, heading levels, lists and a table of contents, and converting with pandoc. The guard only allows a change in which the words stay the same." },
+    text: { nl: "Markdown-tabellen, kopniveaus, lijsten en een inhoudsopgave, en omzetten met pandoc van een bestand dat al in de opdracht staat. De guard laat alleen een wijziging toe waarin de woorden, de codeblokken en de diagrammen gelijk blijven.",
+      en: "Markdown tables, heading levels, lists and a table of contents, and converting with pandoc from a file that is already in the assignment. The guard only allows a change in which the words, the code blocks and the diagrams stay the same." },
   },
   {
     id: "graded.order.outline", group: "graded-order", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
@@ -200,8 +200,8 @@ export const RULES = [
   {
     id: "graded.hand.spelling", group: "graded-hand", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
     title: { nl: "Spelling en grammatica", en: "Spelling and grammar" },
-    text: { nl: "Claude wijst fouten in je tekst aan en verbetert ze: alleen spelling en grammatica, geen andere woorden. De guard laat alleen kleine wijzigingen van woorden toe.",
-      en: "Claude points out errors in your text and corrects them: spelling and grammar only, no other words. The guard only allows small changes to words." },
+    text: { nl: "Claude wijst fouten in je tekst aan en verbetert ze: alleen spelling en grammatica, geen andere woorden. De guard laat alleen kleine wijzigingen van woorden toe; getallen en woorden als \"niet\" blijven staan.",
+      en: "Claude points out errors in your text and corrects them: spelling and grammar only, no other words. The guard only allows small changes to words; numbers and words such as \"not\" stay." },
   },
   {
     id: "graded.hand.apa", group: "graded-hand", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },

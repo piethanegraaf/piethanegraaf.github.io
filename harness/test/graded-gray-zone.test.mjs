@@ -381,7 +381,9 @@ test("Delegate helpers: the prompt, the names of files, the kind of a file and o
   assert.deepEqual(ghAction(["run", "view", "1", "--log"]), { action: "read" });
   assert.deepEqual(ghAction(["issue", "create", "--title", "x"]), { action: "write", family: "testprocess" });
   assert.deepEqual(ghAction(["label", "create", "bevinding"]), { action: "write", family: "testprocess" });
-  assert.deepEqual(ghAction(["pr", "merge", "3"]), { action: "write", family: "git" });
+  assert.deepEqual(ghAction(["pr", "create", "--fill"]), { action: "write", family: "git" });
+  assert.deepEqual(ghAction(["pr", "merge", "3"]), { action: "write", family: "git", ask: true }, "the student's yes every time");
+  assert.deepEqual(ghAction(["pr", "review", "3", "--approve"]), { action: "write", family: null }, "a verdict of a person");
   assert.deepEqual(ghAction(["extension", "install", "a/b"]), { action: "write", family: null }, "code from the network");
   assert.deepEqual(ghAction(["config", "get", "editor"]), { action: "read" });
   assert.deepEqual(ghAction(["api", "repos/a/b/issues", "-f", "title=x"]), { action: "write", family: null });
