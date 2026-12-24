@@ -417,3 +417,59 @@ test("export --dry-run counts the missing translations and writes neither file; 
     assert.equal(fs.readFileSync(todo, "utf8"), "{ kapot", "the todo file is left alone");
   } finally { p.cleanup(); }
 });
+
+// ---------- What the tasks were for (review of 24 December, #83-#88) ----------
+const at = (d) => `2026-12-0${d}T10:00:00.000Z`;
+function workProject() {
+  const skills = fakeSkills({ language: "nl", graded: { paths: ["/tmp/opleiding/Makerlab"], aiLevel: 2, approval: "Jan Jansen, docent, per mail", approvedAt: "2026-12-01" } });
+  const p = makeProject({ skills, events: [
+    { at: at(1), type: "task", tid: "aa", skill: "demo.l2", success: true, maxRung: 4, familyRung: 0, source: "check", what: "Overlap", session: SID, work: "graded:makerlab", part: "Overlap weigeren",
+      uses: [{ skill: "demo.l3", rung: 4, by: "hint", level: "L3" }, { skill: "weg.vaardigheid", rung: 0, by: "code" }] },
+    { at: at(1), type: "task-explained", tid: "aa", skill: "demo.l2", text: "omdat het klopt", skills: ["demo.l3"], session: SID },
+    { at: at(2), type: "task", tid: "bb", skill: "demo.l3", success: true, maxRung: 0, source: "af", what: "Knop", session: SID, work: "pbi:acme-webshop/4127", part: "Geheime klantknop" },
+    { at: at(3), type: "task", tid: "cc", skill: "demo.l3", success: true, maxRung: 0, source: "check", what: "Oud", session: SID, dir: "opdrachten/03-x" },
+    { at: at(4), type: "delegated", skill: "demo.l4", part: "Geheime klantknop", skills: ["demo.l4"], work: "pbi:acme-webshop/4127", what: "Geheime klantknop", lines: 40, files: 2, session: SID },
+  ] });
+  fs.writeFileSync(path.join(p.state, "work.json"), JSON.stringify({ current: {}, asked: {}, items: [
+    { key: "graded:makerlab", kind: "graded", title: "Makerlab", parts: [{ name: "Overlap weigeren", skills: ["demo.l2"], files: ["Domain/**"], state: "done", doneAt: Date.parse(at(1)) }] },
+    { key: "pbi:acme-webshop/4127", kind: "pbi", title: "PBI 4127 Acme klantknop", parts: [{ name: "Geheime klantknop", skills: ["demo.l4"], files: ["Web/Acme/**"], state: "open", claudeLines: 40 }] },
+  ] }));
+  return p;
+}
+
+test("the works: kinds, skills and numbers go along; titles, parts and folders of work outside the course stay home", () => {
+  const p = workProject();
+  try {
+    const out = path.join(p.root, "out", "progress.json");
+    const r = run(EXPORT, [p.root, "--out", out, "--allow-untranslated"], { env: p.env });
+    assert.equal(r.code, 0, r.stderr);
+    const raw = fs.readFileSync(out, "utf8");
+    assert.doesNotMatch(raw, /acme|webshop|4127|klantknop|Jan Jansen|Domain\//i, "no name, number, file or approval");
+    const json = JSON.parse(raw);
+    assert.deepEqual(json.works.map((w) => [w.id, w.kind, w.repo, w.title]), [["w1", "graded", "r1", "Makerlab"], ["w2", "pbi", "r2", null], ["w3", "exercises", null, null]]);
+    assert.deepEqual([json.works[0].parts[0].name, json.works[0].parts[0].state, json.works[1].parts[0].name, json.works[1].parts[0].builder, json.works[1].parts[0].claudeLines],
+      ["Overlap weigeren", "done", null, "claude", 40]);
+    const [a, b, c] = json.tasks;
+    assert.deepEqual([a.work, a.part, a.maxRung, a.familyRung, a.uses], ["w1", 0, 4, 0, [{ skill: "demo.l3", rung: 4, by: "hint", explained: true }]]);
+    assert.deepEqual([b.work, b.part, b.familyRung, b.uses], ["w2", 0, null, []]);
+    assert.equal(c.work, "w3", "an older task: from its exercise folder");
+    assert.deepEqual(json.delegated, [{ at: at(4), skill: "demo.l4", work: "w2", part: 0, skills: ["demo.l4"], lines: 40 }]);
+    assert.deepEqual(json.graded, { aiLevel: 2 });
+    assert.ok(missingTranslations(json).some((m) => m.text === "Overlap weigeren" && m.fields.includes("work.part")), "the name of a part is translated too");
+  } finally { p.cleanup(); }
+});
+
+test("exports: every moment of an update, taken over from the previous file, also from one without the list", () => {
+  const p = workProject();
+  try {
+    const out = path.join(p.root, "out", "progress.json");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, JSON.stringify({ schema: 1, language: "nl", exportedAt: at(2), diary: [{}, {}], translations: {} }));
+    run(EXPORT, [p.root, "--out", out, "--allow-untranslated"], { env: p.env });
+    const first = JSON.parse(fs.readFileSync(out, "utf8"));
+    assert.deepEqual(first.exports, [{ at: at(2), diary: 2 }, { at: first.exportedAt, diary: 0 }]);
+    run(EXPORT, [p.root, "--out", out, "--allow-untranslated"], { env: p.env });
+    const second = JSON.parse(fs.readFileSync(out, "utf8"));
+    assert.deepEqual(second.exports.map((x) => x.at), [at(2), first.exportedAt, second.exportedAt]);
+  } finally { p.cleanup(); }
+});

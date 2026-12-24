@@ -128,3 +128,33 @@ test("L0, L1, a microskill, an open placement and L4", () => {
   assert.equal(rows["d.nieuw"].step.kind, "placement");
   assert.equal(rows["d.vier"].step.kind, "maintain");
 });
+
+test("help about another concept, a skill used in another task, and other work: the dashboard counts them like the harness (#83-#85)", () => {
+  const use = (skill, rung = 0) => [{ skill, rung, by: "code", level: "L2" }];
+  let k = 0;
+  const task = (at, skill, maxRung, extra = {}, explained = true, skills = []) => {
+    const tid = `u${++k}`;
+    return [{ at, type: "task", tid, skill, success: maxRung < 5, maxRung, source: "check", ...extra },
+      ...(explained ? [{ at, type: "task-explained", tid, skill, text: "uitleg", ...(skills.length ? { skills } : {}) }] : [])];
+  };
+  const rows = probe(
+    [sk("e.toets", "L2"), sk("e.hulp", "L2"), sk("e.gebruikt", "L2"), sk("e.ongedekt", "L2"), sk("e.zwaar", "L2"), sk("e.ander", "L3"), sk("e.zelfde", "L3"), sk("e.project", "L3")],
+    [
+      // Four good tasks, and one with rung 4 about another concept: reached. With rung 4 about itself: not.
+      ...[1, 2, 3, 4].flatMap((d) => task(day(d), "e.toets", 0)), ...task(day(5), "e.toets", 4, { familyRung: 0 }),
+      ...[1, 2, 3, 4].flatMap((d) => task(day(d), "e.hulp", 0)), ...task(day(5), "e.hulp", 4),
+      // Used five times in tasks about something else: explained counts, not explained does not, much help counts as not solved.
+      ...[1, 2, 3, 4, 5].flatMap((d) => task(day(d, 12), "x.los", 1, { uses: use("e.gebruikt") }, true, ["e.gebruikt"])),
+      ...[1, 2, 3, 4, 5].flatMap((d) => task(day(d, 13), "x.los", 1, { uses: use("e.ongedekt") })),
+      ...[1, 2, 3, 4, 5].flatMap((d) => task(day(d, 14), "x.los", 4, { familyRung: 0, uses: use("e.zwaar", 4) })),
+      // Three times without a hint: in two kinds of work, in one, and in a project next to a PBI of that same project.
+      ...task(day(1), "e.ander", 0, { work: "exercises" }), ...task(day(2), "e.ander", 0, { work: "exercises" }), ...task(day(3), "e.ander", 0, { work: "pbi:winkel/12" }),
+      ...[1, 2, 3].flatMap((d) => task(day(d), "e.zelfde", 0, { work: "pbi:winkel/12" })),
+      ...task(day(1), "e.project", 0, { work: "repo:winkel" }), ...task(day(2), "e.project", 0, { work: "pbi:winkel/12" }), ...task(day(3), "e.project", 0, { work: "pbi:winkel/12" }),
+    ],
+  );
+  for (const r of Object.values(rows)) agree(r);
+  assert.deepEqual(["e.toets", "e.hulp", "e.gebruikt", "e.ongedekt", "e.zwaar", "e.ander", "e.zelfde", "e.project"].map((id) => rows[id].harness),
+    ["up", null, "up", null, null, "up", "transfer", "transfer"]);
+  assert.deepEqual([rows["e.gebruikt"].step.n, rows["e.zwaar"].step.n, rows["e.zwaar"].step.ok, rows["e.ander"].step.works], [5, 5, 0, 2]);
+});

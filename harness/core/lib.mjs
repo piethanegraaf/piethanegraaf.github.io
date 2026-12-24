@@ -1146,7 +1146,7 @@ export function workKeyOf(data, x, gradedSessions, G = gradedOf(data)) {
 export const gradedSessionsOf = (events) => new Map(events.filter((e) => e.type === "graded-session").map((e) => [e.session, e.why ?? "tool"]));
 // How many different kinds of work these keys are. "repo:<repo>" is the project without a known piece of work, so next
 // to a known piece of work from the same repo it is not a second one.
-const repoOf = (key) => { const m = String(key).match(/^(?:repo|graded|pbi|design|own):([^/]+)/); return m ? m[1] : null; };
+export const repoOf = (key) => { const m = String(key).match(/^(?:repo|graded|pbi|design|own):([^/]+)/); return m ? m[1] : null; };
 export function distinctWorks(keys) {
   const set = new Set([...keys].filter(Boolean));
   for (const k of [...set]) if (k.startsWith("repo:") && [...set].some((o) => o !== k && repoOf(o) === repoOf(k))) set.delete(k);

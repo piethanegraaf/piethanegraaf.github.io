@@ -130,6 +130,7 @@ export function translatableTexts(out) {
   }
   for (const o of out.overrides ?? []) add(o.reason, "override.reason");
   for (const s of out.signals ?? []) if (!s.texts) add(s.text, "signal");
+  for (const w of out.works ?? []) for (const p of w.parts ?? []) add(p.name, "work.part");
   for (const d of out.diary ?? []) {
     for (const k of DIARY_TEXTS) add(d[k], `diary.${k}`);
     for (const [k, v] of Object.entries(d.reflection ?? {})) add(v, `diary.reflection.${k}`);
@@ -293,6 +294,51 @@ export async function build(project, { previous = null, todo = null } = {}) {
     for (const r of tk.rejections) r.reasons = [];
     for (const c of tk.corrections) c.reason = null;
   }
+
+  // What the tasks were for, and what else was in them (review of 24 Dec, #83-#87). A task keeps its own rung; familyRung
+  // is the help about the skill itself, uses are the other skills in it, work and part say what it belonged to. The works
+  // come from the harness itself (lib.workKeyOf, core/work.mjs), so an older task has one too when the log can tell.
+  const known = new Map(lib.allTasks().filter((x) => x.tid).map((x) => [x.tid, x]));
+  const sessionsOf = lib.gradedSessionsOf(events), G = lib.gradedOf(data);
+  const workFile = await import("./core/work.mjs");
+  const items = workFile.loadWork().items;
+  // The title of a PBI, a design or own work, and the names of its parts, can name an employer's product: they stay home,
+  // and so do the names of the project folders. Graded work of the course is shown, because its tasks are shown too.
+  const works = [], workIds = new Map(), repos = new Map();
+  // Which works are from the same project, as r1, r2: the dashboard counts kinds of work like the harness, without a name.
+  const repoId = (key) => { const r = lib.repoOf(key); if (!r) return null; if (!repos.has(r)) repos.set(r, `r${repos.size + 1}`); return repos.get(r); };
+  const workOf = (key) => {
+    if (!key) return null;
+    if (workIds.has(key)) return workIds.get(key);
+    const kind = key.split(":")[0];
+    if (!["exercises", "graded", "pbi", "design", "own", "repo"].includes(kind)) return null;
+    const shown = kind === "graded";
+    const item = items.find((x) => x.key === key);
+    const title = shown ? scrub(item?.title ?? (G ? G.bases[0].split("/").pop() : null), "work.title") : null;
+    const parts = (item?.parts ?? []).map((p) => ({
+      name: shown ? scrub(p.name, "work.part") : null, state: p.state === "done" ? "done" : "open", doneAt: Number(p.doneAt) ? new Date(Number(p.doneAt)).toISOString() : null,
+      builder: workFile.builderOf(data, p, { graded: shown }), skills: (p.skills ?? []).filter(knownSkill), claudeLines: Number(p.claudeLines) || 0,
+    }));
+    const w = { id: `w${works.length + 1}`, kind, repo: repoId(key), title, parts };
+    const entry = { id: w.id, item, w };
+    works.push(w);
+    workIds.set(key, entry);
+    return entry;
+  };
+  const partIndex = (entry, name) => { const i = (entry?.item?.parts ?? []).findIndex((p) => lib.slug(p.name) === lib.slug(name)); return name && i !== -1 ? i : null; };
+  for (const tk of tasks) {
+    const x = known.get(tk.id);
+    const entry = x ? workOf(lib.workKeyOf(data, x, sessionsOf, G)) : null;
+    tk.work = entry?.id ?? null;
+    tk.part = partIndex(entry, x?.part);
+    tk.familyRung = x && Number.isFinite(x.familyRung) ? x.familyRung : null;
+    tk.uses = (x?.uses ?? []).filter((u) => knownSkill(u.skill)).map((u) => ({ skill: u.skill, rung: Number(u.rung) || 0, by: ["hint", "code", "part"].includes(u.by) ? u.by : null, explained: u.explained === true }));
+  }
+  // What Claude built itself, for skills the learner has on L4: numbers and ids, no file names.
+  const delegated = events.filter((e) => e.type === "delegated").map((e) => {
+    const entry = workOf(e.work);
+    return { at: e.at, skill: knownSkill(e.skill), work: entry?.id ?? null, part: partIndex(entry, e.part), skills: (e.skills ?? []).filter(knownSkill), lines: Number(e.lines) || 0 };
+  });
 
   // Regressions per skill (folder -> skill), without test names or paths.
   const regressions = events.filter((e) => e.type === "regression" || e.type === "regression-fixed").map((e) => {
@@ -485,7 +531,14 @@ export async function build(project, { previous = null, todo = null } = {}) {
     skills, tasks, reviews, regressions, overrides, signals,
     activity: [...activity.values()].sort((a, b) => a.date.localeCompare(b.date)).map((a) => ({ ...a, sessions: a.sessions.size })),
     diary, reviewHelp, helpDropped, transfers, conceptHelp, microProposals,
+    // Review of 24 Dec (#86-#88): the works with their parts, what Claude built, and the AI level of graded work (never who
+    // approved level 2). exports: every moment the dashboard was updated and the number of diary sessions then, for "what is
+    // new since the previous update".
+    works, delegated, graded: G ? { aiLevel: G.aiLevel } : null, exports: [],
   };
+  const before = Array.isArray(previous?.exports) ? previous.exports : [{ at: previous?.exportedAt, diary: previous?.diary?.length }];
+  out.exports = [...before, { at: out.exportedAt, diary: diary.length }].filter((x) => typeof x?.at === "string" && !Number.isNaN(Date.parse(x.at)))
+    .map((x) => ({ at: x.at, diary: Number(x.diary) || 0 })).sort((a, b) => a.at.localeCompare(b.at)).slice(-400);
   const { memory, fromTodo } = translationMemory(settings.language, { previous, todo });
   const { texts, missing } = applyTranslations(out, { memory }, scrub);
   // The totals for last-export.json, counted by the harness itself, on the same events as this export.
