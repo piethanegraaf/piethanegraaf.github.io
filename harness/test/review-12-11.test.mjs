@@ -198,7 +198,7 @@ test("#36 design goal: a learner who masters it and practises daily reaches L4 i
     // Session 2: the next exercise, without a hint. Then only the transfer task is missing (b).
     check(p, "opdrachten/05-b", { Een: "Failed" }, 3);
     const out = check(p, "opdrachten/05-b", { Een: "Passed" }, 4).stdout;
-    assert.match(out, /Na je uitleg ontbreekt alleen nog de transfertaak \(demo\.nieuw: 2x zelfstandig op 1 dag\(en\); nog de transfertaak, die telt als één van de drie keer, op een andere dag\)/);
+    assert.match(out, /Na je uitleg ben je er bijna: demo\.nieuw: 2x zelfstandig op 1 dag\(en\); nog één keer zonder hint in ander werk, of de transfertaak, op een andere dag \(\/mastery-check demo\.nieuw\)/);
     explain("u2");
     assert.match(p.cli("skill.mjs", ["status"]).stdout, /→ demo\.nieuw: 2x zelfstandig/);
     // Session 3 (day 2): the transfer task passed. Now the proposal L3 -> L4.
@@ -217,7 +217,7 @@ test("#36 the transfer task on the same day as the other tasks: not yet L4, and 
   try {
     const st = p.cli("skill.mjs", ["status"]).stdout;
     assert.doesNotMatch(st, /↑ demo\.l3/);
-    assert.match(st, /↗ demo\.l3 L3 → L4: zonder hint 3\/3 ✓ · dagen 1\/2 · transfertaak ✓/);
+    assert.match(st, /↗ demo\.l3 L3 → L4: zonder hint 3\/3 ✓ · dagen 1\/2 · ander werk of transfertaak ✓/);
   } finally { p.cleanup(); }
 });
 

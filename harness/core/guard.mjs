@@ -14,9 +14,11 @@ import path from "node:path";
 import {
   loadSkills, levelForPath, skillForPath, isOverrideActive, logEvent, rel, isHarnessPath,
   codeExtRe, buildRes, PROTECTED, levelName, t, ROOT, isRecordFile, gradedOf, isGradedPath, isGradedDir, mentionsGraded, protectedDirOf, holdsProtected, isUserHarnessPath,
-  loadSession, saveSession, HOST_DIR,
+  loadSession, saveSession, sessionExists, HOST_DIR, findSkill, effectiveLevel, realPath,
 } from "./lib.mjs";
 import { parseCommand, commandName } from "./shell.mjs";
+import { currentWork, partsOfFile, partLevel, buildLevel, shortTitle, noteClaudeInPart } from "./work.mjs";
+import { addedLines, noteClaudeLines, skillsIn } from "./code-skills.mjs";
 
 const ALLOW = Object.freeze({ decision: "allow" });
 
@@ -44,7 +46,7 @@ function writesFiles(argv, raw) {
 // Everything except list/status changes the learner's record. RECORD_CMD is only a first, textual check; the
 // decision is made on the parsed words (security review of 13 Nov, V1: a quoted subcommand passed the regex).
 const RECORD_CMD = /skill\.mjs["']?\s+(set|review|override|untask|correct|add-micro|add|done|setting|paths|replay)\b/i;
-const CLI_READ = new Set(["list", "status", "since-export"]);
+const CLI_READ = new Set(["list", "status", "work", "since-export"]);
 // The scripts in .claude/hooks/ that Claude may run itself: the CLI (read commands only), the test runner (a
 // build, judged below) and the scaffold of graded work. Every other hook script changes state when run by hand.
 const HOOK_SCRIPTS_RUNNABLE = new Set(["skill.mjs", "check.mjs", "scaffold.mjs", "commit-log.mjs"]);
@@ -150,8 +152,33 @@ function describe(level, skill) {
   return t("guard.describe", { name, level, levelName: levelName(level) });
 }
 
-function protectedReason(level, skill, what) {
-  return t("guard.protected", { what, describe: describe(level, skill), advice: t(`guard.advice.${level}`), id: skill ? skill.id : "*" });
+// ---- The parts of the work (review of 24 Dec, #86, #87) ----
+// The other skills Claude's new lines show, that the learner does not have on L4: that piece is the learner's.
+function notYet(data, file, lines, graded) {
+  return skillsIn(data, [{ file, lines }]).map((x) => findSkill(data, x.id)).filter((s) => s && buildLevel(data, s, { graded }) !== "L4");
+}
+// Claude's lines are never the learner's work: they go in the baseline of the code (code-skills.mjs), in the session and,
+// for a part of the work, with that part. `built`: Claude builds this part itself (every skill on L4).
+// `n`: the number of lines for the log (a write that only removes lines has no new ones).
+function noteWrite(req, file, lines, { n = lines.length, workKey = null, parts = [], built = false, graded = false } = {}) {
+  if (!n) return;
+  noteClaudeLines(file, lines);
+  const part = parts[0]?.name ?? null, sid = req.sessionId ?? null;
+  logEvent({ type: "claude-write", file, lines: n, ...(part ? { part } : {}), ...(built ? { built: true } : {}), ...(graded ? { graded: true } : {}), session: sid });
+  if (part) noteClaudeInPart(workKey, part, n);
+  if (!sid || !sessionExists(sid)) return;
+  const st = loadSession(sid);
+  st.claudeWrites = [...(Array.isArray(st.claudeWrites) ? st.claudeWrites : []), { file, lines: n, ...(built && part ? { part, graded } : {}) }].slice(-100);
+  if (graded) st.gradedBuilt = [...(Array.isArray(st.gradedBuilt) ? st.gradedBuilt : []), { part, file, lines: n, skills: [...new Set(parts.flatMap((p) => p.skills))] }].slice(-60);
+  saveSession(sid, st);
+}
+// Does Claude build a confirmed part in this session, since the last task? Then it may also build and test that work
+// (not check.mjs: that one is the learner's test run and logs tasks). In graded work only for a part of that work.
+const claudeBuilds = (sid, { graded = false } = {}) => Boolean(sid && sessionExists(sid)
+  && (loadSession(sid).claudeWrites ?? []).some((x) => x.part && (!graded || x.graded)));
+
+function protectedReason(level, skill, what, about = describe(level, skill)) {
+  return t("guard.protected", { what, describe: about, advice: t(`guard.advice.${level}`), id: skill ? skill.id : "*" });
 }
 
 function judge(req) {
@@ -168,7 +195,7 @@ function judge(req) {
   const GRADED = gradedOf(data);
   // A path for the log: project-relative, or with ~ for the home folder (never the full home path).
   const shown = (p) => rel(p) ?? String(p).split(os.homedir()).join("~");
-  const gradedDeny = (what, event) => deny(t("guard.graded", { what, max: GRADED.maxRung, level: GRADED.aiLevel }), { ...event, graded: true });
+  const gradedDeny = (what, event) => deny(t(GRADED.aiLevel === 2 ? "guard.graded2" : "guard.graded", { what, max: GRADED.maxRung, level: GRADED.aiLevel }), { ...event, graded: true });
 
   // MCP tools (opencode plan, Security model): the guard cannot see which files they touch, so they are denied unless
   // settings.allowedMcp names the tool, its server (Claude Code: mcp__<server>__*) or "*".
@@ -188,23 +215,68 @@ function judge(req) {
     }
     if (isHarnessPath(rel(file))) deny(t("guard.harness"), { tool, file: rel(file) });
     if (isUserHarnessPath(file)) deny(t("guard.userHarness"), { tool, file: shown(file) });
-    // 2) Graded work: every file, inside or outside this project (#54), whatever the level.
-    if (file && isGradedPath(data, file, ROOT, GRADED)) gradedDeny(t("guard.what.gradedWrite", { file: shown(file) }), { tool, file: shown(file) });
+    const before = req.todo?.before, after = req.todo?.after;
+    const r = file ? rel(file) : null;
+    const lines = typeof after === "string" ? addedLines(before ?? "", after) : [];
+    const changed = lines.length || (typeof before === "string" && typeof after === "string" && before !== after ? Math.max(1, addedLines(after, before).length) : 0);
+    // The confirmed parts of the work this file belongs to (#86).
+    const work = r !== null && r !== "" ? currentWork(data) : null;
+    const parts = work?.item ? partsOfFile(work.item, r) : [];
+    const mapped = file ? levelForPath(data, file) : { inProject: false, level: null, skill: null };
+    const own = mapped.skill && mapped.skill.kind !== "zone" ? mapped.skill : null;
+    const isGraded = Boolean(file && isGradedPath(data, file, ROOT, GRADED));
+    const level = parts.length && mapped.skill?.kind !== "zone" ? partLevel(data, own ? [...parts, { skills: [own.id] }] : parts, { graded: isGraded }) : mapped.level;
+    // Claude builds a part itself only when every skill of it is on L4, and only lines that show nothing else.
+    const denyNotYet = () => {
+      const open = notYet(data, r, lines, isGraded);
+      if (!open.length) return;
+      deny(t("guard.partSkill", { file: r, part: parts[0].name, list: open.map((s) => `${shortTitle(s)} (#${s.id}, ${buildLevel(data, s, { graded: isGraded })})`).join(", ") }),
+        { tool, file: r, skill: open[0].id, level: buildLevel(data, open[0], { graded: isGraded }), part: parts[0].name });
+    };
+    // 2) Graded work: every file, inside or outside this project (#54), whatever the level. On AI level 2 (#87) Claude may
+    // write the code of a confirmed part with every skill on L4, or its diagram; never the AI-use log or another text.
+    if (isGraded) {
+      if (GRADED.aiLevel === 2 && parts.length && level === "L4" && changed) {
+        const log = realPath(GRADED.logDir), inLog = path.relative(log, realPath(path.resolve(ROOT, r)));
+        const outside = inLog.startsWith("..") || path.isAbsolute(inLog);
+        const kindOk = CODE_EXT.test(file) || (/\.md$/i.test(file) && parts.some((p) => p.skills.some((id) => /^uml\./.test(id))));
+        if (outside && kindOk) {
+          denyNotYet();
+          noteWrite(req, r, lines, { n: changed, workKey: work.key, parts, built: true, graded: true });
+          return ALLOW;
+        }
+      }
+      gradedDeny(t("guard.what.gradedWrite", { file: shown(file) }), { tool, file: shown(file) });
+    }
     if (!file || !CODE_EXT.test(file)) return ALLOW;
 
-    const { inProject, level, skill } = levelForPath(data, file);
-    if (!inProject || !PROTECTED.has(level)) return ALLOW;
-    if (skill && isOverrideActive(skill.id)) { logEvent({ type: "override-used", tool, file: rel(file), skill: skill.id }); return ALLOW; }
-    if (!skill && isOverrideActive("*")) { logEvent({ type: "override-used", tool, file: rel(file), skill: "*" }); return ALLOW; }
+    const { inProject, skill } = mapped;
+    if (!inProject) return ALLOW;
+    if (!PROTECTED.has(level)) {
+      if (parts.length && level === "L4") denyNotYet();
+      noteWrite(req, r, lines, { workKey: work?.key ?? null, parts, built: level === "L4" });
+      return ALLOW;
+    }
+    if (isOverrideActive(skill ? skill.id : "*")) {
+      logEvent({ type: "override-used", tool, file: r, skill: skill?.id ?? "*" });
+      noteWrite(req, r, lines, { workKey: work?.key ?? null, parts });
+      return ALLOW;
+    }
 
     if (level === "L1") {
       // Allowed: scaffolding that leaves TODO(human) gaps. Not allowed: filling or removing gaps. The adapter gives
       // the text before and after (Write: the file and the new content; Edit: old and new strings; opencode: the
       // removed and added lines of the diff). Without that text, an edit at L1 is denied.
-      const before = req.todo?.before, after = req.todo?.after;
-      if (typeof before === "string" && typeof after === "string" && count(after, TODO) > 0 && count(after, TODO) >= count(before, TODO)) return ALLOW;
+      if (typeof before === "string" && typeof after === "string" && count(after, TODO) > 0 && count(after, TODO) >= count(before, TODO)) {
+        noteWrite(req, r, lines, { workKey: work?.key ?? null, parts });
+        return ALLOW;
+      }
     }
-    deny(protectedReason(level, skill, t("guard.what.write", { file: rel(file) })), { tool, file: rel(file), skill: skill?.id ?? null, level });
+    const about = parts.length ? t("guard.describe.part", { part: parts[0].name, list: parts.flatMap((p) => p.skills).map((id) => findSkill(data, id)).filter((s) => s && effectiveLevel(data, s) !== "L4")
+      .map((s) => `${shortTitle(s)} ${effectiveLevel(data, s)}`).join(", ") || `${own ? shortTitle(own) : t("guard.unmapped")} ${level}` }) : undefined;
+    const reason = protectedReason(level, skill, t("guard.what.write", { file: r }), about);
+    // Work that belongs to no skill and no part: the way to have Claude build it is a part with every skill on L4.
+    deny(parts.length || skill || work?.kind === "exercise" ? reason : `${reason} ${t("guard.advice.part")}`, { tool, file: r, skill: skill?.id ?? null, level, ...(parts.length ? { part: parts[0].name } : {}) });
   }
 
   if (req.kind === "shell") {
@@ -462,9 +534,13 @@ function judge(req) {
         const all = dirs.length ? dirs.map((a) => resolvePath(cwd, a)) : [cwd];
         const unknown = dirs.length ? dirs.some((a) => unresolvedWordAt(cwd, a) && mayBeGraded(cwd, a)) : !cwdKnown;
         if (unknown || all.some((d) => isGradedPath(data, d, ROOT, GRADED) || isGradedDir(data, d, ROOT, GRADED))) {
+          // On AI level 2 Claude tests the part it builds itself (#87).
+          if (!unknown && !isCheck && GRADED.aiLevel === 2 && claudeBuilds(req.sessionId, { graded: true })) continue;
           gradedDeny(t("guard.what.gradedBuild"), { tool, cmd: short, building: true });
         }
       }
+      // Claude builds a confirmed part of this work (#86): then it also builds and tests it.
+      if (!isCheck && claudeBuilds(req.sessionId)) continue;
       if (isCheck) {
         // check.mjs [folder]: the folder after the script, or the working directory.
         const k = args.findIndex((a) => commandName(a) === "check.mjs");

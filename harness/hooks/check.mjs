@@ -21,10 +21,13 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
   ROOT, TESTS_FILE, STATE_DIR, loadSkills, skillForPath, rel, keywordMap, findSkill, isMicro, familyIds, familyOf,
-  pickSession, loadSession, saveSession, touch, activeMinutesSince, logTask, logEvent, levelAdvice, taskStats,
-  lapseTasks, afterTask, effectiveLevel, newWorkSignal, beginNewWork, taskRung, taskLogged, changedCodeFiles, progressOf, progressLine, t,
+  pickSession, loadSession, saveSession, touch, logEvent, levelAdvice, taskStats,
+  lapseTasks, newWorkSignal, beginNewWork, changedCodeFiles, progressOf, progressLine, t,
   settingsOf, SECURITY_ANALYZER_ARGS, securityWarnings, keywordHits,
 } from "../core/lib.mjs";
+import { completeTask, askAbout, titles } from "../core/task.mjs";
+import { ensureBaseline } from "../core/code-skills.mjs";
+import { currentWork, openParts, activePart } from "../core/work.mjs";
 
 let data0 = null;
 try { data0 = loadSkills(); } catch { /* messages stay in the default language */ }
@@ -46,6 +49,8 @@ const folderSkill = data0 ? skillForPath(data0, path.join(dir, "__probe__", "x.c
 const mapped = folderSkill && folderSkill.kind !== "zone" ? folderSkill : null;
 const sid = pickSession(mapped ? familyIds(data0, mapped.id) : null, data0);
 let sessionStart = null;
+// The lines of now, when nothing is known yet: from here on new code is recognised as the learner's (#84).
+if (data0) ensureBaseline(data0);
 {
   const st0 = sid ? loadSession(sid) : null;
   if (st0) {
@@ -240,7 +245,8 @@ if (analyzer) {
 if (newlyGreen.length) {
   const data = loadSkills();
   const st = sid ? loadSession(sid) : null;
-  // Skill: (1) path of the solution/project folder, (2) keywords in test/class names, (3) active session skill.
+  // Skill: (1) path of the solution/project folder, (2) keywords in test/class names, (3) the part of the work, (4) the
+  // active session skill. The other skills in the learner's new code are found by completeTask (#84).
   let skill = skillForPath(data, path.join(dir, "__probe__", "x.cs"));
   if (skill && skill.kind === "zone") skill = null;
   if (!skill) {
@@ -253,7 +259,9 @@ if (newlyGreen.length) {
       const sc = hits.get(s.id) ?? 0;
       if (sc && (!best || sc > best.sc)) best = { s, sc };
     }
-    skill = best?.s ?? (st?.activeSkill ? findSkill(data, st.activeSkill) : null);
+    // (3) the part of the work the learner named or that is the only one open, (4) the session skill.
+    const part = best ? null : activePart(currentWork(data, { st, dir: relDir }), { st });
+    skill = best?.s ?? (part ? findSkill(data, part.skills[0]) : null) ?? (st?.activeSkill ? findSkill(data, st.activeSkill) : null);
   }
   if (!skill) {
     console.log("\n" + t("check.noSkill", { tests: newlyGreen.map((r) => r.name).join(", "), dir: relDir }));
@@ -264,23 +272,30 @@ if (newlyGreen.length) {
   const active = st?.activeSkill ? findSkill(data, st.activeSkill) : null;
   const sameFamily = active && familyIds(data, parentId).includes(active.id);
   if (sameFamily && isMicro(active)) skill = active;
-  // All help given since the last logged task counts for this task, also when the session skill
-  // belonged to another family. Erring towards "more help" keeps "independent" honest (R2). Help in
-  // the review of the previous task counts too when it was about this task's concept (S3).
-  const { rung: maxRung, reviewRung, familyRung } = st ? taskRung(data, st, skill.id) : { rung: 0, reviewRung: 0, familyRung: 0 };
-  // Where the learning was (#37, #39): the concept of the highest hint. Help about a concept of another
-  // family ([trede N #id]) names that concept; otherwise it is this skill.
-  const helpConcept = (st?.conceptHelp ?? []).filter((c) => Number(c.rung) >= maxRung).map((c) => c.skill).pop() ?? null;
   // What the task was: the method names of the tests, without namespace or class (security review V9: xUnit gives
   // "Contoso.Payments.Tests.RefundTests.Refund_works", and the task text can go to the public dashboard).
   const methodOf = (n) => { const i = n.indexOf("("); const head = i === -1 ? n : n.slice(0, i); return head.split(".").pop() + (i === -1 ? "" : n.slice(i)); };
   const what = newlyGreen.map((r) => methodOf(r.name)).join(", ");
-  const minutes = st ? activeMinutesSince(st, st.taskStartedActive) : null;
-  const task = logTask({ skill: skill.id, success: maxRung < 5, maxRung, minutes, source: "check", what, session: sid, dir: relDir, level: effectiveLevel(data, skill),
-    reviewRung: reviewRung > (st?.maxRung ?? 0) ? reviewRung : 0, tid: st?.openTid, familyRung });
+  // All help given since the last logged task counts for this task, also when the session skill
+  // belonged to another family. Erring towards "more help" keeps "independent" honest (R2). Help in
+  // the review of the previous task counts too when it was about this task's concept (S3).
+  const done = completeTask(data, st, { skill, source: "check", what, session: sid, dir: relDir });
+  if (st) saveSession(sid, st);
+  if (done.delegated) {
+    // Claude wrote this, for skills the learner has on L4: no task and no explanation (#87).
+    console.log("\n" + t("check.newGreen", { tests: what }));
+    console.log("  " + t("check.delegated", { part: done.part?.name ?? skill.title }));
+    process.exit(0);
+  }
+  const { task, after } = done;
+  skill = done.skill;
+  const maxRung = done.rung;
   logEvent({ type: "test-green", skill: skill.id, tid: task.tid, tests: newlyGreen.map((r) => `${r.className}.${r.name}`), dir: relDir, ...(writtenFirst ? { firstRun: true } : {}) });
-  const after = afterTask(data, skill.id, task);
-  if (st) { if (after.pending) st.demotionPending = after.pending; taskLogged(st, task); saveSession(sid, st); }
+  // Where the learning was (#37, #39): the concept of the highest hint. Help about a concept of another
+  // family ([trede N #id]) names that concept; otherwise it is this skill.
+  const helpConcept = (task.uses ?? []).filter((u) => u.by === "hint" && Number(u.rung) >= maxRung).map((u) => u.skill).pop() ?? null;
+  // The other skills in the learner's own new code (#84): the task counts for them too when the explanation covers them.
+  const also = askAbout(data, task);
 
   console.log("\n" + t("check.newGreen", { tests: what }));
   // Praise first, with the (micro)skill (setup review of 12 Nov, #37); honest words (#27): independent
@@ -294,6 +309,7 @@ if (newlyGreen.length) {
   // The explanation as an invitation, not as a condition (#37). With help, it is about the point where
   // the help was needed (#28).
   console.log("  " + t(maxRung > 0 ? "check.explainHelp" : "check.explain"));
+  if (also.length) console.log("  " + t("check.alsoIn", { list: titles(also) }));
   // What becomes possible once this task is explained (setup review §9.2): the harness then makes
   // the proposal itself, right after the explanation, and the learner confirms with "ja, doorzetten".
   // Otherwise how far the next level is, in steps (#35).
@@ -307,6 +323,11 @@ if (newlyGreen.length) {
     if (lines.length) lines.forEach((l) => console.log("  " + l));
     else if (stt.n) console.log("  " + t("check.stand", { id: skill.id, ok: stt.ok, n: stt.n }));
   }
-  // Claude sees this output too: the instruction to signal what went well (#37).
+  for (const s of also) {
+    const a = levelAdvice(data, s, { assume: [task.tid] });
+    if (a?.dir === "up") console.log("  " + t("check.signal", { text: a.text, id: a.id, from: a.from, to: a.to }));
+  }
+  // Claude sees this output too: the instruction to signal what went well (#37), and the ids for the marker (#84).
   if (maxRung < 5) console.log("  " + t("check.claude", { how: maxRung === 0 ? t("check.claude.solo") : t("check.claude.help", { rung: maxRung }) }));
+  if (also.length) console.log("  " + t("check.claude.uses", { tid: task.tid, ids: also.map((s) => `#${s.id}`).join(" ") }));
 }

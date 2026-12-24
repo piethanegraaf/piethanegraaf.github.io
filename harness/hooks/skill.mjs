@@ -2,6 +2,7 @@
 // Leerharnas CLI. You run it yourself (in Claude Code with a leading "!"):
 //   node .claude/hooks/skill.mjs list                      overview, including microskills
 //   node .claude/hooks/skill.mjs status                    reviews, open explanations, promotion signals
+//   node .claude/hooks/skill.mjs work                      the work the harness recognises here, its parts and who builds them
 //   node .claude/hooks/skill.mjs set <id> <L0..L4> ["note"]
 //   node .claude/hooks/skill.mjs review <id> pass|shaky|fail
 //   node .claude/hooks/skill.mjs add <id> "title" ["keyword1, keyword2"]   (a new main skill; its first task places it)
@@ -16,11 +17,13 @@
 //                                                           dashboardRepo <absolute path>|off)
 //   node .claude/hooks/skill.mjs setting graded add|remove "<path>" | maxRung 0..4 | aiLevel 0|1 | logDir "<path>" | off
 //                                                          (graded work: OER AI level 1, the hint ladder up to rung 4, Claude writes nothing there)
+//   node .claude/hooks/skill.mjs setting graded aiLevel 2 "<who approved it, and when>"
+//                                                          (Claude may build a confirmed part of which you have every skill on L4; only with approval)
 //   node .claude/hooks/skill.mjs paths <id> add|remove "<glob>"   (which exercise folders belong to a skill)
 //   node .claude/hooks/skill.mjs replay <transcript.jsonl> [--dry-run]   (recover explanations a hook missed)
 //   node .claude/hooks/skill.mjs since-export              what is new since the last dashboard export, and after /diary
 //                                                           the question "Update the dashboard now?" (nothing when it is off)
-// The guard blocks Claude from running any command except list, status and since-export (they only read).
+// The guard blocks Claude from running any command except list, status, work and since-export (they only read).
 // There is deliberately NO command to mark a task as explained: that only happens via
 // an explanation in your own words in the chat (checked by reflect-gate.mjs). `replay` does not
 // change that: it runs the same two keys again on a saved transcript.
@@ -30,13 +33,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   loadSkills, saveSkills, findSkill, settingsOf, addOverride, loadOverrides, logEvent, today, taskStats,
   LEVELS, levelName, isMicro, microsOf, familyIds, familyOf, scheduleOnLevel, scheduleOnReview, dueReviews,
-  pendingTasks, allTasks, logTask, levelAdvice, recentWins, pickSession, loadSession, saveSession, touch, taskRung, taskLogged,
-  lapseTasks, afterTask, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
-  activeMinutesSince, readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
+  pendingTasks, allTasks, levelAdvice, recentWins, pickSession, loadSession, saveSession, touch,
+  lapseTasks, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
+  readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
   sinceExportLine, dashboardAfterDiary, parseDashboardRepo, addMicro, conceptHelpOf, readEvents,
   recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf,
 } from "../core/lib.mjs";
-import { EXPLAIN_MARK } from "../core/patterns.mjs";
+import { EXPLAIN_MARK, idsIn } from "../core/patterns.mjs";
+import { completeTask, coveredUses, placeByUse, askAbout, titles } from "../core/task.mjs";
+import { currentWork, workLines, workForClaude, openParts, partByName, isWholePart, finishPart } from "../core/work.mjs";
 
 const [cmd, ...args] = process.argv.slice(2);
 const data = loadSkills();
@@ -114,6 +119,14 @@ switch (cmd) {
     break;
   }
   case "status": status(); break;
+  // Read-only: the work the harness recognises in this project, and who builds which part (#86).
+  case "work": {
+    const work = currentWork(data);
+    const lines = workLines(data, work);
+    console.log(lines || t(work.kind === "exercise" ? "cli.work.exercises" : "cli.work.none"));
+    if (openParts(work.item).length) console.log("\n" + workForClaude(data, work));
+    break;
+  }
   // Read-only. The line after an export (also when nothing is new), or that no export is known yet;
   // then the question of /diary when something is new or nothing is known (second review of 11 Nov, S8).
   // Nothing at all when the learner has no dashboard (dashboardRepo off).
@@ -195,23 +208,25 @@ switch (cmd) {
     // plus help in the review of the previous task when it was about this concept (setup review of
     // 11 Nov, S3). `done` reports finished work, so the help since the last task is not dropped here:
     // work without code (design, UML) gives no other signal, and dropping it would hide real help (R2).
-    const { rung: maxRung, reviewRung, familyRung } = st ? taskRung(data, st, s.id) : { rung: 0, reviewRung: 0, familyRung: 0 };
-    const minutes = st ? activeMinutesSince(st, st.taskStartedActive) : null;
     // A task of another family: the learner started another exercise, so open tasks lapse (S1).
     const lapsed = lapseTasks("other-exercise", (x) => familyOf(findSkill(data, x.skill)) === familyOf(s), sid);
-    const task = logTask({ skill: s.id, success: maxRung < 5, maxRung, minutes, source: "done", what: what.join(" ") || undefined, session: sid, level: effectiveLevel(data, s),
-      reviewRung: reviewRung > (st?.maxRung ?? 0) ? reviewRung : 0, tid: st?.openTid, familyRung });
-    const after = afterTask(data, s.id, task);
+    // A part of the work with exactly this name is finished with it (#86).
+    const work = currentWork(data, { st });
+    const text = what.join(" ") || undefined;
+    const part = text ? partByName(work.item, text, { short: true }) : null;
+    const r = completeTask(data, st, { skill: s, source: "done", what: text, session: sid, part });
+    if (isWholePart(part, text)) finishPart(work.key, part.name);
     if (st) {
       // The family of this task is what the learner works on now (setup review 3.3).
       st.folderSkill = familyOf(s); st.folderSkillAt = Date.now();
-      if (after.pending) st.demotionPending = after.pending;
-      taskLogged(st, task);
       saveSession(sid, st);
     }
-    console.log(t("cli.done", { id: s.id, tid: task.tid, rung: maxRung }));
+    if (r.delegated) { console.log(t("check.delegated", { part: part?.name ?? s.title })); break; }
+    console.log(t("cli.done", { id: r.skill.id, tid: r.task.tid, rung: r.rung }));
+    const also = askAbout(data, r.task);
+    if (also.length) console.log(t("check.alsoIn", { list: titles(also) }));
     if (lapsed.length) console.log(t("cli.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
-    for (const m of after.messages) console.log(m);
+    for (const m of r.after.messages) console.log(m);
     break;
   }
   case "replay": {
@@ -237,7 +252,7 @@ switch (cmd) {
         if (m[1].toLowerCase() !== "ok" || results.get(tid)?.ok) continue;
         const text = learnerEntryText(entries[lastLearner]) ?? "";
         const earlier = entries.slice(0, lastLearner).filter((x) => x.type === "assistant").map(entryText);
-        results.set(tid, { ...checkExplanation(text, earlier), text });
+        results.set(tid, { ...checkExplanation(text, earlier), text, ids: idsIn(m[3]) });
       }
     });
     if (!results.size) { console.log(t("cli.replay.none", { file })); break; }
@@ -246,12 +261,13 @@ switch (cmd) {
       const task = open.get(tid);
       if (!task) { console.log("  " + t("cli.replay.notOpen", { tid })); continue; }
       if (!r.ok) { console.log("  " + t("cli.replay.failed", { tid, id: task.skill, reasons: r.reasons.join("; ") })); continue; }
-      if (!dry) logEvent({ type: "task-explained", tid, skill: task.skill, text: r.text.slice(0, 600), session, source: "replay" });
+      const { covered } = coveredUses(data, task, r.ids, r.text);
+      if (!dry) logEvent({ type: "task-explained", tid, skill: task.skill, text: r.text.slice(0, 600), ...(covered.length ? { skills: covered } : {}), session, source: "replay" });
       logged++;
-      console.log("  " + t(dry ? "cli.replay.wouldLog" : "cli.replay.logged", { tid, id: task.skill }));
+      console.log("  " + t(dry ? "cli.replay.wouldLog" : "cli.replay.logged", { tid, id: [task.skill, ...covered].join(", ") }));
       // The placement of a new skill happens at the explanation (#44), also when replay recovers it.
-      const placed = dry ? null : placeAfterExplanation(data, task.skill, task);
-      if (placed) console.log("  " + placed);
+      const placed = dry ? [] : [placeAfterExplanation(data, task.skill, task), ...placeByUse(data, task, covered)].filter(Boolean);
+      for (const m of placed) console.log("  " + m);
     }
     console.log(t(dry ? "cli.replay.dryRun" : "cli.replay.done", { n: logged }));
     break;
@@ -358,6 +374,13 @@ switch (cmd) {
         if (sub === "remove") g.paths = g.paths.filter((x) => x !== p);
       } else if (sub === "maxRung" && /^[0-4]$/.test(val)) g.maxRung = Number(val);
       else if (sub === "aiLevel" && /^[01]$/.test(val)) g.aiLevel = Number(val);
+      else if (sub === "aiLevel" && /^2(\s|$)/.test(val)) {
+        // AI level 2 (review of 24 Dec, #87): Claude may build what the learner has on L4. The rules of the course decide
+        // that, not the harness: so it asks who approved it and when, and keeps that text for the AI-use log.
+        const approval = val.replace(/^2\s*/, "").replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
+        if (approval.length < 10 || approval.length > 300 || /[<>|]/.test(approval)) exit("cli.graded.approval");
+        Object.assign(g, { aiLevel: 2, approval, approvedAt: today() });
+      }
       else if (sub === "logDir" && val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))) g.logDir = clean(val);
       else exit("cli.graded.usage");
       if (sub !== "off") {
@@ -367,8 +390,9 @@ switch (cmd) {
       saveSkills(data);
       logEvent({ type: "setting", key, value: sub === "off" ? "off" : `${sub} ${val}`.trim() });
       const G = gradedOf(data);
-      console.log(G ? t("cli.graded.now", { paths: G.paths.join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
+      console.log(G ? t(G.aiLevel === 2 ? "cli.graded.now2" : "cli.graded.now", { paths: G.paths.join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
         : t("cli.graded.off"));
+      if (G?.aiLevel === 2 && sub === "aiLevel" && fs.existsSync(path.join(G.logDir, "README.md"))) console.log(t("cli.graded.readme2", { file: path.join(G.logDir, "README.md") }));
       break;
     }
     const allowed = {

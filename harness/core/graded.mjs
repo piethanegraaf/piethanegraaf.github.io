@@ -9,6 +9,7 @@
 //                                 empty last column the student fills in: what I did with it / how I checked it.
 //   sessies/<date>-<sid8>.md      the prompts of the student and the text of Claude, without tool output, written
 //   (en: sessions/)               again after every answer, so the last export is always the whole session.
+//   niveau-2.md (en: level-2.md)  only on AI level 2 (#87): who approved it, and what Claude may build. Written once.
 //
 // Every text passes the privacy filters of privacy.mjs (logFilters): the home folder becomes ~, e-mail and
 // transcript paths go, and so do the terms of .learning/private.json. Hook and system messages are left out
@@ -85,7 +86,7 @@ export function sessionTurns(entries, lastMessage = null) {
   return { turns, model };
 }
 
-const names = () => (language() === "en" ? { log: "log.md", sessions: "sessions" } : { log: "logboek.md", sessions: "sessies" });
+const names = () => (language() === "en" ? { log: "log.md", sessions: "sessions", level2: "level-2.md" } : { log: "logboek.md", sessions: "sessies", level2: "niveau-2.md" });
 
 // The README, once (it becomes the student's after that). It waits until the model is known: the APA
 // reference needs it, and right after the first answer the transcript often does not have it yet.
@@ -95,7 +96,7 @@ export function ensureReadme(G, { model = null, now = new Date() } = {}) {
   fs.mkdirSync(G.logDir, { recursive: true });
   const n = names();
   const ladder = [1, 2, 3, 4].filter((r) => r <= G.maxRung).map((r) => `    - ${t("graded.readme.rung", { rung: r, name: t(`rung.${r}`) })}`).join("\n");
-  fs.writeFileSync(file, t("graded.readme", {
+  fs.writeFileSync(file, t(G.aiLevel === 2 ? "graded.readme2" : "graded.readme", {
     level: G.aiLevel,
     ladder: G.aiLevel === 0 ? t("graded.readme.noHelp") : ladder,
     max: G.maxRung,
@@ -107,6 +108,17 @@ export function ensureReadme(G, { model = null, now = new Date() } = {}) {
   return true;
 }
 
+// The page about AI level 2, once: the approval as the student typed it, and the rule (#87). The README of an assignment
+// that started on level 1 says "I wrote everything myself" and is the student's, so this page says from when that changed.
+export function ensureLevel2(G, { scrub = (s) => s, now = new Date() } = {}) {
+  if (G.aiLevel !== 2) return false;
+  const file = path.join(G.logDir, names().level2);
+  if (fs.existsSync(file)) return false;
+  fs.mkdirSync(G.logDir, { recursive: true });
+  fs.writeFileSync(file, t("graded.level2", { approval: scrub(G.approval), day: G.approvedAt ?? localDay(now), log: names().log }).trimEnd() + "\n");
+  return true;
+}
+
 const cell = (s) => String(s ?? "-").replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim() || "-";
 
 // One row per answer. A second Stop for the same prompt (the hook blocked, Claude went on) replaces the
@@ -114,7 +126,8 @@ const cell = (s) => String(s ?? "-").replace(/\r?\n/g, " ").replace(/\|/g, "\\|"
 // st.gradedRow = { key, line } is kept in the session state.
 // `tooling`: commands the guard allowed in graded work in this turn (review of 13 Nov, night, #55). Each gets a
 // row of its own, before the row of the answer: "tooling (no AI content): <command>".
-export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, rung = 0, review = false, sessionFile, tooling = [] }) {
+// `built`: what Claude wrote itself on AI level 2 in this turn (#87), one row per file: the part, the lines and the skills.
+export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, rung = 0, review = false, sessionFile, tooling = [], built = [] }) {
   const n = names();
   const file = path.join(G.logDir, n.log);
   fs.mkdirSync(G.logDir, { recursive: true });
@@ -122,7 +135,12 @@ export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, ru
   const sessionCell = `[${sid8(sid)}](${n.sessions}/${path.basename(sessionFile)})`;
   const stamp = `${localDay(at)} ${localTime(at)}`;
   const line = `| ${stamp} | ${sessionCell} | ${cell(skill)} | ${Number(rung) || 0} | ${cell(helpKind(rung, review))} |  |`;
-  const toolRows = tooling.map((c) => `| ${stamp} | ${sessionCell} | - | 0 | ${cell(t("graded.kind.tooling", { cmd: `\`${String(c).replace(/`/g, "'")}\`` }))} |  |`);
+  const files = new Map();
+  for (const b of built) { const f = files.get(b.file) ?? { ...b, lines: 0 }; f.lines += Number(b.lines) || 0; files.set(b.file, f); }
+  const toolRows = [
+    ...tooling.map((c) => `| ${stamp} | ${sessionCell} | - | 0 | ${cell(t("graded.kind.tooling", { cmd: `\`${String(c).replace(/`/g, "'")}\`` }))} |  |`),
+    ...[...files.values()].map((b) => `| ${stamp} | ${sessionCell} | ${cell((b.skills ?? []).join(", "))} | - | ${cell(t("graded.kind.built", { part: b.part ?? "-", file: `\`${b.file}\``, n: b.lines }))} |  |`),
+  ];
   const lines = text.replace(/\s+$/, "").split(/\r?\n/);
   if (st.gradedRow?.key === key && lines[lines.length - 1] === st.gradedRow.line) lines.splice(lines.length - 1, 1, ...toolRows, line);
   else lines.push(...toolRows, line);
@@ -187,9 +205,12 @@ export function logAnswer(G, st, { sid, transcriptPath, entries = null, lastMess
     const all = entries ?? readTranscript(transcriptPath);
     const exp = writeSessionExport(G, { sid, entries: all, lastMessage, startedAt: st.startedAt, scrub });
     ensureReadme(G, { model: exp.model });
+    ensureLevel2(G, { scrub });
     const tooling = (Array.isArray(st.gradedTooling) ? st.gradedTooling : []).map((c) => scrub(c));
-    const log = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, tooling });
+    const built = (Array.isArray(st.gradedBuilt) ? st.gradedBuilt : []).map((b) => ({ ...b, part: b.part ? scrub(b.part) : null, file: scrub(b.file) }));
+    const log = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, tooling, built });
     st.gradedTooling = [];
+    st.gradedBuilt = [];
     return { ok: true, log, session: exp.file };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e).slice(0, 200) };

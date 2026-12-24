@@ -6,15 +6,19 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   readStdin, loadSkills, findSkill, globToRegex, logEvent, loadSession, saveSession, skillForPath, familyOf,
-  taskStats, ROOT, levelName, isMicro, microsOf, keywordMap, logTask, pendingTasks, levelAdvice, learnerText,
-  settingsOf, codeExtRe, toolingRe, touch, activeMinutesSince, startTask, effectiveLevel, isPlacementPending, isReviewDue,
-  afterTask, allTasks, readEvents, openOffer, promote, exerciseDirs, newWorkSignal, beginNewWork, noteExplanationWords,
-  taskRung, taskLogged, addMicro, recheckDemotion, openOfFamily, familyRungOf, solvedInFamily, keywordHits, isSolved, verdictKey, needsNextExercise, progressOf, progressLine, t,
+  taskStats, ROOT, levelName, isMicro, microsOf, keywordMap, pendingTasks, levelAdvice, learnerText,
+  settingsOf, codeExtRe, toolingRe, touch, activeMinutesSince, effectiveLevel, isPlacementPending, isReviewDue,
+  allTasks, readEvents, openOffer, promote, exerciseDirs, newWorkSignal, beginNewWork, noteExplanationWords,
+  taskRung, addMicro, recheckDemotion, openOfFamily, familyRungOf, solvedInFamily, keywordHits, isSolved, verdictKey, needsNextExercise, progressOf, progressLine, t,
   gradedOf, gradedWhy, gradedChangedFiles, skillForFile, lapseTasks, familyIds,
 } from "../core/lib.mjs";
+import { completeTask, askAbout, titles } from "../core/task.mjs";
+import { ensureBaseline, codeDelta } from "../core/code-skills.mjs";
+import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, builderOf, buildLevel, workOfTask } from "../core/work.mjs";
 import {
   HINT, SOLUTION, SOLVED_STRONG, SOLVED_WEAK, CODE_CONTEXT, NOT_SOLVED, RESUME, ATTEMPT, CHECKING,
   STUCK, DONT_KNOW, MORE_EXPLANATION, errorSignature, promotionAnswer, microAnswer, isEnd, DONE_PREFIX, confidenceOf, catchUpAnswer,
+  WORK_PREFIX, planAnswer,
 } from "../core/patterns.mjs";
 
 const rungName = (n) => t(`rung.${n}`);
@@ -65,6 +69,9 @@ if (st.awaitConfidence) {
   if (c !== null) logEvent({ type: st.awaitConfidence === "after" ? "confidence-after" : "confidence", value: c, skill: st.activeSkill ?? null, session: sid });
   st.awaitConfidence = false;
 }
+
+// The lines of now, when nothing is known yet or git brought in other work (#84).
+ensureBaseline(data);
 
 // New work since the last logged task (setup review of 11 Nov, S3): code changed in another exercise
 // folder, or the full name of another exercise folder or a #id of another family in this prompt.
@@ -160,6 +167,39 @@ let catchUpMsg = null;
   }
 }
 
+// ---------- 0d. The work and its parts (review of 24 Dec, #86) ----------
+// "werk: ..." names or closes the work; "ja, klopt" confirms the parts the harness showed. Both only in the learner's
+// own words. The harness answers itself (workMsg), so the learner sees who builds what.
+let workMsg = null;
+const workMatch = WORK_PREFIX.exec(prompt);
+if (workMatch) {
+  const r = setWork(workMatch[1], { session: sid });
+  delete st.planOffer; delete st.activePart;
+  if (r.item) {
+    const work = currentWork(data, { st });
+    workMsg = workLines(data, work) || null;
+    ctx.push(t("pg.work.set", { title: r.item.title, ref: r.item.ref ? t("pg.work.ref", { file: r.item.ref }) : "" }), openParts(work.item).length ? workForClaude(data, work) : t(work.graded ? "work.divide.graded" : "work.divide"));
+  } else {
+    workMsg = t(r.closed ? "work.closed" : "work.nothingOpen", { title: r.closed?.title ?? "-" });
+    ctx.push(t("pg.work.closed", { title: r.closed?.title ?? "-" }));
+  }
+} else if (st.planOffer) {
+  const offer = st.planOffer;
+  const ans = planAnswer(prompt, { fresh: offer.fresh === true });
+  offer.fresh = false;
+  if (ans?.answer === "yes") {
+    delete st.planOffer;
+    const work = confirmParts(data, offer.parts, { st, session: sid, now });
+    if (work) {
+      workMsg = `${workLines(data, work)}\n  ${t("work.confirmed")}`;
+      ctx.push(t("pg.work.confirmed"), workForClaude(data, work));
+    }
+  } else if (ans?.answer === "no") {
+    delete st.planOffer;
+    ctx.push(t("pg.work.declined"));
+  } else ctx.push(t("pg.work.waiting"));
+}
+
 // ---------- 1. Skill detection ----------
 const SKIP_DIR = /^(bin|obj|\.vs|\.idea|\.git|\.claude|\.opencode|\.learning|node_modules)$/i;
 
@@ -197,6 +237,7 @@ const folderFam = folderFamily();
 
 // A deliberate switch (#id or the name of an exercise) also moves the folder lock.
 let explicit = false;
+let namedDir = null; // the exercise folder this prompt names
 function detectSkill() {
   const p = prompt.toLowerCase();
   const tag = p.match(/#([a-z]+(?:\.[a-z0-9-]+)+)/);
@@ -213,7 +254,7 @@ function detectSkill() {
     for (const d of exerciseDirs(s)) {
       const name = d.split("/").pop().toLowerCase();          // "21-bankrekening"
       const bare = name.replace(/^\d+-/, "");                  // "bankrekening"
-      if (p.includes(name) || (bare.length > 4 && (p.includes(bare) || p.includes(bare.replace(/-/g, " "))))) byExercise.add(s.id);
+      if (p.includes(name) || (bare.length > 4 && (p.includes(bare) || p.includes(bare.replace(/-/g, " "))))) { byExercise.add(s.id); if (!namedDir || d.length > namedDir.length) namedDir = d; }
     }
   }
   const lockedTo = byExercise.size ? null : folderFam;
@@ -271,7 +312,16 @@ if (G && !st.graded) {
 const graded = Boolean(G && st.graded);
 const ladderLevel = graded ? "L2" : level;
 const cap = graded ? G.maxRung : 4;
-if (graded) ctx.push(t(G.aiLevel === 0 ? "pg.graded.level0" : "pg.graded", { max: G.maxRung, dir: G.bases.join(", "), log: G.logDir }));
+if (graded) {
+  ctx.push(t(G.aiLevel === 0 ? "pg.graded.level0" : "pg.graded", { max: G.maxRung, dir: G.bases.join(", "), log: G.logDir, level: G.aiLevel }));
+  if (G.aiLevel === 2) ctx.push(t("pg.graded.level2"));
+}
+
+// The first time this session names an exercise: what it is, who does what and what it counts for (#86).
+if (namedDir && st.exerciseShown !== namedDir) {
+  st.exerciseShown = namedDir;
+  workMsg = workMsg ?? (workLines(data, currentWork(data, { st, dir: namedDir }), { dir: namedDir }) || null);
+}
 
 // Notices from the Stop hook or a "!" run (automatic demotion, placement): tell the learner.
 if (Array.isArray(st.notices) && st.notices.length) {
@@ -324,15 +374,16 @@ function changedSince(since) {
 
 const wantsSolution = SOLUTION.test(prompt);
 const textAttempt = ATTEMPT.test(prompt);
-const wantsHint = HINT.test(prompt) || wantsSolution || textAttempt;
+// "werk: ..." is an instruction for the harness, not a question, an attempt or a result.
+const wantsHint = !workMatch && (HINT.test(prompt) || wantsSolution || textAttempt);
 const isQuestion = /\?/.test(prompt) || CHECKING.test(prompt);
 const since = st.lastRungAt ?? st.taskStartedAt ?? st.startedAt;
 const weak = SOLVED_WEAK.test(prompt) && !TOOLING_RE.test(prompt) &&
   (CODE_CONTEXT.test(prompt) || changedSince(st.taskStartedAt ?? st.startedAt).length > 0);
 const recentlyLogged = st.lastTaskAt && now - st.lastTaskAt < 10 * 60000; // check.mjs or done just logged it
 const doneMatch = DONE_PREFIX.exec(prompt);
-const solved = !doneMatch && (SOLVED_STRONG.test(prompt) || weak) && !NOT_SOLVED.test(prompt) && !isQuestion && !recentlyLogged;
-const ending = isEnd(prompt);
+const solved = !doneMatch && !workMatch && (SOLVED_STRONG.test(prompt) || weak) && !NOT_SOLVED.test(prompt) && !isQuestion && !recentlyLogged;
+const ending = !workMatch && isEnd(prompt);
 const changed = wantsHint ? changedSince(since) : [];
 const attempt = textAttempt || changed.length > 0;
 // The stuck timer counts ACTIVE minutes since the last hint: a break does not unlock a rung (setup review 3.5).
@@ -372,34 +423,56 @@ function guessAfSkill(what) {
   if (newest) return skillForFile(data, newest.file)?.skill ?? null;
   return skill;
 }
-function logAfTask(target, what) {
+// The task that is finished now: logged by completeTask, with the other skills in the learner's new code and the part.
+// `also`: the skills the explanation can cover too (#84).
+function finish(target, { source, what, part = null }) {
+  const r = completeTask(data, st, { skill: target, source, what, session: sid, part, now, ...(source === "chat" ? { level } : {}) });
+  if (part && isWholePart(part, what)) finishPart(currentWork(data, { st }).key, part.name);
+  if (r.delegated) ctx.push(t("pg.delegated", { part: part?.name ?? r.part?.name ?? target.title ?? target.id }));
+  return r;
+}
+function logAfTask(target, what, part = null) {
   const latest = graded ? gradedChangedFiles(G, now - 14 * 86400000, { limit: 20 }) : [];
   const famTasks = allTasks().filter((x) => familyIds(data, familyOf(target)).includes(x.skill));
   const lastAt = famTasks.length ? Math.max(...famTasks.map((x) => Date.parse(x.at) || 0)) : 0;
-  const evidence = !graded || latest.some((f) => f.mtime > lastAt);
+  // The part is finished, and everything in it is logged already (its green tests were the tasks): no second task for
+  // the same code.
+  if (part && isWholePart(part, what)) {
+    const key = workOfTask(data, { st }), delta = codeDelta(data);
+    if (!delta.n && allTasks().some((x) => x.part === part.name && x.work === key)) {
+      finishPart(currentWork(data, { st }).key, part.name);
+      logEvent({ type: "part-done", work: key, part: part.name, session: sid });
+      ctx.push(t("pg.af.partDone", { part: part.name }));
+      return;
+    }
+  }
+  // A named part is finished as a whole: its file may have been the task of another skill a moment ago.
+  const evidence = !graded || latest.some((f) => f.mtime > lastAt) || Boolean(part && latest.length);
   if (!evidence) {
     logEvent({ type: "af-refused", skill: target.id, what, why: "no-change", session: sid });
     ctx.push(t("pg.af.noEvidence", { what, id: target.id }));
-  } else {
-    const { rung: m, reviewRung, familyRung } = taskRung(data, st, target.id);
-    const lapsed = lapseTasks("other-exercise", (x) => familyOf(findSkill(data, x.skill)) === familyOf(target), sid);
-    const tk = logTask({ skill: target.id, success: m < 5, maxRung: m, minutes: activeMinutesSince(st, st.taskStartedActive), source: "af", what, session: sid,
-      level: effectiveLevel(data, target), reviewRung: reviewRung > (st.maxRung ?? 0) ? reviewRung : 0, tid: st.openTid, familyRung });
-    const verdict = t(verdictKey(tk), { rung: m });
-    ctx.push(t("pg.af.logged", { id: target.id, tid: tk.tid, rung: m, verdict, what }));
-    if (lapsed.length) ctx.push(t("pg.af.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
-    const after = afterTask(data, target.id, tk);
-    if (after.messages.length) ctx.push(t("pg.notices", { list: after.messages.join("\n") }));
-    if (after.pending) st.demotionPending = after.pending;
-    st.activeSkill = target.id;
-    st.folderSkill = familyOf(target); st.folderSkillAt = now;
-    taskLogged(st, tk, now);
+    return;
   }
+  const lapsed = lapseTasks("other-exercise", (x) => familyOf(findSkill(data, x.skill)) === familyOf(target), sid);
+  const r = finish(target, { source: "af", what, part });
+  st.activeSkill = (r.skill ?? target).id;
+  st.folderSkill = familyOf(r.skill ?? target); st.folderSkillAt = now;
+  if (lapsed.length) ctx.push(t("pg.af.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
+  if (r.delegated) return;
+  const verdict = t(verdictKey(r.task), { rung: r.rung });
+  ctx.push(t("pg.af.logged", { id: r.task.skill, tid: r.task.tid, rung: r.rung, verdict, what }));
+  if (r.after.messages.length) ctx.push(t("pg.notices", { list: r.after.messages.join("\n") }));
 }
+// The work of this moment, for the name of a part in "af: ..." and in the prompt.
+const work = currentWork(data, { st });
 if (doneMatch) {
   const what = doneMatch[1].replace(new RegExp(TAG.source, "gi"), "").trim().replace(/\s+/g, " ").slice(0, 200);
   delete st.afPending;
-  if (tagged) logAfTask(tagged, what);
+  // A part of the work: its skills are known, so the harness does not have to ask (#86).
+  const part = partByName(work.item, what, { short: true });
+  const partSkill = part ? findSkill(data, part.skills[0]) : null;
+  if (tagged) logAfTask(tagged, what, part);
+  else if (partSkill) logAfTask(partSkill, what, part);
   else {
     const guess = guessAfSkill(what);
     if (!guess) ctx.push(t("pg.af.noSkill", { what }));
@@ -418,31 +491,38 @@ if (doneMatch) {
     ? findSkill(data, p.guess) : null);
   if (pick) logAfTask(pick, p.what);
   else { logEvent({ type: "af-dropped", skill: p.guess, what: p.what, session: sid }); ctx.push(t("pg.af.dropped", { what: p.what })); }
+} else {
+  // The learner names a part of the work: from now on that is what this session works on.
+  const named = partByName(work.item, prompt);
+  if (named) st.activePart = named.name;
+  // Once per part: who builds it. Claude may only write a part with every skill on L4 (guard.mjs decides).
+  const part = activePart(work, { st });
+  const by = part ? builderOf(data, part, { graded: work.graded }) : null;
+  if (part && st.partTold !== `${part.name}:${by}`) {
+    st.partTold = `${part.name}:${by}`;
+    ctx.push(t(`pg.work.part.${by}`, { name: part.name, files: part.files?.length ? part.files.join(", ") : t("pg.work.noFiles"),
+      skills: part.skills.map((id) => `#${id} ${buildLevel(data, findSkill(data, id), { graded: work.graded })}`).join(", ") }));
+  }
 }
 if (solved && skill) {
   // All help since the last task, plus review help about this task's concept (S3).
-  const { rung: m, reviewRung, familyRung } = taskRung(data, st, skill.id);
-  const success = m < 5;
-  const mins = activeMinutesSince(st, st.taskStartedActive);
-  const tk = logTask({ skill: skill.id, success, maxRung: m, minutes: mins, source: "chat", session: sid, level, reviewRung: reviewRung > (st.maxRung ?? 0) ? reviewRung : 0,
-    tid: st.openTid, familyRung });
-  // Honest words (#27, #63): independent only at rung 0; at rung 1-2 solved with help up to that rung.
-  const verdict = t(verdictKey(tk), { rung: m });
-  ctx.push(t("pg.taskLogged", { id: skill.id, tid: tk.tid, rung: m, verdict }));
-  const after = afterTask(data, skill.id, tk);
-  if (isSolved(tk)) {
-    // What becomes possible once this task is explained (§9.2); the harness itself makes the proposal.
-    const adv = levelAdvice(data, skill, { assume: [tk.tid] });
-    ctx.push(t("pg.signal", {
-      how: m === 0 ? t("pg.signal.noHint") : t("pg.signal.upTo", { rung: m }),
-      advice: adv?.dir === "up" ? t("pg.signal.advice", { text: adv.text, id: adv.id, from: adv.from, to: adv.to })
-        : adv?.dir === "transfer" ? t("pg.signal.transfer", { text: adv.text, show: adv.show }) : "",
-    }));
+  const r = finish(skill, { source: "chat" });
+  if (!r.delegated) {
+    const tk = r.task, m = r.rung;
+    // Honest words (#27, #63): independent only at rung 0; at rung 1-2 solved with help up to that rung.
+    ctx.push(t("pg.taskLogged", { id: tk.skill, tid: tk.tid, rung: m, verdict: t(verdictKey(tk), { rung: m }) }));
+    if (isSolved(tk)) {
+      // What becomes possible once this task is explained (§9.2); the harness itself makes the proposal.
+      const adv = levelAdvice(data, r.skill, { assume: [tk.tid] });
+      ctx.push(t("pg.signal", {
+        how: m === 0 ? t("pg.signal.noHint") : t("pg.signal.upTo", { rung: m }),
+        advice: adv?.dir === "up" ? t("pg.signal.advice", { text: adv.text, id: adv.id, from: adv.from, to: adv.to })
+          : adv?.dir === "transfer" ? t("pg.signal.transfer", { text: adv.text, show: adv.show }) : "",
+      }));
+    }
+    if (!isMicro(skill) && microsOf(data, skill.id).length === 0) ctx.push(t("pg.noMicros", { id: skill.id }));
+    if (r.after.messages.length) ctx.push(t("pg.notices", { list: r.after.messages.join("\n") }));
   }
-  if (!isMicro(skill) && microsOf(data, skill.id).length === 0) ctx.push(t("pg.noMicros", { id: skill.id }));
-  if (after.messages.length) ctx.push(t("pg.notices", { list: after.messages.join("\n") }));
-  if (after.pending) st.demotionPending = after.pending;
-  taskLogged(st, tk, now);
 }
 
 // ---------- 3b. Explanation check (consolidation) ----------
@@ -450,6 +530,18 @@ const pending = pendingTasks();
 if (pending.length) {
   const list = pending.slice(-5).map((x) => `${x.skill} [${x.tid}]${x.what ? ` (${x.what})` : ""}`).join("; ");
   ctx.push(t("pg.pending", { list }));
+}
+// The other skills in these tasks (#84). The explanation may cover them too, and at most two are worth asking about. Also
+// for the task that was explained last, until the next one: then as a separate question.
+{
+  const last = st.lastTask ? allTasks().filter((x) => x.tid === st.lastTask.tid && x.explained) : [];
+  for (const x of [...pending.slice(-2), ...last]) {
+    const ask = askAbout(data, x);
+    if (!ask.length) continue;
+    ctx.push(t(x.explained ? "pg.uses.more" : "pg.uses", { tid: x.tid, list: titles(ask), ids: ask.map((s) => `#${s.id}`).join(" ") }));
+  }
+  // On L3 the same task in other work can be the transfer (#85), so the question goes to the design and its limits.
+  if (pending.some((x) => [x.skill, ...(x.uses ?? []).map((u) => u.skill)].some((id) => findSkill(data, id)?.level === "L3"))) ctx.push(t("pg.uses.design"));
 }
 
 // ---------- 3c. Demotion analyst (S3a) ----------
@@ -527,7 +619,8 @@ if ((wantsHint || asksMore) && !solved && st.transfer?.skill) {
     if (graded && st.rung > cap) st.rung = cap;
     const below = !graded || st.rung < cap;
     // Before the unlock (#68): the Stop hook takes the unlock back when Claude gives less ([trede N] lower).
-    const before = { rung: st.rung, maxRung: st.maxRung ?? 0, famRung: st.famRung };
+    if (typeof st.bareRung !== "number" && !(st.maxRung > 0)) st.bareRung = 0;
+    const before = { rung: st.rung, maxRung: st.maxRung ?? 0, famRung: st.famRung, bareRung: st.bareRung };
     if (wantsSolution && st.rung >= 4 && !graded) { st.rung = 5; why = t("pg.why.solutionAfter4"); }
     else if (asksMore && st.rung < cap) { st.rung = cap; why = t("pg.why.asksMore"); ceilingOnly = true; }
     else if (placementOpen) { const w = placementWhy(); if (w && below) { st.rung = Math.min(st.rung + 1, cap); why = w; } }
@@ -540,6 +633,8 @@ if ((wantsHint || asksMore) && !solved && st.transfer?.skill) {
         st.maxRung = Math.max(st.maxRung ?? 0, st.rung);
         // The ladder of the task's own skill: help within the family (#34).
         st.famRung = Math.max(typeof st.famRung === "number" ? st.famRung : st.maxRung, st.rung);
+        // Help without an id until the answer says what it was about (#83, the Stop hook).
+        if (typeof st.bareRung === "number") st.bareRung = Math.max(st.bareRung, st.rung);
         // An unlocked rung is the most Claude may give, not proof that it was given (#68): a message that only
         // looks like a hint request ("I think I'm done", "git was not working" in a diary answer) unlocked it.
         st.unlocked = { rung: st.rung, before, promptAt: now };
@@ -607,7 +702,7 @@ if (skill || wantsHint || ctx.length) {
       pending: stats.pending ? t("pg.head.pending", { n: stats.pending }) : "",
     })
     : t("pg.head.unknown", { level });
-  const systemMessage = [catchUpMsg, afMsg, promotedMsg, microMsg].filter(Boolean).join("\n\n");
+  const systemMessage = [catchUpMsg, workMsg, afMsg, promotedMsg, microMsg].filter(Boolean).join("\n\n");
   process.stdout.write(JSON.stringify({
     ...(systemMessage ? { systemMessage } : {}),
     hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: [head, ...ctx].join("\n") },

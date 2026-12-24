@@ -4,7 +4,7 @@
 //
 // A final deny cannot be corrected when it fires, so this list only holds rules that are certainly right:
 //   - code files in the paths of a skill whose effective level is L2 or L3, without an override;
-//   - graded work and its AI-use log (no writes there, at any level).
+//   - graded work and its AI-use log (no writes there, at any level); on AI level 2 only the log.
 // It leaves out L1 (the TODO(human) rule needs the diff), unmapped files (defaultLevel), and every path that
 // may overlap with a skill at another level or with an override: there a missing rule is safe, because the
 // evaluate hook still decides. The record files and the harness are protected by the installer's policies
@@ -60,7 +60,9 @@ export function staticDenyRules(data, now = Date.now()) {
 
   const G = gradedOf(data);
   if (G) {
-    for (const p of [...G.paths, G.logDir]) {
+    // On AI level 2 (#87) Claude may write a confirmed part with every skill on L4, so there the hook decides for the
+    // work itself. The AI-use log stays closed.
+    for (const p of G.aiLevel === 2 ? [G.logDir] : [...G.paths, G.logDir]) {
       rules.push({ action: "edit", pattern: /[*?]/.test(p) ? p : `${p}/**`, why: "graded" });
       if (!/[*?]/.test(p)) rules.push({ action: "edit", pattern: p, why: "graded" });
     }

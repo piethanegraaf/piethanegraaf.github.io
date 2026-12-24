@@ -9,6 +9,10 @@
 //                                                that concept (setup review of 11 Nov, S3); otherwise an ordinary rung
 //    [uitleg-ok <tid>] / [explain-ok <tid>]   -> task counts, but ONLY if the learner's own words since the task was
 //                                                logged, together, also pass checkExplanation() (S1)
+//    [uitleg-ok <tid> #id #id]                -> the same, and the explanation also covered those skills of the task: it
+//                                                counts for them too, when the harness saw them in that task (review of 24 Dec, #84)
+//    [onderdeel "naam" #id "globs"]           -> a part of the work the learner is doing: the harness checks it and shows who
+//                                                builds what; it counts after the learner's own "ja, klopt" (#86)
 //    [uitleg-nee <tid>] / [explain-no <tid>]  -> logged; task stays open
 //    [transfer-start|ok|nee <id>]             -> the transfer task of /mastery-check (setup review §9.4);
 //                                                ok only without help since the start AND when the learner's message passes checkExplanation()
@@ -27,10 +31,12 @@ import {
   isLearnerEntry, learnerEntryText, entryText, readTranscript, loadSkills, findSkill, familyIds, autoDemote,
   applyVerdict, findVerdict, lapseTasks, promotionAdvice, offerIsNew, offerText, newWorkSignal, beginNewWork, explanationText,
   noteConceptHelp, checkMicroProposal, microOfferText, readEvents, isOtherFamily, familyOf, placeAfterExplanation, recheckDemotion,
-  verdictFromAgent, t, gradedOf, isGradedPath, isGradedDir, mentionsGraded, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro,
+  verdictFromAgent, t, gradedOf, isGradedPath, isGradedDir, mentionsGraded, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro, allTasks,
 } from "../core/lib.mjs";
 import path from "node:path";
-import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK } from "../core/patterns.mjs";
+import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK, idsIn } from "../core/patterns.mjs";
+import { coveredUses, placeByUse, titles } from "../core/task.mjs";
+import { currentWork, partsFrom, previewOffer, workLines } from "../core/work.mjs";
 import { logAnswer, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
 import { turnOf } from "../core/transcript.mjs";
 import { codeFloor } from "../core/floor.mjs";
@@ -86,9 +92,15 @@ const folder = data && st.folderSkill ? findSkill(data, st.folderSkill) : null;
 const rungSkill = folder && !(st.activeSkill && familyIds(data, folder.id).includes(st.activeSkill)) ? folder.id : st.activeSkill ?? null;
 // `other`: help about a concept of another family (#34). It raises the rung of the task (honest), but not
 // st.famRung, the rung that counts for the task's own family in automatic demotion and placement.
-const rungMark = (n, extra = {}, other = false) => {
+// `id`: the concept the marker names. What the help was about is settled when the task is logged (#83): st.labelled is
+// the help with an id, st.bareRung the help without one. An older session file with help already in it keeps neither.
+const knownId = (id) => { const s = id && data ? findSkill(data, id) : null; return s && s.kind !== "zone" ? s.id : null; };
+const rungMark = (n, extra = {}, other = false, id = null) => {
   // During a transfer task every hint counts: the transfer only passes without any help (§9.4).
   if (st.transfer) st.transfer.maxRung = Math.max(st.transfer.maxRung ?? 0, n);
+  if (typeof st.bareRung !== "number" && !(st.maxRung > 0)) st.bareRung = 0;
+  if (id) st.labelled = [...(Array.isArray(st.labelled) ? st.labelled : []), { skill: id, rung: n }].slice(-40);
+  else if (typeof st.bareRung === "number") st.bareRung = Math.max(st.bareRung, n);
   if (!other) st.famRung = Math.max(typeof st.famRung === "number" ? st.famRung : st.maxRung ?? 0, n);
   else if (typeof st.famRung !== "number") st.famRung = st.maxRung ?? 0;
   if (n > (st.maxRung ?? 0)) {
@@ -101,7 +113,7 @@ const rungMark = (n, extra = {}, other = false) => {
 for (const m of answer.matchAll(RUNG_MARK)) {
   const n = Number(m[1]);
   const other = m[2] && data && isOtherFamily(data, m[2], rungSkill) ? findSkill(data, m[2]).id : false;
-  rungMark(n, {}, other);
+  rungMark(n, {}, other, knownId(m[2]));
   if (m[2] && data) noteConceptHelp(data, st, m[2], n, { taskSkill: rungSkill, session: sid });
 }
 // A rung in the text instead of a marker, "(trede 1)" (real session in opencode 2 with GLM, 18 Nov): the model gave a
@@ -138,11 +150,17 @@ if (data && !input.stop_hook_active) {
 // hint on L2 is still logged. But when Claude's answer to that prompt says honestly that it gave less
 // ([trede N] lower than the unlocked rung, also [trede 0]), the unlock is taken back: the ladder, the task's
 // rung and the family rung go back to what was really given. Without a mark the unlock stays given.
+// The same when the answer only judges an explanation ([uitleg-ok] or [uitleg-nee], no rung and no code): an explanation with
+// "ik denk" or "exception" in it looked like a hint request, and the next task then started with a hint nobody gave (#83).
 if (st.unlocked) {
-  const marks = [...answer.matchAll(GIVEN_MARK)].map((m) => ({ n: Number(m[1]), other: m[2] && data && isOtherFamily(data, m[2], rungSkill) }));
-  if (marks.length) {
-    const given = Math.max(...marks.map((m) => m.n));
+  const marks = [...answer.matchAll(GIVEN_MARK)].map((m) => ({ n: Number(m[1]), id: knownId(m[2]), other: m[2] && data && isOtherFamily(data, m[2], rungSkill) }));
+  const judged = !marks.length && [...answer.matchAll(EXPLAIN_MARK)].length > 0 && ![...answer.matchAll(PROSE_RUNG_MARK)].length && !codeFloor(answer, data).rung;
+  if (marks.length || judged) {
+    const given = Math.max(0, ...marks.map((m) => m.n));
     const { rung, before } = st.unlocked;
+    // The unlock counted as help about the task itself. When the answer says what it was about, that decides (#83):
+    // [trede 3 #cs.basis.datum-tijd] is help about dates, also when rung 3 was unlocked for it.
+    if (typeof st.bareRung === "number") st.bareRung = Math.max(Number(before.bareRung) || 0, 0, ...marks.filter((m) => !m.id).map((m) => m.n));
     if (given < rung) {
       st.rung = Math.max(before.rung, given);
       st.maxRung = Math.max(before.maxRung, given);
@@ -162,7 +180,13 @@ if (st.unlocked) {
   const lv = s ? effectiveLevel(data, s) : null;
   if (lv === "L2" || lv === "L3") {
     const f = codeFloor(answer, data);
-    if (f.rung > (st.maxRung ?? 0)) rungMark(f.rung, { floor: true, lines: f.lines });
+    if (f.rung > (st.maxRung ?? 0)) {
+      // The one concept the answer names is what the block was about (#83); without an id it counts for the task itself.
+      const ids = [...new Set([...answer.matchAll(RUNG_MARK)].map((m) => knownId(m[2])))];
+      const id = ids.length === 1 ? ids[0] : null;
+      rungMark(f.rung, { floor: true, lines: f.lines }, id && isOtherFamily(data, id, rungSkill) ? id : false, id);
+      if (id) noteConceptHelp(data, st, id, f.rung, { taskSkill: rungSkill, session: sid });
+    }
   }
 }
 
@@ -191,12 +215,42 @@ for (const m of reviewMarks) {
 const pending = new Map(pendingTasks().map((task) => [task.tid, task]));
 st.explainChecked = st.explainChecked ?? [];
 const explainedSkills = new Set();
+// The task also counts for the other skills the explanation covered (#84): say so, place a skill that had no level yet,
+// and look for a proposal for each of them (1b).
+const countsFor = (task, ids) => {
+  if (!ids.length) return;
+  notice(t("rg.countsFor", { list: titles(ids.map((id) => findSkill(data, id)).filter(Boolean)) }));
+  placeByUse(data, task, ids).forEach(notice);
+  ids.forEach((id) => explainedSkills.add(id));
+};
+// The task that was explained last, with a second explanation about another skill in it: "[uitleg-ok <tid> #id]" again,
+// after a new message of the learner and before the next task.
+function explainUses(tid, ids) {
+  const task = allTasks().find((x) => x.tid === tid && x.explained && !x.lapsed);
+  if (!task || st.lastTask?.tid !== tid || st.explainedAt === `${tid}:${promptKey}`) return;
+  const { covered, short } = coveredUses(data, task, ids, learnerMsg, { base: 4 });
+  if (!covered.length && !short.length) return;
+  const chk = checkExplanation(learnerMsg, earlierClaude);
+  if (!chk.ok) {
+    logEvent({ type: "explain-rejected", tid, by: "hook", skills: ids, reasons: chk.reasons, session: sid });
+    if (!input.stop_hook_active) block(t("rg.badUse", { tid, ids: ids.map((id) => `#${id}`).join(" "), reasons: chk.reasons.join("; ") }));
+    return;
+  }
+  st.explainedAt = `${tid}:${promptKey}`;
+  logEvent({ type: "use-explained", tid, skills: covered, text: learnerMsg.slice(0, 600), session: sid });
+  countsFor(task, covered);
+}
 for (const m of answer.matchAll(EXPLAIN_MARK)) {
   const verdict = m[1].toLowerCase() === "ok" ? "ok" : "nee";
   const tid = m[2];
+  const ids = data ? idsIn(m[3]) : [];
   // Evaluate each (marker, learner message) pair once; a new explanation attempt is checked again.
   const key = `${verdict}:${tid}:${promptKey}`;
-  if (!pending.has(tid) || st.explainChecked.includes(key)) continue;
+  if (st.explainChecked.includes(key)) continue;
+  if (!pending.has(tid)) {
+    if (verdict === "ok" && ids.length) { st.explainChecked = [...st.explainChecked.slice(-50), key]; explainUses(tid, ids); }
+    continue;
+  }
   st.explainChecked = [...st.explainChecked.slice(-50), key];
   if (verdict === "nee") { logEvent({ type: "explain-rejected", tid, by: "claude", session: sid }); continue; }
   // All of the learner's own messages since the task was logged, judged together (setup review of
@@ -206,7 +260,10 @@ for (const m of answer.matchAll(EXPLAIN_MARK)) {
   if (chk.ok) {
     const task = pending.get(tid);
     const skillId = task.skill;
-    logEvent({ type: "task-explained", tid, skill: skillId, text: text.slice(0, 1000), session: sid });
+    const { covered, short, unseen } = data ? coveredUses(data, task, ids, text) : { covered: [], short: [], unseen: [] };
+    if (short.length || unseen.length) logEvent({ type: "use-not-counted", tid, short, unseen, session: sid });
+    logEvent({ type: "task-explained", tid, skill: skillId, text: text.slice(0, 1000), ...(covered.length ? { skills: covered } : {}), session: sid });
+    st.explainedAt = `${tid}:${promptKey}`;
     if (st.explainWords) delete st.explainWords[tid];
     pending.delete(tid);
     explainedSkills.add(skillId);
@@ -214,6 +271,7 @@ for (const m of answer.matchAll(EXPLAIN_MARK)) {
       // A new skill is placed now, at the approved explanation (setup review of 12 Nov, #44), with its
       // own message that names the evidence (#31: up is loud).
       notice(placeAfterExplanation(data, skillId, task));
+      countsFor(task, covered);
       // A pending demotion of this family is judged again on the evidence of now (#32).
       const s = findSkill(data, skillId);
       if (st.demotionPending && s && familyIds(data, familyOf(s)).includes(st.demotionPending.skill)) {
@@ -328,7 +386,30 @@ if (data) {
     logEvent({ type: "micro-offered", skill: o.id, parent: o.parent, level: o.level, title: o.title, keywords: o.keywords, evidence: o.why.kind, rung: o.why.rung, session: sid });
   }
 }
+// ---------- 1g. The parts of the work (review of 24 Dec, #86) ----------
+// Claude names them; the harness checks them, works out who builds what from the levels of now, and shows it. Only the
+// learner's own "ja, klopt" makes them count (prompt-gate).
+let partBlock = null;
+{
+  const found = data ? partsFrom(data, answer) : null;
+  const key = found ? `parts:${JSON.stringify(found).length}:${found.parts.map((p) => p.name).join("|").slice(0, 200)}:${promptKey}` : null;
+  if (found && !st.explainChecked.includes(key)) {
+    st.explainChecked = [...st.explainChecked.slice(-50), key];
+    const work = currentWork(data, { st });
+    if (work.kind === "exercise") partBlock = t("rg.partExercise");
+    else if (found.errors.length) {
+      logEvent({ type: "parts-rejected", errors: found.errors, session: sid });
+      partBlock = t("rg.partBad", { error: found.errors.join("; ") });
+    } else {
+      st.planOffer = { parts: found.parts, fresh: true, at: Date.now() };
+      const text = workLines(data, previewOffer(work, found.parts), { ask: true });
+      if (text) notices.push(text);
+      logEvent({ type: "parts-offered", work: work.key, n: found.parts.length, session: sid });
+    }
+  }
+}
 if (transferBlock && !input.stop_hook_active) block(transferBlock);
+if (partBlock && !input.stop_hook_active) block(partBlock);
 if (conceptBlock && !input.stop_hook_active) block(conceptBlock);
 if (microBlock && !input.stop_hook_active) block(microBlock);
 

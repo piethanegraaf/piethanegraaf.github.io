@@ -9,6 +9,8 @@ import {
   gradedOf, LEARN, LEARN_ELSEWHERE, catchUpSessions, gradedChangedFiles, skillForFile, isGradedDir, ROOT, STATE_DIR,
 } from "../core/lib.mjs";
 import path from "node:path";
+import { ensureBaseline } from "../core/code-skills.mjs";
+import { currentWork, workLines, workForClaude, openParts, askOnce } from "../core/work.mjs";
 
 let input = {};
 try { input = JSON.parse(await readStdin()); } catch { /* ignore */ }
@@ -99,6 +101,17 @@ if (fresh && G && isGradedDir(data, ROOT, ROOT, G)) {
   }
 }
 
+// The work the harness recognises (review of 24 Dec, #86), and the code of now as the start for "what is new" (#84).
+if (fresh) ensureBaseline(data);
+const work = currentWork(data);
+const workText = workLines(data, work);
+const unknownWork = work.kind === "repo" && !work.item;
+const askWork = fresh && unknownWork && askOnce();
+const parts = openParts(work.item);
+const workContext = work.kind === "exercise" || (unknownWork && !askWork) ? ""
+  : unknownWork ? t("ss.work.ask")
+    : [t("ss.work", { title: work.title, ref: work.item?.ref ? t("pg.work.ref", { file: work.item.ref }) : "" }), parts.length ? workForClaude(data, work) : t(work.graded ? "work.divide.graded" : "work.divide")].join("\n");
+
 const steps = [];
 if (catchUp.length) steps.push(t("ss.step.catchUp", { sid: catchUp[0].sid, sid8: sid8(catchUp[0].sid), day: dayOf(catchUp[0].last), min: catchUp[0].minutes }));
 if (changedLines.length) steps.push(t("ss.step.changed", { n: changedLines.length }));
@@ -125,7 +138,8 @@ const ritual = source === "startup" || source === "clear"
 
 // Graded work (setup of 13 Nov, #49): the rules and where the AI-use log goes. Also when this session
 // itself is not about it yet: a session in the practice folder must not write there either (#54).
-const gradedLine = G ? t(G.aiLevel === 0 ? "ss.graded.level0" : "ss.graded", { dir: G.bases.join(", "), max: G.maxRung, log: G.logDir, level: G.aiLevel }) : "";
+const gradedLine = G ? t(G.aiLevel === 0 ? "ss.graded.level0" : "ss.graded", { dir: G.bases.join(", "), max: G.maxRung, log: G.logDir, level: G.aiLevel })
+  + (G.aiLevel === 2 ? "\n" + t("pg.graded.level2") : "") : "";
 
 // One record for two folders (#53): the record, the state and the diary are in another folder.
 const elsewhereLine = LEARN_ELSEWHERE ? t("ss.learnElsewhere", { dir: LEARN.split("\\").join("/") }) : "";
@@ -145,6 +159,7 @@ const ctx = [
   t("ss.overrides", { list: overrides.length ? overrides.map((o) => t("ss.override", { skill: o.skill, until: o.until, reason: o.reason })).join("; ") : t("ss.none") }),
   t("ss.lastDiary", { file: lastDiary ?? t("ss.noneYet") }),
   ...[upsLine, progressText].filter(Boolean),
+  ...(workContext ? ["", workContext] : []),
   ...(changedLines.length ? ["", t("ss.changed"), ...changedLines] : []),
   "",
   ritual,
@@ -157,7 +172,9 @@ const msg = t("ss.msg", { n: skills.length }) +
   (pending.length ? t("ss.msg.pending", { n: pending.length }) : "") +
   (offers.length ? t("ss.msg.offers", { list: offers.map((o) => `${o.id} ${o.from} → ${o.to}`).join(", ") }) : "") +
   (overrides.length ? t("ss.msg.overrides", { n: overrides.length }) : "") +
-  (G ? "\n" + t("ss.msg.graded", { max: G.maxRung, level: G.aiLevel }) : "") +
+  // The block of the work itself says it already when the graded work has no parts yet.
+  (G && !(work.graded && workText && !parts.length) ? "\n" + t(G.aiLevel === 2 ? "ss.msg.graded2" : "ss.msg.graded", { max: G.maxRung, level: G.aiLevel }) : "") +
+  (workText ? "\n" + workText : askWork ? "\n" + t("work.askWhat") : "") +
   (catchUp.length ? "\n" + t("ss.msg.catchUp", { sid8: sid8(catchUp[0].sid), day: dayOf(catchUp[0].last) }) : "") +
   (changedLines.length ? "\n" + t("ss.msg.changed", { n: changedLines.length }) : "") +
   // The explanation check wants a reason word; the learner hears it at every start (review of 17 Nov, #76).

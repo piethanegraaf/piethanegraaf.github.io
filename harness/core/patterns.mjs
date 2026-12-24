@@ -205,7 +205,10 @@ export function parseMicroMark(body) {
 // The concept id is required. The pattern also matches a marker without an id, so the Stop hook can
 // count that one as an ordinary [trede N] (the cautious side) instead of dropping it.
 export const REVIEW_RUNG_MARK = /\[(?:review-trede|review-rung) ([1-5])(?:\s+#([\w.-]+))?\]/gi;
-export const EXPLAIN_MARK = /\[(?:uitleg|explain)-(ok|nee|no) ([a-z0-9]+)\]/gi;
+// With skill ids after the task id, the explanation also covered those skills of the task (review of 24 Dec, #84):
+// [uitleg-ok <tid> #cs.basis.datum-tijd]. The Stop hook only counts an id it saw in that task itself.
+export const EXPLAIN_MARK = /\[(?:uitleg|explain)-(ok|nee|no) ([a-z0-9]+)((?:\s+#[\w.-]+)*)\s*\]/gi;
+export const idsIn = (text) => [...String(text ?? "").matchAll(/#([\w.-]+)/g)].map((m) => m[1].toLowerCase().replace(/\.+$/, ""));
 // The transfer task of /mastery-check (§9.4): start, passed or not passed, with the skill id.
 export const TRANSFER_MARK = /\[transfer-(start|ok|nee|no) ([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*)\]/gi;
 // A check question at the end of a session (review of 13 Nov, night, #58b): [controlevraag <id> goed|half|open]
@@ -217,3 +220,29 @@ export const CHECK_MARK = /\[(?:controlevraag|check-question)\s+#?([a-z][a-z0-9-
 export const LOG_MARK = /\[(?:logboek|log)(?:\s+([0-9a-f]{8}))?\s+"([^"\]]{1,800})"\]/gi;
 // The diary marker <!-- sessie: <id> --> (or <!-- session: <id> -->).
 export const sessionMarker = (sid) => new RegExp(`(?:sessie|session):\\s*${String(sid).replace(/[^\w-]/g, "")}(?![\\w-])`, "i");
+
+// ---- The work the learner is doing (review of 24 Dec, #86) ----
+// The learner says what the work is: "werk: 4127 Reservering annuleren", "werk: docs/ontwerp.md", "werk: <title>", or
+// "werk: klaar" to close it. Only at the start of the learner's own message.
+export const WORK_PREFIX = /^\s*(?:werk|work)\s*:\s*(\S[\s\S]{0,199})/i;
+export const WORK_CLOSED = /^(?:klaar|af|afgerond|gereed|done|finished|closed)[\s.!]*$/i;
+// A part of that work, which Claude puts in its answer and the harness shows to the learner:
+// [onderdeel "naam" #id #id "glob, glob"] or [part "name" #id "globs"]; [onderdeel "naam" vervalt] drops it.
+export const PART_MARK = /\[(?:onderdeel|part)\s+"([^"\]\r\n]{1,120})"([^\]\r\n]*)\]/gi;
+export function parsePartMark(name, body) {
+  const files = (String(body ?? "").match(/"([^"]*)"/) ?? [])[1] ?? "";
+  const rest = String(body ?? "").replace(/"[^"]*"/g, " ");
+  return { name: String(name).replace(/\s+/g, " ").trim(), ids: [...new Set(idsIn(rest))], drop: /(^|\s)(vervalt|dropped)(\s|$)/i.test(rest),
+    files: files.split(",").map((f) => f.trim().replace(/\\/g, "/")).filter(Boolean) };
+}
+// The learner's answer to the parts the harness showed: "ja, klopt" or "yes, correct"; a bare "ja" only right after it.
+const PLAN_YES = any(
+  String.raw`^\s*ja,?\s+(dat\s+|dit\s+|het\s+|zo\s+)?klopt\b`,
+  String.raw`^\s*(yes,?\s+(that'?s\s+|this\s+is\s+)?(correct|right)|that'?s\s+right)\b`,
+);
+export function planAnswer(text, { fresh = false } = {}) {
+  const s = String(text ?? "");
+  if (PLAN_YES.test(s) || (fresh && BARE_YES.test(s))) return { answer: "yes" };
+  if (fresh && PROMOTE_NO.test(s)) return { answer: "no" };
+  return null;
+}
