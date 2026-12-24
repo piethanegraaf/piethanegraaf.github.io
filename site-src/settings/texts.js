@@ -52,6 +52,10 @@ export const TEXT = {
     historyTitle: "Laatste wijzigingen in je repo", historyItem: "{at}: {n} wijziging(en)",
     footPrivacy: "Deze pagina zet geen cookies en meet niets. Het token gaat alleen naar api.github.com.",
     docs: "Documentatie", review: "Architectuurreview",
+    noteOrder: "De grijze zone: alleen op AI-niveau 1 en alleen als je erom vraagt. De guard controleert elke wijziging: alleen de vorm verandert, nooit de inhoud. Elke handeling komt in het AI-logboek.",
+    noteHand: "Werk dat je zelf kunt, maar dat veel tijd kost. Ook hulp in de chat komt in het AI-logboek.",
+    noteDelegate: "Telt per vaardigheid pas als je docent het goedkeurde: een pull request in de repo van de opdracht die de vaardigheid in goedkeuringen.json zet, naast het AI-logboek.",
+    noteDelegateLink: "Zo vraag je de goedkeuring",
     err: {
       network: "Geen verbinding met GitHub. Probeer het opnieuw.",
       token: "GitHub accepteert dit token niet (verlopen of ingetrokken?). Maak een nieuw token (stap 2).",
@@ -115,6 +119,10 @@ export const TEXT = {
     historyTitle: "Latest changes in your repository", historyItem: "{at}: {n} change(s)",
     footPrivacy: "This page sets no cookies and measures nothing. The token only goes to api.github.com.",
     docs: "Documentation", review: "Architecture review",
+    noteOrder: "The gray zone: only at AI level 1 and only when you ask. The guard checks every change: only the form changes, never the content. Every act goes into the AI-use log.",
+    noteHand: "Work you can do yourself, but which takes a lot of time. Help in the chat goes into the AI-use log too.",
+    noteDelegate: "Counts per skill only once your teacher approved it: a pull request in the repo of the assignment that puts the skill in approvals.json, next to the AI-use log.",
+    noteDelegateLink: "How to ask for the approval",
     err: {
       network: "No connection with GitHub. Try again.",
       token: "GitHub does not accept this token (expired or revoked?). Make a new token (step 2).",

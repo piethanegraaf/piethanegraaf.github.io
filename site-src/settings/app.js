@@ -201,6 +201,18 @@ function ruleRow(r, mode) {
       meta));
 }
 
+// A short note under the headings of the gray zone (decisions of 24 Dec 2026); Delegate links to the steps of the
+// teacher's approval in the documentation.
+function groupNote(id) {
+  const t = T();
+  const nl = state.lang === "nl";
+  if (id === "graded-order") return el("p", { class: "hint", text: t.noteOrder });
+  if (id === "graded-hand") return el("p", { class: "hint", text: t.noteHand });
+  if (id !== "graded-delegate") return null;
+  const href = nl ? "../nl/settings-page/#uitbesteden-de-goedkeuring-van-de-docent" : "../settings-page/#delegate-the-approval-of-the-teacher";
+  return el("p", { class: "hint" }, t.noteDelegate, " ", el("a", { href, text: t.noteDelegateLink }), ".");
+}
+
 function renderPanel() {
   const t = T();
   const tab = state.tab;
@@ -214,7 +226,10 @@ function renderPanel() {
   for (const g of GROUPS) {
     const mine = rows.filter(([r]) => r.group === g.id);
     if (!mine.length) continue;
-    parts.push(el("h3", { class: "group", text: g.title[state.lang] }), ...mine.map(([r, m]) => ruleRow(r, m)));
+    parts.push(el("h3", { class: "group", text: g.title[state.lang] }));
+    const note = groupNote(g.id);
+    if (note) parts.push(note);
+    parts.push(...mine.map(([r, m]) => ruleRow(r, m)));
   }
   if (tab !== "practice" && tab !== "graded") parts.push(el("p", { class: "hint", text: t.levelNote }));
   parts.push(el("p", { class: "actions" }, el("button", { type: "button", class: "button", text: t.resetTab, onclick: () => {
