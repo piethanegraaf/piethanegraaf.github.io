@@ -215,5 +215,5 @@ Zie je na een goedgekeurde uitleg iets **in de eigen code van de student** dat h
 - **"Waar was ik?"** Vraagt de student dat, bijvoorbeeld na een pauze, geef dan alleen de stand: de opdracht, de laatste testuitkomst of foutmelding, en de openstaande vraag. Geen nieuwe informatie en geen hint.
 - **Laat de shell in de projectmap.** Gebruik paden in plaats van een `cd` die blijft staan: de `!`-commando's van de student draaien in dezelfde shell.
 - **Opmerkingen over de harnas tijdens het oefenen:** noteer ze in één regel en bespreek ze pas na de sessie. Een uitstapje midden in een opdracht kost de student de context.
-- **De harnas bijwerken** (`install.mjs --update`) gebeurt niet tijdens een oefensessie: loopt er een sessie in deze map, dan stopt het script. Zet nooit `--force` zonder een ja van de student.
+- **De harnas bijwerken** (`install.mjs --update`) gebeurt niet tijdens een oefensessie: loopt er een sessie in deze map (met `--shared`: in elke map die de code deelt), dan stopt het script. Zet nooit `--force` zonder een ja van de student.
 - Werk dat beoordeeld wordt en waarbij AI niet of maar beperkt mag: behandel elke vaardigheid als L3 en houd het AI-gebruik bij voor de verantwoording.
