@@ -42,6 +42,11 @@ export const GROUPS = [
   { id: "guard", title: { nl: "Guard", en: "Guard" } },
   { id: "ladder", title: { nl: "Hintladder", en: "Hint ladder" } },
   { id: "graded", title: { nl: "Beoordeeld werk (OER art. 7.11)", en: "Graded work (exam rules art. 7.11)" } },
+  // The gray zone of graded work at AI level 1 (decisions of 24 Dec 2026): three headings. Organise and Manual work
+  // the learner switches on or off; Delegate also needs the teacher's approval, per skill.
+  { id: "graded-order", title: { nl: "Beoordeeld werk: Ordenen", en: "Graded work: Organise" } },
+  { id: "graded-hand", title: { nl: "Beoordeeld werk: Handwerk", en: "Graded work: Manual work" } },
+  { id: "graded-delegate", title: { nl: "Beoordeeld werk: Uitbesteden (met de docent)", en: "Graded work: Delegate (with the teacher)" } },
   { id: "session", title: { nl: "Sessie", en: "Session" } },
   { id: "text", title: { nl: "Instructies aan Claude", en: "Instructions to Claude" } },
 ];
@@ -90,14 +95,14 @@ export const RULES = [
   {
     id: "graded.no-write", group: "graded", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
     title: { nl: "Claude schrijft niets in beoordeeld werk", en: "Claude writes nothing in graded work" },
-    text: { nl: "Geen code, tekst, diagram, pipeline, commit of push in de paden van settings.graded, ook buiten deze map. Uit: Claude mag daar schrijven. Code of tekst die AI maakt in beoordeeld werk kan als fraude gelden; elke wijziging van deze regel komt in het AI-logboek.",
-      en: "No code, text, diagram, pipeline, commit or push in the paths of settings.graded, also outside this folder. Off: Claude may write there. Code or text made by AI in graded work can count as fraud; every change of this rule goes into the AI-use log." },
+    text: { nl: "Geen code, tekst, diagram, pipeline, commit of push in de paden van settings.graded, ook buiten deze map. De keuzes onder Ordenen, Handwerk en Uitbesteden zijn de uitzonderingen. Uit: Claude mag daar schrijven. Code of tekst die AI maakt in beoordeeld werk kan als fraude gelden; elke wijziging van deze regel komt in het AI-logboek.",
+      en: "No code, text, diagram, pipeline, commit or push in the paths of settings.graded, also outside this folder. The choices under Organise, Manual work and Delegate are the exceptions. Off: Claude may write there. Code or text made by AI in graded work can count as fraud; every change of this rule goes into the AI-use log." },
   },
   {
     id: "graded.no-build", group: "graded", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
     title: { nl: "Claude bouwt en test beoordeeld werk niet", en: "Claude does not build or test graded work" },
-    text: { nl: "Bouwen en testen van beoordeeld werk is een eigen stap van de student, zoals op L2.",
-      en: "Building and testing graded work is the student's own step, as at L2." },
+    text: { nl: "Bouwen en testen van beoordeeld werk is een eigen stap van de student, zoals op L2. Uitzonderingen: dotnet format en de migraties onder Ordenen, en een uitbestede vaardigheid.",
+      en: "Building and testing graded work is the student's own step, as at L2. Exceptions: dotnet format and the migrations under Organise, and a delegated skill." },
   },
   {
     id: "graded.tooling", group: "graded", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
@@ -116,6 +121,136 @@ export const RULES = [
     title: { nl: "Elk antwoord komt in het AI-logboek", en: "Every answer goes into the AI-use log" },
     text: { nl: "Een regel per antwoord met de trede en de soort hulp, plus een export van de sessie. Altijd aan: ook elke wijziging in de regels van beoordeeld werk komt hier.",
       en: "A row per answer with the rung and the kind of help, plus an export of the session. Always on: every change to the rules of graded work is logged here as well." },
+  },
+  // ---- The gray zone (24 Dec 2026). Only at AI level 1, only when the learner asks, every act a row in the AI-use log.
+  // Organise: work organised without new content.
+  {
+    id: "graded.order.rename", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Hernoemen", en: "Renaming" },
+    text: { nl: "Claude hernoemt een test, methode, klasse, property of variabele overal waar die voorkomt, naar de naam die je geeft, en mag namen voorstellen. De guard laat alleen een wijziging toe die alleen namen verandert. Een naam die je van Claude overneemt, staat als voorstel in het AI-logboek.",
+      en: "Claude renames a test, method, class, property or variable wherever it occurs, to the name you give, and may suggest names. The guard only allows a change that changes nothing but names. A name you take from Claude is in the AI-use log as a suggestion." },
+  },
+  {
+    id: "graded.order.move", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Bestanden ordenen", en: "Organising files" },
+    text: { nl: "Claude verplaatst of hernoemt bestanden naar de map of het project dat je aanwijst, met de namespaces, splitst een bestand met meerdere klassen in één klasse per bestand en past de volgorde van members aan. De code zelf verandert niet: de guard laat alleen toe wat code letterlijk verplaatst. Een klasse naar een andere laag verplaatsen is een ontwerpkeuze, daarom alleen op jouw aanwijzing.",
+      en: "Claude moves or renames files to the folder or project you point out, with the namespaces, splits a file with several classes into one class per file and changes the order of members. The code itself does not change: the guard only allows what moves code literally. Moving a class to another layer is a design choice, so only when you say so." },
+  },
+  {
+    id: "graded.order.format", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "dotnet format", en: "dotnet format" },
+    text: { nl: "Claude draait dotnet format (inspringing, spaties, de volgorde van usings), ook als graded.no-build aan staat. De inhoud van de code verandert niet.",
+      en: "Claude runs dotnet format (indentation, spaces, the order of usings), also when graded.no-build is on. The content of the code does not change." },
+  },
+  {
+    id: "graded.order.remove", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Code weghalen die je aanwijst", en: "Removing code you point out" },
+    text: { nl: "Dode code, uitgecommentarieerde code of NotImplemented-stubs die je aanwijst. De guard laat alleen een wijziging toe die regels weghaalt.",
+      en: "Dead code, commented-out code or NotImplemented stubs you point out. The guard only allows a change that removes lines." },
+  },
+  {
+    id: "graded.order.migrations", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "EF Core-migraties", en: "EF Core migrations" },
+    text: { nl: "dotnet ef migrations add (met de naam die je geeft), migrations remove, migrations script en database update. Een generator schrijft de migratie uit jouw model.",
+      en: "dotnet ef migrations add (with the name you give), migrations remove, migrations script and database update. A generator writes the migration from your model." },
+  },
+  {
+    id: "graded.order.tools", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Hulptools", en: "Helper tools" },
+    text: { nl: "dotnet tool install (bijvoorbeeld dotnet-ef of reportgenerator), dotnet remove package en dotnet user-secrets init. De waarden van secrets zet je zelf, zodat ze niet in het gesprek komen.",
+      en: "dotnet tool install (for example dotnet-ef or reportgenerator), dotnet remove package and dotnet user-secrets init. You set the values of secrets yourself, so they stay out of the conversation." },
+  },
+  {
+    id: "graded.order.project-settings", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Project- en IDE-instellingen", en: "Project and IDE settings" },
+    text: { nl: "Eigenschappen in een .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion en dergelijke), bestanden in .vscode of .idea, en launchSettings.json. Geen logica.",
+      en: "Properties in a .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion and the like), files in .vscode or .idea, and launchSettings.json. No logic." },
+  },
+  {
+    id: "graded.order.read-logs", group: "graded-order", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Logs van pipeline en cloud lezen", en: "Reading pipeline and cloud logs" },
+    text: { nl: "Claude leest de status en de logs van pipeline-runs en van de cloud-app (zoals gh run view --log) en toont wat er staat. Uitleg over wat misging loopt via de hintladder.",
+      en: "Claude reads the status and the logs of pipeline runs and of the cloud app (such as gh run view --log) and shows what they say. Explaining what went wrong goes through the hint ladder." },
+  },
+  {
+    id: "graded.order.text-layout", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Opmaak van je tekst", en: "Layout of your text" },
+    text: { nl: "Markdown-tabellen, kopniveaus, lijsten en een inhoudsopgave, en omzetten met pandoc. De guard laat alleen een wijziging toe waarin de woorden gelijk blijven.",
+      en: "Markdown tables, heading levels, lists and a table of contents, and converting with pandoc. The guard only allows a change in which the words stay the same." },
+  },
+  {
+    id: "graded.order.outline", group: "graded-order", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Hoofdstukindeling voorstellen", en: "Suggesting a chapter outline" },
+    text: { nl: "Claude stelt in de chat een indeling van het verslag voor: alleen koppen, geen tekst eronder (OER art. 7.11: structuur aanbrengen).",
+      en: "Claude suggests an outline of the report in the chat: headings only, no text under them (exam rules art. 7.11: bringing structure)." },
+  },
+  {
+    id: "graded.order.planning", group: "graded-order", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Planning", en: "Planning" },
+    text: { nl: "Claude maakt of werkt een takenlijst of een planning per dag bij, in de chat of in het planningsbestand dat je aanwijst (settings.graded.planFiles). Andere bestanden blijven dicht.",
+      en: "Claude makes or updates a task list or a planning per day, in the chat or in the planning file you point out (settings.graded.planFiles). Other files stay closed." },
+  },
+  // Manual work: work the learner can do but that takes time.
+  {
+    id: "graded.hand.test-ids", group: "graded-hand", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Testgeval-ID's koppelen", en: "Linking test case IDs" },
+    text: { nl: "Claude zet de ID's uit jouw testplan in de naam van de test, of als [Category], [Property] of [Trait]. De guard laat alleen een naam of zo'n attribuut toe; de koppeling geef jij.",
+      en: "Claude puts the IDs from your test plan in the name of the test, or as [Category], [Property] or [Trait]. The guard only allows a name or such an attribute; you give the mapping." },
+  },
+  {
+    id: "graded.hand.spelling", group: "graded-hand", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Spelling en grammatica", en: "Spelling and grammar" },
+    text: { nl: "Claude wijst fouten in je tekst aan en verbetert ze: alleen spelling en grammatica, geen andere woorden. De guard laat alleen kleine wijzigingen van woorden toe.",
+      en: "Claude points out errors in your text and corrects them: spelling and grammar only, no other words. The guard only allows small changes to words." },
+  },
+  {
+    id: "graded.hand.apa", group: "graded-hand", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "APA-vorm", en: "APA style" },
+    text: { nl: "Claude zet in de chat jouw bronnen in APA-vorm: de literatuurlijst, de verwijzingen in de tekst, en de verwijzing naar Claude die de OER vraagt. Claude voegt geen bronnen toe.",
+      en: "In the chat Claude puts your sources in APA style: the reference list, the citations in the text, and the reference to Claude the exam rules ask for. Claude adds no sources." },
+  },
+  {
+    id: "graded.hand.sources", group: "graded-hand", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Bronnen zoeken", en: "Finding sources" },
+    text: { nl: "Claude draagt bronnen aan als links met een korte reden. Je leest en kiest zelf: of een bron betrouwbaar en recent is, blijft jouw oordeel.",
+      en: "Claude suggests sources as links with a short reason. You read and choose: whether a source is reliable and recent stays your judgement." },
+  },
+  {
+    id: "graded.hand.translate", group: "graded-hand", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Vertalen", en: "Translating" },
+    text: { nl: "Claude vertaalt in de chat jouw tekst of commentaar naar het Engels of het Nederlands. Een vertaling is door AI gemaakte tekst en staat zo in het AI-logboek.",
+      en: "In the chat Claude translates your text or comments into English or Dutch. A translation is text made by AI and is logged as such in the AI-use log." },
+  },
+  {
+    id: "graded.hand.feedback", group: "graded-hand", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Feedback", en: "Feedback" },
+    text: { nl: "Claude geeft feedback op je tekst of code langs het beoordelingsformulier: wat beter kan en bij welk criterium, zonder een verbeterde versie te schrijven.",
+      en: "Claude gives feedback on your text or code along the grading form: what could be better and under which criterion, without writing an improved version." },
+  },
+  {
+    id: "graded.hand.diagram", group: "graded-hand", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Jouw diagram in code", en: "Your diagram in code" },
+    text: { nl: "Claude zet in de chat jouw diagram om naar Mermaid of PlantUML, met precies de klassen, relaties en multipliciteiten die je opgeeft, en verbetert de syntax. Renderen (mmdc, plantuml) mag.",
+      en: "In the chat Claude turns your diagram into Mermaid or PlantUML, with exactly the classes, relations and multiplicities you give, and fixes the syntax. Rendering (mmdc, plantuml) is allowed." },
+  },
+  {
+    id: "graded.hand.overviews", group: "graded-hand", scope: "mode", enforcedBy: "text", modes: ["graded"], defaults: { graded: true },
+    title: { nl: "Ruwe overzichten voor jezelf", en: "Raw overviews for yourself" },
+    text: { nl: "Claude zet in de chat je eigen gegevens anders neer: testuitvoer als tabel, commits en issues als lijst, dekkingscijfers, regels zonder test. Zonder conclusies; in je testrapport komt alleen wat je zelf overneemt.",
+      en: "In the chat Claude lays out your own data differently: test output as a table, commits and issues as a list, coverage figures, rules without a test. Without conclusions; your test report only gets what you take over yourself." },
+  },
+  // Delegate: per skill, with the teacher's approval (a pull request in the repo of the assignment).
+  {
+    id: "graded.delegate", group: "graded-delegate", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: false },
+    title: { nl: "Uitbesteden van een bewezen vaardigheid", en: "Delegating a proven skill" },
+    text: { nl: "Claude bouwt en jij controleert, per vaardigheid uit het register. Daarvoor staat de vaardigheid op L4 (of op L3, met de keuze hieronder), heb je in het project een eigen taak ervan afgerond, en heeft de docent je verzoek goedgekeurd: een pull request in de repo van de opdracht zet de vaardigheid in het goedkeuringsbestand naast het AI-logboek. Dan maakt Claude code, diagrammen en testproducten van die vaardigheid, alleen in de bestanden die je noemt; verslagtekst blijft altijd van jou. Een actie in de cloud vraagt telkens eerst jouw ja. Elke handeling komt in het AI-logboek, met de link naar de goedkeuring.",
+      en: "Claude builds and you check, per skill of the record. For that the skill is at L4 (or at L3, with the choice below), you finished a task of it yourself in the project, and the teacher approved your request: a pull request in the repo of the assignment adds the skill to the approvals file next to the AI-use log. Then Claude makes code, diagrams and test products of that skill, only in the files you name; report text always stays yours. An action in the cloud asks for your yes first, every time. Every act goes into the AI-use log, with the link to the approval." },
+  },
+  {
+    id: "graded.delegate-l3", group: "graded-delegate", scope: "mode", enforcedBy: "guard", modes: ["graded"], defaults: { graded: false },
+    title: { nl: "Uitbesteden al vanaf L3", en: "Delegating from L3 already" },
+    text: { nl: "Normaal kan een vaardigheid pas op L4 worden uitbesteed. Aan: ook op L3 (Zelfstandig). De goedkeuring van de docent en je eigen afgeronde taak blijven nodig.",
+      en: "Normally a skill can only be delegated at L4. On: also at L3 (Independent). The teacher's approval and your own finished task are still needed." },
   },
   {
     id: "session.diary", group: "session", scope: "session", enforcedBy: "stop-hook", modes: SESSION_MODES, defaults: { practice: true, graded: true },

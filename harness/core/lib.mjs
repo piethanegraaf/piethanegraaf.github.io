@@ -398,13 +398,19 @@ export function isUserHarnessPath(p, { gone = false } = {}) {
 
 // ---- Graded work (setup of 13 Nov, #49, #50, #54) ----
 // OER art. 7.11, AI level 1: GenAI as an aid ("to generate ideas or bring structure"), never as the maker of
-// the work. settings.graded = { paths, aiLevel, maxRung, logDir }:
+// the work. settings.graded = { paths, aiLevel, maxRung, logDir, teacher, planFiles, approvals }:
 // - paths: absolute paths or globs; a relative one is relative to this project. A path without * or ? is a
 //   folder (or file) with everything under it. The guard tests them always, also outside this project (#54).
 // - aiLevel 1 (default): the hint ladder up to maxRung (default and at most 4, never a worked solution).
 //   aiLevel 0: no help on this work at all.
 // - logDir: where the AI-use log goes (#50). Default: <the first path>/ai-verantwoording (en: ai-use).
-// Claude writes nothing in these paths, at no level, also no tooling. Only the hooks write the log.
+// - teacher: the GitHub user name of the teacher (gray zone of 24 Dec 2026). When set, only an approval of this
+//   teacher counts for Delegate (core/delegate.mjs).
+// - planFiles: the planning files the student points out (paths or globs, relative to this project): with the rule
+//   graded.order.planning Claude may write there.
+// - approvals: another path for the approvals file of Delegate (default: goedkeuringen.json in logDir).
+// Claude writes nothing in these paths, at no level, except the gray zone of the settings page (core/grayzone.mjs).
+// Only the hooks write the log.
 
 // An absolute path with forward slashes, as a shell sees it: ~ and $HOME are the home folder, and on
 // Windows /c/... is C:/...
@@ -446,7 +452,30 @@ export function gradedOf(data) {
     const real = realPath(p).split(path.sep).join("/");
     if (real.toLowerCase() !== p.toLowerCase()) res.push(new RegExp(`^${escapeRe(real)}(?:/.*)?$`, "i"));
   }
-  return { paths, bases, aiLevel, maxRung, logDir, res };
+  const teacher = typeof g.teacher === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(g.teacher) ? g.teacher : null;
+  const planFiles = (Array.isArray(g.planFiles) ? g.planFiles : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 20)
+    .map((x) => absPath(x).replace(/(.)\/+$/, "$1"));
+  const approvals = typeof g.approvals === "string" && g.approvals.trim() ? absPath(g.approvals) : null;
+  // An approvals file elsewhere is protected like the log: Claude may never approve a delegation itself.
+  res.push(...approvalRes(approvals));
+  return { paths, bases, aiLevel, maxRung, logDir, res, teacher, planFiles, approvals };
+}
+
+// The approvals file of Delegate when the setting names another path (by its name and its real path), or [].
+function approvalRes(file) {
+  if (!file) return [];
+  const out = [new RegExp(`^${escapeRe(file)}$`, "i")];
+  const real = realPath(file).split(path.sep).join("/");
+  if (real.toLowerCase() !== file.toLowerCase()) out.push(new RegExp(`^${escapeRe(real)}$`, "i"));
+  return out;
+}
+
+// Is this file a planning file the student pointed out (settings.graded.planFiles)? Never the AI-use log.
+export function isPlanFile(G, file, cwd = ROOT) {
+  if (!G?.planFiles?.length || !file) return false;
+  const a = absPath(file, cwd);
+  if (new RegExp(`^${escapeRe(G.logDir)}(?:/.*)?$`, "i").test(a) || approvalRes(G.approvals).some((re) => re.test(a))) return false;
+  return G.planFiles.some((p) => (GLOB_CHAR.test(p) ? globToRegex(p).test(a) : a.toLowerCase() === p.toLowerCase()));
 }
 
 // Only the AI-use log of graded work. The rules of graded work can be changed on the settings page (23 Dec 2026);
@@ -456,6 +485,7 @@ export function gradedLogOnly(G) {
   const res = [new RegExp(`^${escapeRe(G.logDir)}(?:/.*)?$`, "i")];
   const real = realPath(G.logDir).split(path.sep).join("/");
   if (real.toLowerCase() !== G.logDir.toLowerCase()) res.push(new RegExp(`^${escapeRe(real)}(?:/.*)?$`, "i"));
+  res.push(...approvalRes(G.approvals));
   return { ...G, paths: [G.logDir], bases: [G.logDir], res };
 }
 
@@ -1828,7 +1858,7 @@ export function diaryHasSession(sid, { all = false } = {}) {
 // Was there work in a session that a diary entry should cover (review of 13 Nov, night, #56)? A task, help,
 // graded work, a refused "af:", or at least 10 active minutes.
 const WORK_EVENTS = new Set(["task", "rung-mark", "hint-unlock", "review-help", "concept-help", "task-explained", "graded-session",
-  "transfer-start", "af-refused", "graded-tooling"]);
+  "transfer-start", "af-refused", "graded-tooling", "graded-gray", "graded-delegate"]);
 export function sessionWork(sid, st = null, events = readEvents()) {
   const kinds = [...new Set(events.filter((e) => e.session === sid && WORK_EVENTS.has(e.type)).map((e) => e.type))];
   const minutes = Math.round((Number(st?.activeMs) || 0) / 60000);

@@ -30,12 +30,13 @@ import {
   verdictFromAgent, t, gradedOf, isGradedPath, isGradedDir, mentionsGraded, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro,
 } from "../core/lib.mjs";
 import path from "node:path";
-import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK } from "../core/patterns.mjs";
+import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, GRAY_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK } from "../core/patterns.mjs";
 import { logAnswer, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
 import { turnOf } from "../core/transcript.mjs";
 import { codeFloor } from "../core/floor.mjs";
 import { fromClaudeCode } from "./cc-transcript.mjs";
 import { ruleOn, sessionMode } from "../core/config.mjs";
+import { ruleById } from "../core/ruleset.mjs";
 
 let input;
 try { input = JSON.parse(await readStdin()); } catch { process.exit(0); }
@@ -396,7 +397,10 @@ if (G && st.graded) {
     logEvent({ type: "graded-over-max", rung, max: G.maxRung, session: sid });
     notice(t("rg.graded.overMax", { rung, max: G.maxRung }));
   }
-  const r = logAnswer(G, st, { sid, entries, lastMessage, key: String(promptKey), skill: rungSkill, rung, review });
+  // Help from the gray zone in the chat ([grijs <id>]): a row each; a choice that is off says so in its row.
+  const chatGray = [...new Set([...answer.matchAll(GRAY_MARK)].map((m) => `graded.${m[1].toLowerCase()}`))]
+    .filter((id) => ruleById(id)).map((id) => ({ rule: id, chat: true, ...(ruleOn(id, "graded") && G.aiLevel === 1 ? {} : { off: true }) }));
+  const r = logAnswer(G, st, { sid, entries, lastMessage, key: String(promptKey), skill: rungSkill, rung, review, chatGray });
   if (!r.ok) logEvent({ type: "graded-log-error", error: r.error, session: sid });
   if (r.ok && st.endRequested && openRows(G, sid) > 0 && !st.gradedReminded) {
     st.gradedReminded = true;

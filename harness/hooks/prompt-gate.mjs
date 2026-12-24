@@ -19,7 +19,8 @@ import {
 // The rules per mode from the settings page (core/config.mjs, synced with skill.mjs sync). Without a synced
 // config every rule has its default: the ladder as described in .claude/leerharnas.md.
 import { loadConfig, ruleOn, skillMode, sessionMode } from "../core/config.mjs";
-import { deviations, ruleById, modeList } from "../core/ruleset.mjs";
+import { deviations, ruleById, modeList, RULES } from "../core/ruleset.mjs";
+import { delegations, parseDelegation } from "../core/delegate.mjs";
 
 const rungName = (n) => t(`rung.${n}`);
 
@@ -285,6 +286,28 @@ const noSolution = ruleOn("ladder.no-solution", mode, cfg);
 if (graded) ctx.push(t(G.aiLevel === 0 ? "pg.graded.level0" : "pg.graded", { max: G.maxRung, dir: G.bases.join(", "), log: G.logDir }));
 // graded.ladder off (settings page): the level of the skill decides how Claude helps, under the ceiling of graded work.
 if (graded && ladderLevel !== "L2" && G.aiLevel !== 0) ctx.push(t("pg.graded.ownLevel", { level, max: G.maxRung }));
+// The gray zone of graded work (24 Dec 2026): the choices that are on, and Delegate. A prompt with the word "uitbesteden"
+// names the skills and the files Claude may build in this session (core/delegate.mjs); the guard checks every write.
+if (graded && G.aiLevel === 1 && ruleOn("graded.no-write", "graded", cfg)) {
+  const L = settings.language === "en" ? "en" : "nl";
+  const on = RULES.filter((r) => /^graded\.(order|hand)\./.test(r.id) && ruleOn(r.id, "graded", cfg));
+  ctx.push(on.length ? t("pg.graded.gray", { list: on.map((r) => `${r.title[L]} (${r.id.replace(/^graded\./, "")})`).join(", ") }) : t("pg.graded.grayOff"));
+  if (ruleOn("graded.delegate", "graded", cfg)) {
+    const all = delegations(data, G, { cfg });
+    const asked = parseDelegation(prompt, all.map((d) => ({ id: d.id, title: d.skill?.title ?? "" })));
+    if (asked) {
+      const ok = asked.skills.filter((id) => all.find((d) => d.id === id)?.ok);
+      const prev = st.delegate ?? { skills: [], paths: [] };
+      st.delegate = { skills: [...new Set([...prev.skills, ...ok])].slice(0, 10), paths: [...new Set([...prev.paths, ...asked.paths])].slice(0, 40), at: now };
+      logEvent({ type: "graded-delegate-asked", skills: asked.skills, ok, paths: asked.paths.length, session: sid });
+      if (!asked.skills.length) ctx.push(t("pg.graded.delegateMissing", { why: t("guard.delegate.why.not-named") }));
+      for (const d of all.filter((x) => asked.skills.includes(x.id) && !x.ok)) ctx.push(t("pg.graded.delegateMissing", { why: t(`guard.delegate.why.${d.code}`, { skill: d.id }) }));
+    }
+    const active = all.filter((d) => d.ok);
+    if (active.length) ctx.push(t("pg.graded.delegate", { list: active.map((d) => `${d.id} (${d.approval.pr})`).join(", ") }));
+    if (st.delegate?.skills?.length) ctx.push(t("pg.graded.delegateNamed", { skills: st.delegate.skills.join(", "), paths: st.delegate.paths.join(", ") || "-" }));
+  }
+}
 // Instructions to Claude that the learner changed for this mode (settings page): the line says which.
 {
   const lang = settings.language;

@@ -205,6 +205,9 @@ export function parseMicroMark(body) {
 // The concept id is required. The pattern also matches a marker without an id, so the Stop hook can
 // count that one as an ordinary [trede N] (the cautious side) instead of dropping it.
 export const REVIEW_RUNG_MARK = /\[(?:review-trede|review-rung) ([1-5])(?:\s+#([\w.-]+))?\]/gi;
+// Help from the gray zone of graded work in the chat (24 Dec 2026): [grijs hand.translate], [gray order.outline]. The
+// id of a rule under Organise or Manual work, with or without "graded."; the Stop hook gives it a row in the AI-use log.
+export const GRAY_MARK = /\[(?:grijs|gray|grey)\s+(?:graded\.)?((?:order|hand)\.[a-z][a-z-]{1,40})\]/gi;
 export const EXPLAIN_MARK = /\[(?:uitleg|explain)-(ok|nee|no) ([a-z0-9]+)\]/gi;
 // The transfer task of /mastery-check (§9.4): start, passed or not passed, with the skill id.
 export const TRANSFER_MARK = /\[transfer-(start|ok|nee|no) ([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*)\]/gi;

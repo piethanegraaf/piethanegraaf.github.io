@@ -64,6 +64,27 @@ De regels van beoordeeld werk kun je aanpassen, maar **elke wijziging wordt gelo
 
 Code of tekst die AI maakt in beoordeeld werk kan volgens de OER als fraude gelden. Zet een regel van beoordeeld werk alleen uit als de opdracht het toestaat, en noteer in het logboek waarom.
 
+### De grijze zone (besluiten van 24 december 2026)
+
+Op AI-niveau 1 staat de OER GenAI toe als hulpmiddel, "bijvoorbeeld om ideeën te genereren of structuur aan te brengen". Sommig werk in beoordeeld werk is alleen vorm, geen inhoud: een betere naam, een bestand in een andere map, de opmaak van een tekst. Dat is de grijze zone. Op de instellingenpagina heeft die drie kopjes:
+
+- **Ordenen** (standaard aan): Claude brengt orde in je eigen werk. Hernoemen, verplaatsen of opsplitsen, opmaken, hele regels weghalen, migraties, vaste tools, project- en IDE-instellingen, de opmaak van een tekst, je planningsbestand. Logs lezen en een opzet van je eigen punten blijven in de chat.
+- **Handwerk** (standaard aan): werk dat je zelf kunt, maar dat veel tijd kost. Test-ID's koppelen en tikfouten verbeteren in bestanden; APA-verwijzingen, bronnen, vertalen, feedback op tekst, je eigen diagram in Mermaid of PlantUML, en overzichten in de chat.
+- **Uitbesteden** (standaard uit): voor een vaardigheid die je in dit project zelfstandig liet zien, op L4 (of L3 met `graded.delegate-l3`), mag Claude bouwen in de bestanden die je noemt. Alleen nadat je docent het goedkeurde (zie hieronder).
+
+Voor elke keuze geldt: alleen op AI-niveau 1, alleen als je erom vraagt, en elke handeling wordt een regel in het AI-logboek. De guard controleert elke wijziging van Ordenen en Handwerk: alleen de vorm mag veranderen. Een hernoeming verandert alleen namen, overal hetzelfde, in namen die nog niet in het bestand stonden; een splitsing kopieert alleen code die al in de opdracht staat; een tekst houdt zijn woorden. Al het andere weigert hij, net als zonder grijze zone. Hulp in de chat krijgt een regel via de markering `[grijs <id>]` in het antwoord van Claude.
+
+Nooit in de grijze zone: nieuwe code of tekst, het AI-logboek zelf, een commit of push (behalve via Uitbesteden voor de vaardigheid Git), en `dotnet user-secrets set`.
+
+### Uitbesteden: de goedkeuring van de docent
+
+1. Je zet `graded.delegate` aan en noemt het GitHub-account van je docent: `node .claude/hooks/skill.mjs setting graded teacher <account>`.
+2. Je vraagt per vaardigheid om goedkeuring met een pull request in de repo van de opdracht, vanuit een branch die een regel toevoegt aan `goedkeuringen.json` (of `approvals.json`) naast het AI-logboek: `{ "approvals": [ { "skill": "<id van de vaardigheid>", "teacher": "<account>", "pr": "https://github.com/<eigenaar>/<repo>/pull/<n>", "until": "2027-01-31" } ] }`. Vraag je docent als reviewer, bijvoorbeeld met `gh pr create --reviewer <account>`; GitHub mailt het verzoek. Zet daarna de link van de pull request in `pr` en push nog een keer. `until` is niet verplicht; `"revoked": true` zet een regel uit. Deze pull request maak je zelf: Claude mag niet in de map van het logboek schrijven.
+3. Je docent bekijkt en merget hem. Vanaf dan accepteert de harnas de vaardigheid, als ook de voorwaarde van de taak klopt: een uitgelegde taak van die vaardigheid in dit project, zonder hint.
+4. In een sessie zeg je "uitbesteden", de vaardigheid en de bestanden, bijvoorbeeld "uitbesteden ood.props: Domain/Bank.cs". Claude mag dan in die bestanden bouwen, en daar bouwen en testen. Verslagtekst nooit; git alleen voor de vaardigheid Git; een actie in de cloud vraagt je elke keer om een ja.
+
+De harnas leest het bestand met goedkeuringen offline: hij kan op GitHub niet zien of je docent echt heeft goedgekeurd. Daarom staat bij elke regel van Uitbesteden in het AI-logboek de link naar de pull request, zodat je docent het kan nagaan, en telt alleen het gemergde bestand in de repo.
+
 ## Alle regels
 
 De instructies (*instructie*) zijn tekst voor Claude in `.claude/leerharnas.md` en in de context van elk bericht: Claude volgt ze, maar geen hook dwingt ze af. De andere regels dwingt een hook af.
@@ -89,11 +110,47 @@ De instructies (*instructie*) zijn tekst voor Claude in `.claude/leerharnas.md` 
 
 | Regel | Wat | Modi (standaard aan) | Wie dwingt af |
 |---|---|---|---|
-| `graded.no-write` | **Claude schrijft niets in beoordeeld werk.** Geen code, tekst, diagram, pipeline, commit of push in de paden van settings.graded, ook buiten deze map. Uit: Claude mag daar schrijven. Code of tekst die AI maakt in beoordeeld werk kan als fraude gelden; elke wijziging van deze regel komt in het AI-logboek. | beoordeeld | guard |
-| `graded.no-build` | **Claude bouwt en test beoordeeld werk niet.** Bouwen en testen van beoordeeld werk is een eigen stap van de student, zoals op L2. | beoordeeld | guard |
+| `graded.no-write` | **Claude schrijft niets in beoordeeld werk.** Geen code, tekst, diagram, pipeline, commit of push in de paden van settings.graded, ook buiten deze map. De keuzes onder Ordenen, Handwerk en Uitbesteden zijn de uitzonderingen. Uit: Claude mag daar schrijven. Code of tekst die AI maakt in beoordeeld werk kan als fraude gelden; elke wijziging van deze regel komt in het AI-logboek. | beoordeeld | guard |
+| `graded.no-build` | **Claude bouwt en test beoordeeld werk niet.** Bouwen en testen van beoordeeld werk is een eigen stap van de student, zoals op L2. Uitzonderingen: dotnet format en de migraties onder Ordenen, en een uitbestede vaardigheid. | beoordeeld | guard |
 | `graded.tooling` | **Vaste tooling mag in beoordeeld werk.** Generatoren en vaste commando's maken de inhoud, niet de AI: dotnet new met een vast sjabloon, dotnet sln add, dotnet add reference\|package, git init, git remote add, git branch -m, mkdir en de arc42-scaffold. Elk ervan wordt een regel "tooling (geen AI-inhoud)" in het AI-logboek. Uit: ook deze worden geweigerd. | beoordeeld | guard |
 | `graded.ladder` | **De hintladder van L2 geldt op elk niveau.** In beoordeeld werk krijgt elke vaardigheid de ladder van L2, tot settings.graded.maxRung (hooguit 4). Uit: het niveau van de vaardigheid bepaalt hoe Claude helpt; de hoogste trede blijft maxRung. | beoordeeld | prompt-hook |
 | `graded.ai-log` | **Elk antwoord komt in het AI-logboek.** Een regel per antwoord met de trede en de soort hulp, plus een export van de sessie. Altijd aan: ook elke wijziging in de regels van beoordeeld werk komt hier. | beoordeeld (altijd aan) | Stop-hook |
+
+### Beoordeeld werk: Ordenen
+
+| Regel | Wat | Modi (standaard aan) | Wie dwingt af |
+|---|---|---|---|
+| `graded.order.rename` | **Hernoemen.** Claude hernoemt een test, methode, klasse, property of variabele overal waar die voorkomt, naar de naam die je geeft, en mag namen voorstellen. De guard laat alleen een wijziging toe die alleen namen verandert. Een naam die je van Claude overneemt, staat als voorstel in het AI-logboek. | beoordeeld | guard |
+| `graded.order.move` | **Bestanden ordenen.** Claude verplaatst of hernoemt bestanden naar de map of het project dat je aanwijst, met de namespaces, splitst een bestand met meerdere klassen in één klasse per bestand en past de volgorde van members aan. De code zelf verandert niet: de guard laat alleen toe wat code letterlijk verplaatst. Een klasse naar een andere laag verplaatsen is een ontwerpkeuze, daarom alleen op jouw aanwijzing. | beoordeeld | guard |
+| `graded.order.format` | **dotnet format.** Claude draait dotnet format (inspringing, spaties, de volgorde van usings), ook als graded.no-build aan staat. De inhoud van de code verandert niet. | beoordeeld | guard |
+| `graded.order.remove` | **Code weghalen die je aanwijst.** Dode code, uitgecommentarieerde code of NotImplemented-stubs die je aanwijst. De guard laat alleen een wijziging toe die regels weghaalt. | beoordeeld | guard |
+| `graded.order.migrations` | **EF Core-migraties.** dotnet ef migrations add (met de naam die je geeft), migrations remove, migrations script en database update. Een generator schrijft de migratie uit jouw model. | beoordeeld | guard |
+| `graded.order.tools` | **Hulptools.** dotnet tool install (bijvoorbeeld dotnet-ef of reportgenerator), dotnet remove package en dotnet user-secrets init. De waarden van secrets zet je zelf, zodat ze niet in het gesprek komen. | beoordeeld | guard |
+| `graded.order.project-settings` | **Project- en IDE-instellingen.** Eigenschappen in een .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion en dergelijke), bestanden in .vscode of .idea, en launchSettings.json. Geen logica. | beoordeeld | guard |
+| `graded.order.read-logs` | **Logs van pipeline en cloud lezen.** Claude leest de status en de logs van pipeline-runs en van de cloud-app (zoals gh run view --log) en toont wat er staat. Uitleg over wat misging loopt via de hintladder. | beoordeeld | instructie (logregel: Stop-hook) |
+| `graded.order.text-layout` | **Opmaak van je tekst.** Markdown-tabellen, kopniveaus, lijsten en een inhoudsopgave, en omzetten met pandoc. De guard laat alleen een wijziging toe waarin de woorden gelijk blijven. | beoordeeld | guard |
+| `graded.order.outline` | **Hoofdstukindeling voorstellen.** Claude stelt in de chat een indeling van het verslag voor: alleen koppen, geen tekst eronder (OER art. 7.11: structuur aanbrengen). | beoordeeld | instructie (logregel: Stop-hook) |
+| `graded.order.planning` | **Planning.** Claude maakt of werkt een takenlijst of een planning per dag bij, in de chat of in het planningsbestand dat je aanwijst (settings.graded.planFiles). Andere bestanden blijven dicht. | beoordeeld | guard |
+
+### Beoordeeld werk: Handwerk
+
+| Regel | Wat | Modi (standaard aan) | Wie dwingt af |
+|---|---|---|---|
+| `graded.hand.test-ids` | **Testgeval-ID's koppelen.** Claude zet de ID's uit jouw testplan in de naam van de test, of als [Category], [Property] of [Trait]. De guard laat alleen een naam of zo'n attribuut toe; de koppeling geef jij. | beoordeeld | guard |
+| `graded.hand.spelling` | **Spelling en grammatica.** Claude wijst fouten in je tekst aan en verbetert ze: alleen spelling en grammatica, geen andere woorden. De guard laat alleen kleine wijzigingen van woorden toe. | beoordeeld | guard |
+| `graded.hand.apa` | **APA-vorm.** Claude zet in de chat jouw bronnen in APA-vorm: de literatuurlijst, de verwijzingen in de tekst, en de verwijzing naar Claude die de OER vraagt. Claude voegt geen bronnen toe. | beoordeeld | instructie (logregel: Stop-hook) |
+| `graded.hand.sources` | **Bronnen zoeken.** Claude draagt bronnen aan als links met een korte reden. Je leest en kiest zelf: of een bron betrouwbaar en recent is, blijft jouw oordeel. | beoordeeld | instructie (logregel: Stop-hook) |
+| `graded.hand.translate` | **Vertalen.** Claude vertaalt in de chat jouw tekst of commentaar naar het Engels of het Nederlands. Een vertaling is door AI gemaakte tekst en staat zo in het AI-logboek. | beoordeeld | instructie (logregel: Stop-hook) |
+| `graded.hand.feedback` | **Feedback.** Claude geeft feedback op je tekst of code langs het beoordelingsformulier: wat beter kan en bij welk criterium, zonder een verbeterde versie te schrijven. | beoordeeld | instructie (logregel: Stop-hook) |
+| `graded.hand.diagram` | **Jouw diagram in code.** Claude zet in de chat jouw diagram om naar Mermaid of PlantUML, met precies de klassen, relaties en multipliciteiten die je opgeeft, en verbetert de syntax. Renderen (mmdc, plantuml) mag. | beoordeeld | instructie (logregel: Stop-hook) |
+| `graded.hand.overviews` | **Ruwe overzichten voor jezelf.** Claude zet in de chat je eigen gegevens anders neer: testuitvoer als tabel, commits en issues als lijst, dekkingscijfers, regels zonder test. Zonder conclusies; in je testrapport komt alleen wat je zelf overneemt. | beoordeeld | instructie (logregel: Stop-hook) |
+
+### Beoordeeld werk: Uitbesteden (met de docent)
+
+| Regel | Wat | Modi (standaard aan) | Wie dwingt af |
+|---|---|---|---|
+| `graded.delegate` | **Uitbesteden van een bewezen vaardigheid.** Claude bouwt en jij controleert, per vaardigheid uit het register. Daarvoor staat de vaardigheid op L4 (of op L3, met de keuze hieronder), heb je in het project een eigen taak ervan afgerond, en heeft de docent je verzoek goedgekeurd: een pull request in de repo van de opdracht zet de vaardigheid in het goedkeuringsbestand naast het AI-logboek. Dan maakt Claude code, diagrammen en testproducten van die vaardigheid, alleen in de bestanden die je noemt; verslagtekst blijft altijd van jou. Een actie in de cloud vraagt telkens eerst jouw ja. Elke handeling komt in het AI-logboek, met de link naar de goedkeuring. | geen; uit: beoordeeld | guard |
+| `graded.delegate-l3` | **Uitbesteden al vanaf L3.** Normaal kan een vaardigheid pas op L4 worden uitbesteed. Aan: ook op L3 (Zelfstandig). De goedkeuring van de docent en je eigen afgeronde taak blijven nodig. | geen; uit: beoordeeld | guard |
 
 ### Sessie
 

@@ -11,7 +11,8 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig, ruleOn, sessionMode, refreshRulesFiles } from "../core/config.mjs";
-import { deviationLines } from "../core/ruleset.mjs";
+import { deviationLines, RULES } from "../core/ruleset.mjs";
+import { delegations } from "../core/delegate.mjs";
 
 let input = {};
 try { input = JSON.parse(await readStdin()); } catch { /* ignore */ }
@@ -138,12 +139,26 @@ const ritual = source === "startup" || source === "clear"
 // Graded work (setup of 13 Nov, #49): the rules and where the AI-use log goes. Also when this session
 // itself is not about it yet: a session in the practice folder must not write there either (#54).
 const gradedLine = G ? t(G.aiLevel === 0 ? "ss.graded.level0" : "ss.graded", { dir: G.bases.join(", "), max: G.maxRung, log: G.logDir, level: G.aiLevel }) : "";
+// The gray zone (24 Dec 2026): what Claude may do there, like the start screen of the dashboard design: Claude organises,
+// Claude builds (delegated, approved), you build the rest.
+const grayLive = Boolean(G && G.aiLevel === 1 && ruleOn("graded.no-write", "graded", cfg));
+const grayOnList = grayLive ? RULES.filter((r) => /^graded\.(order|hand)\./.test(r.id) && ruleOn(r.id, "graded", cfg)) : [];
+const delegatedNow = grayLive && ruleOn("graded.delegate", "graded", cfg) ? delegations(data, G, { cfg }).filter((d) => d.ok) : [];
+const lang2 = settings.language === "en" ? "en" : "nl";
+const grayLines = [
+  ...(grayOnList.length ? [t("ss.graded.gray", { list: grayOnList.map((r) => `${r.title[lang2]} (${r.id.replace(/^graded\./, "")})`).join(", ") })] : []),
+  ...(delegatedNow.length ? [t("ss.graded.delegate", { list: delegatedNow.map((d) => `${d.id} (${d.approval.pr})`).join(", ") })] : []),
+];
+const whoLine = !G ? "" : G.aiLevel === 0 ? t("ss.who.none") : !ruleOn("graded.no-write", "graded", cfg) ? t("ss.who.free")
+  : grayOnList.length && delegatedNow.length ? t("ss.who.both", { skills: delegatedNow.map((d) => d.id).join(", ") })
+  : delegatedNow.length ? t("ss.who.delegate", { skills: delegatedNow.map((d) => d.id).join(", ") })
+  : grayOnList.length ? t("ss.who.gray") : t("ss.who.none");
 
 // One record for two folders (#53): the record, the state and the diary are in another folder.
 const elsewhereLine = LEARN_ELSEWHERE ? t("ss.learnElsewhere", { dir: LEARN.split("\\").join("/") }) : "";
 
 const ctx = [
-  ...(gradedLine ? [gradedLine, ""] : []),
+  ...(gradedLine ? [gradedLine, ...grayLines, ""] : []),
   ...(elsewhereLine ? [elsewhereLine, ""] : []),
   t("ss.active", { day }) +
     (settings.course ? " " + t("ss.course", { course: settings.course }) : "") +
@@ -182,7 +197,7 @@ const msg = t("ss.msg", { n: skills.length }) +
   (pending.length ? t("ss.msg.pending", { n: pending.length }) : "") +
   (offers.length ? t("ss.msg.offers", { list: offers.map((o) => `${o.id} ${o.from} → ${o.to}`).join(", ") }) : "") +
   (overrides.length ? t("ss.msg.overrides", { n: overrides.length }) : "") +
-  (G ? "\n" + t("ss.msg.graded", { max: G.maxRung, level: G.aiLevel }) : "") +
+  (G ? "\n" + t("ss.msg.graded", { max: G.maxRung, level: G.aiLevel, who: whoLine }) : "") +
   (cfg.invalid ? "\n" + t("ss.msg.settingsInvalid") : settingDevs.length ? "\n" + t("ss.msg.settings", { n: settingDevs.length }) : "") +
   (catchUp.length ? "\n" + t("ss.msg.catchUp", { sid8: sid8(catchUp[0].sid), day: dayOf(catchUp[0].last) }) : "") +
   (changedLines.length ? "\n" + t("ss.msg.changed", { n: changedLines.length }) : "") +

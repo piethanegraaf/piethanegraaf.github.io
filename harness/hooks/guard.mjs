@@ -14,8 +14,8 @@ let input;
 try { input = JSON.parse(await readStdin()); } catch { process.exit(0); }
 const tool = input.tool_name ?? "";
 
-const denyOut = (reason) => process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason },
+const denyOut = (reason, decision = "deny") => process.stdout.write(JSON.stringify({
+  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision, permissionDecisionReason: reason },
 }));
 
 // Claude Code treats a crashed hook as "no objection". So for the tools this guard judges,
@@ -41,9 +41,18 @@ function todoText() {
   return { before: edits.map((e) => e.old_string ?? "").join("\n"), after: edits.map((e) => e.new_string ?? "").join("\n") };
 }
 
+// The whole change, for the gray zone of graded work (24 Dec 2026): the edits as they are applied to the file, or the
+// new content of a Write. The core guard applies the edits to the file on disk itself.
+function change() {
+  if (tool === "Write") return { content: String(ti.content ?? "") };
+  if (tool === "Edit") return { edits: [{ old: String(ti.old_string ?? ""), new: String(ti.new_string ?? ""), all: ti.replace_all === true }] };
+  if (tool === "MultiEdit") return { edits: (Array.isArray(ti.edits) ? ti.edits : []).map((e) => ({ old: String(e?.old_string ?? ""), new: String(e?.new_string ?? ""), all: e?.replace_all === true })) };
+  return {};
+}
+
 let req;
 if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(tool)) {
-  req = { kind: "write", tool, file: ti.file_path ?? ti.notebook_path, todo: todoText(), sessionId: input.session_id ?? null };
+  req = { kind: "write", tool, file: ti.file_path ?? ti.notebook_path, todo: todoText(), ...change(), sessionId: input.session_id ?? null };
 } else if (tool === "Bash" || tool === "PowerShell") {
   req = { kind: "shell", tool, command: String(ti.command ?? ""), shell: tool === "PowerShell" ? "powershell" : "bash",
     cwd: input.cwd ?? process.cwd(), sessionId: input.session_id ?? null };
@@ -55,4 +64,6 @@ if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(tool)) {
 
 const result = guard(req);
 if (result.decision === "deny") denyOut(result.reason);
+// An action in the cloud of a delegated skill (Delegate, decision 22): Claude Code asks the learner first.
+else if (result.decision === "ask") denyOut(result.reason, "ask");
 process.exit(0);

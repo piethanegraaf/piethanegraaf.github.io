@@ -67,8 +67,9 @@ test("catalog: the defaults are the behaviour from before the settings page", ()
   const protectedLevels = { L0: false, L1: true, L2: true, L3: true, L4: false, placement: true };
   assert.deepEqual(d["guard.write-code"], protectedLevels);
   assert.deepEqual(d["guard.build"], protectedLevels);
-  // Off by default: the stricter ladder and the two opt-in instructions.
-  const off = new Set(["ladder.no-solution", "text.quiet-check-output", "text.debug-first"]);
+  // Off by default: the stricter ladder, the two opt-in instructions, and Delegate of graded work (it also needs the
+  // teacher's approval; decisions of 24 Dec 2026).
+  const off = new Set(["ladder.no-solution", "text.quiet-check-output", "text.debug-first", "graded.delegate", "graded.delegate-l3"]);
   for (const r of R.RULES) {
     if (r.id.startsWith("guard.write-code") || r.id === "guard.build") continue;
     for (const m of r.modes) assert.equal(d[r.id][m], !off.has(r.id), `${r.id} ${m}`);
@@ -212,7 +213,8 @@ test("graded.no-write off: Claude may write the work, never the AI-use log", () 
     assert.equal(decision(bash(g.p, `echo "| x |" >> "${slash(g.log)}/logboek.md"`)), "deny");
   } finally { g.done(); }
   const d = graded();
-  try { assert.equal(decision(write(d.p, path.join(d.repo, "Domain", "Bank.cs"))), "deny", "the default"); } finally { d.done(); }
+  // New content (not a rename of class Bank, which the gray zone allows by default).
+  try { assert.equal(decision(write(d.p, path.join(d.repo, "Domain", "Bank.cs"), "class Bank { void Pay() {} }")), "deny", "the default"); } finally { d.done(); }
 });
 
 test("graded.no-build off: building graded work is allowed; graded.tooling off: tooling is refused", () => {

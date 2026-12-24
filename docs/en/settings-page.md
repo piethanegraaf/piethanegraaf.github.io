@@ -64,6 +64,27 @@ The rules of graded work can be changed, but **every change is logged**: at the 
 
 Code or text made by AI in graded work can count as fraud under the exam rules. Switch a rule of graded work off only when the assignment allows it, and say why in the log.
 
+### The gray zone (decisions of 24 December 2026)
+
+At AI level 1 the exam rules allow GenAI as an aid, "for example to generate ideas or bring structure". Some work in graded work is only form, not content: a better name, a file in another folder, the layout of a text. That is the gray zone. It has three headings on the settings page:
+
+- **Organise** (on by default): Claude puts your own work in order. A rename, a move or a split, formatting, removing whole lines, migrations, fixed tools, project and IDE settings, the layout of a text, your planning file. Reading logs and an outline of your own points stay in the chat.
+- **Manual work** (on by default): work you can do yourself, but which takes a lot of time. Linking test IDs and fixing typos in files; APA references, sources, translating, feedback on text, your own diagram in Mermaid or PlantUML, and overviews in the chat.
+- **Delegate** (off by default): for a skill you have shown on your own in this project, at L4 (or L3 with `graded.delegate-l3`), Claude may build in the files you name. Only after your teacher approved it (see below).
+
+For every choice: only at AI level 1, only when you ask, and every act becomes a row in the AI-use log. The guard checks each change of Organise and Manual work: only the form may change. A rename may only change names, consistently, into names that were not yet in the file; a split may only copy code that is already in the assignment; a text keeps its words. Anything else is refused, as without the gray zone. Help in the chat gets a row through the mark `[gray <id>]` in Claude's answer.
+
+Never in the gray zone: new code or text, the AI-use log itself, a commit or push (except through Delegate for the skill Git), and `dotnet user-secrets set`.
+
+### Delegate: the approval of the teacher
+
+1. You switch `graded.delegate` on, and you name your teacher's GitHub account: `node .claude/hooks/skill.mjs setting graded teacher <account>`.
+2. You ask for approval per skill with a pull request in the repo of the assignment, from a branch that adds an entry to `goedkeuringen.json` (or `approvals.json`) next to the AI-use log: `{ "approvals": [ { "skill": "<skill id>", "teacher": "<account>", "pr": "https://github.com/<owner>/<repo>/pull/<n>", "until": "2027-01-31" } ] }`. Ask your teacher as reviewer, for example with `gh pr create --reviewer <account>`; GitHub mails the request. Then put the link of the pull request in `pr` and push once more. `until` is optional; `"revoked": true` switches an entry off. You make this pull request yourself: Claude may not write in the folder of the log.
+3. Your teacher reviews and merges it. From then on the harness accepts the skill, when the task conditions also hold: an explained task of that skill in this project, without a hint.
+4. In a session you say "delegate", the skill and the files, for example "delegate ood.props: Domain/Bank.cs". Claude may then build in those files and build and test there. Report text never; git only for the skill Git; an action in the cloud asks you for a yes every time.
+
+The harness reads the approvals file offline: it cannot see on GitHub whether your teacher really approved it. That is why every row of Delegate in the AI-use log carries the link to the pull request, so your teacher can check it, and why only the merged file in the repo counts.
+
 ## All rules
 
 The instructions (*instruction*) are text for Claude in `.claude/leerharnas.md` and the context of each message: Claude follows them, but a hook does not enforce them. The other rules are enforced by a hook.
@@ -89,11 +110,47 @@ The instructions (*instruction*) are text for Claude in `.claude/leerharnas.md` 
 
 | Rule | What | Modes (on by default) | Enforced by |
 |---|---|---|---|
-| `graded.no-write` | **Claude writes nothing in graded work.** No code, text, diagram, pipeline, commit or push in the paths of settings.graded, also outside this folder. Off: Claude may write there. Code or text made by AI in graded work can count as fraud; every change of this rule goes into the AI-use log. | graded | guard |
-| `graded.no-build` | **Claude does not build or test graded work.** Building and testing graded work is the student's own step, as at L2. | graded | guard |
+| `graded.no-write` | **Claude writes nothing in graded work.** No code, text, diagram, pipeline, commit or push in the paths of settings.graded, also outside this folder. The choices under Organise, Manual work and Delegate are the exceptions. Off: Claude may write there. Code or text made by AI in graded work can count as fraud; every change of this rule goes into the AI-use log. | graded | guard |
+| `graded.no-build` | **Claude does not build or test graded work.** Building and testing graded work is the student's own step, as at L2. Exceptions: dotnet format and the migrations under Organise, and a delegated skill. | graded | guard |
 | `graded.tooling` | **Fixed tooling is allowed in graded work.** Generators and fixed commands make the content, not the AI: dotnet new with a fixed template, dotnet sln add, dotnet add reference\|package, git init, git remote add, git branch -m, mkdir and the arc42 scaffold. Each becomes a row "tooling (no AI content)" in the AI-use log. Off: these are refused too. | graded | guard |
 | `graded.ladder` | **The hint ladder of L2 holds at every level.** In graded work every skill gets the L2 ladder, up to settings.graded.maxRung (at most 4). Off: the level of the skill decides how Claude helps; the highest rung stays maxRung. | graded | prompt hook |
 | `graded.ai-log` | **Every answer goes into the AI-use log.** A row per answer with the rung and the kind of help, plus an export of the session. Always on: every change to the rules of graded work is logged here as well. | graded (always on) | Stop hook |
+
+### Graded work: Organise
+
+| Rule | What | Modes (on by default) | Enforced by |
+|---|---|---|---|
+| `graded.order.rename` | **Renaming.** Claude renames a test, method, class, property or variable wherever it occurs, to the name you give, and may suggest names. The guard only allows a change that changes nothing but names. A name you take from Claude is in the AI-use log as a suggestion. | graded | guard |
+| `graded.order.move` | **Organising files.** Claude moves or renames files to the folder or project you point out, with the namespaces, splits a file with several classes into one class per file and changes the order of members. The code itself does not change: the guard only allows what moves code literally. Moving a class to another layer is a design choice, so only when you say so. | graded | guard |
+| `graded.order.format` | **dotnet format.** Claude runs dotnet format (indentation, spaces, the order of usings), also when graded.no-build is on. The content of the code does not change. | graded | guard |
+| `graded.order.remove` | **Removing code you point out.** Dead code, commented-out code or NotImplemented stubs you point out. The guard only allows a change that removes lines. | graded | guard |
+| `graded.order.migrations` | **EF Core migrations.** dotnet ef migrations add (with the name you give), migrations remove, migrations script and database update. A generator writes the migration from your model. | graded | guard |
+| `graded.order.tools` | **Helper tools.** dotnet tool install (for example dotnet-ef or reportgenerator), dotnet remove package and dotnet user-secrets init. You set the values of secrets yourself, so they stay out of the conversation. | graded | guard |
+| `graded.order.project-settings` | **Project and IDE settings.** Properties in a .csproj (TargetFramework, Nullable, ImplicitUsings, LangVersion and the like), files in .vscode or .idea, and launchSettings.json. No logic. | graded | guard |
+| `graded.order.read-logs` | **Reading pipeline and cloud logs.** Claude reads the status and the logs of pipeline runs and of the cloud app (such as gh run view --log) and shows what they say. Explaining what went wrong goes through the hint ladder. | graded | instruction (log row: Stop hook) |
+| `graded.order.text-layout` | **Layout of your text.** Markdown tables, heading levels, lists and a table of contents, and converting with pandoc. The guard only allows a change in which the words stay the same. | graded | guard |
+| `graded.order.outline` | **Suggesting a chapter outline.** Claude suggests an outline of the report in the chat: headings only, no text under them (exam rules art. 7.11: bringing structure). | graded | instruction (log row: Stop hook) |
+| `graded.order.planning` | **Planning.** Claude makes or updates a task list or a planning per day, in the chat or in the planning file you point out (settings.graded.planFiles). Other files stay closed. | graded | guard |
+
+### Graded work: Manual work
+
+| Rule | What | Modes (on by default) | Enforced by |
+|---|---|---|---|
+| `graded.hand.test-ids` | **Linking test case IDs.** Claude puts the IDs from your test plan in the name of the test, or as [Category], [Property] or [Trait]. The guard only allows a name or such an attribute; you give the mapping. | graded | guard |
+| `graded.hand.spelling` | **Spelling and grammar.** Claude points out errors in your text and corrects them: spelling and grammar only, no other words. The guard only allows small changes to words. | graded | guard |
+| `graded.hand.apa` | **APA style.** In the chat Claude puts your sources in APA style: the reference list, the citations in the text, and the reference to Claude the exam rules ask for. Claude adds no sources. | graded | instruction (log row: Stop hook) |
+| `graded.hand.sources` | **Finding sources.** Claude suggests sources as links with a short reason. You read and choose: whether a source is reliable and recent stays your judgement. | graded | instruction (log row: Stop hook) |
+| `graded.hand.translate` | **Translating.** In the chat Claude translates your text or comments into English or Dutch. A translation is text made by AI and is logged as such in the AI-use log. | graded | instruction (log row: Stop hook) |
+| `graded.hand.feedback` | **Feedback.** Claude gives feedback on your text or code along the grading form: what could be better and under which criterion, without writing an improved version. | graded | instruction (log row: Stop hook) |
+| `graded.hand.diagram` | **Your diagram in code.** In the chat Claude turns your diagram into Mermaid or PlantUML, with exactly the classes, relations and multiplicities you give, and fixes the syntax. Rendering (mmdc, plantuml) is allowed. | graded | instruction (log row: Stop hook) |
+| `graded.hand.overviews` | **Raw overviews for yourself.** In the chat Claude lays out your own data differently: test output as a table, commits and issues as a list, coverage figures, rules without a test. Without conclusions; your test report only gets what you take over yourself. | graded | instruction (log row: Stop hook) |
+
+### Graded work: Delegate (with the teacher)
+
+| Rule | What | Modes (on by default) | Enforced by |
+|---|---|---|---|
+| `graded.delegate` | **Delegating a proven skill.** Claude builds and you check, per skill of the record. For that the skill is at L4 (or at L3, with the choice below), you finished a task of it yourself in the project, and the teacher approved your request: a pull request in the repo of the assignment adds the skill to the approvals file next to the AI-use log. Then Claude makes code, diagrams and test products of that skill, only in the files you name; report text always stays yours. An action in the cloud asks for your yes first, every time. Every act goes into the AI-use log, with the link to the approval. | none; off: graded | guard |
+| `graded.delegate-l3` | **Delegating from L3 already.** Normally a skill can only be delegated at L4. On: also at L3 (Independent). The teacher's approval and your own finished task are still needed. | none; off: graded | guard |
 
 ### Session
 

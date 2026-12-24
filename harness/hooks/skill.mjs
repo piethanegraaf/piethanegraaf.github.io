@@ -16,6 +16,8 @@
 //                                                           dashboardRepo <absolute path>|off)
 //   node .claude/hooks/skill.mjs setting graded add|remove "<path>" | maxRung 0..4 | aiLevel 0|1 | logDir "<path>" | off
 //                                                          (graded work: OER AI level 1, the hint ladder up to rung 4, Claude writes nothing there)
+//   node .claude/hooks/skill.mjs setting graded teacher <GitHub user>|off | plan add|remove "<path>" | approvals "<path>"|off
+//                                                          (the gray zone of 24 Dec 2026: the teacher of Delegate, the planning files)
 //   node .claude/hooks/skill.mjs paths <id> add|remove "<glob>"   (which exercise folders belong to a skill)
 //   node .claude/hooks/skill.mjs replay <transcript.jsonl> [--dry-run]   (recover explanations a hook missed)
 //   node .claude/hooks/skill.mjs since-export              what is new since the last dashboard export, and after /diary
@@ -45,6 +47,7 @@ import { EXPLAIN_MARK } from "../core/patterns.mjs";
 import { HOST } from "../core/host.mjs";
 import { loadConfig, syncConfig, changeLine, configRepoOf, deviationText } from "../core/config.mjs";
 import { REPO_RE, SETTINGS_PAGE, syncCommand } from "../core/ruleset.mjs";
+import { delegations, readApprovals, USER_RE } from "../core/delegate.mjs";
 
 const [cmd, ...args] = process.argv.slice(2);
 const data = loadSkills();
@@ -77,6 +80,16 @@ function status() {
   const changed = deviationText(cfg).length;
   if (cfg.invalid) console.log(t("cli.sync.invalid"));
   else if (changed) console.log(t("cli.status.settings", { n: changed }));
+  // Delegate in graded work (24 Dec 2026): every skill with an approval, and whether it is in force now.
+  const G = gradedOf(data);
+  const dl = G ? delegations(data, G, { cfg }) : [];
+  const problems = G ? readApprovals(G).problems : [];
+  if (dl.length || problems.length) {
+    console.log("\n" + t("cli.status.delegate.head"));
+    for (const d of dl) console.log(t("cli.status.delegate.row", { skill: d.id, state: t(`delegate.state.${d.code}`), teacher: d.approval?.teacher ?? "-",
+      pr: d.approval?.pr ?? "-", until: d.approval?.until ? t("cli.status.delegate.until", { until: d.approval.until }) : "" }));
+    for (const p of problems) console.log(t("cli.status.delegate.problem", { file: p.file.split("/").pop(), code: p.code }));
+  }
   console.log("\n" + t("cli.status.reviews", { list: due.length ? due.map((s) => s.id).join(", ") : t("cli.none") }));
   const lapsed = allTasks().filter((x) => x.lapsed).slice(-5);
   if (lapsed.length) console.log(t("cli.status.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
@@ -369,10 +382,13 @@ switch (cmd) {
       // Graded work (setup of 13 Nov, #49, #50, #54): only the learner sets it, and it is logged.
       //   setting graded add|remove "<path or glob>"   absolute (also outside this project), or relative to it
       //   setting graded maxRung 0..4 | aiLevel 0|1 | logDir "<absolute path>" | off
+      //   setting graded teacher <GitHub user>|off | plan add|remove "<path>" | approvals "<absolute path>"|off (24 Dec 2026)
       const [sub, ...vals] = rest;
       const val = vals.join(" ").trim().replace(/^["']|["']$/g, "");
       const g = data.settings?.graded && typeof data.settings.graded === "object" ? { ...data.settings.graded } : {};
       g.paths = Array.isArray(g.paths) ? g.paths : [];
+      const [planSub, ...planVals] = sub === "plan" ? vals : [];
+      const planVal = planVals.join(" ").trim().replace(/^["']|["']$/g, "");
       const clean = (p) => p.replace(/\\/g, "/").replace(/(.)\/+$/, "$1");
       if (sub === "off") {
         data.settings = data.settings ?? {};
@@ -385,6 +401,13 @@ switch (cmd) {
       } else if (sub === "maxRung" && /^[0-4]$/.test(val)) g.maxRung = Number(val);
       else if (sub === "aiLevel" && /^[01]$/.test(val)) g.aiLevel = Number(val);
       else if (sub === "logDir" && val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))) g.logDir = clean(val);
+      else if (sub === "teacher" && (val === "off" || USER_RE.test(val))) { if (val === "off") delete g.teacher; else g.teacher = val; }
+      else if (sub === "approvals" && (val === "off" || (val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))))) { if (val === "off") delete g.approvals; else g.approvals = clean(val); }
+      else if (sub === "plan" && (planSub === "add" || planSub === "remove") && planVal && !/[\r\n<>|"]/.test(planVal) && planVal.length <= 260) {
+        const p = clean(planVal);
+        const list = Array.isArray(g.planFiles) ? g.planFiles.filter((x) => x !== p) : [];
+        g.planFiles = planSub === "add" ? [...list, p] : list;
+      }
       else exit("cli.graded.usage");
       if (sub !== "off") {
         data.settings = data.settings ?? {};
@@ -394,6 +417,7 @@ switch (cmd) {
       logEvent({ type: "setting", key, value: sub === "off" ? "off" : `${sub} ${val}`.trim() });
       const G = gradedOf(data);
       console.log(G ? t("cli.graded.now", { paths: G.paths.join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
+        + "\n" + t("cli.graded.extra", { teacher: G.teacher ?? "-", plan: G.planFiles.length ? G.planFiles.join(", ") : "-", approvals: G.approvals ?? `${G.logDir}/goedkeuringen.json` })
         : t("cli.graded.off"));
       break;
     }

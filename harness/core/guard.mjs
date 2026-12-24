@@ -1,12 +1,14 @@
 // The guard as a host-neutral decision (opencode plan, core contract ToolRequested): may the AI write this file
 // or run this command? It does not know the host. An adapter turns the host's tool call into a request:
 //
-//   { kind: "write", tool, file, todo: { before, after } | null, sessionId }
+//   { kind: "write", tool, file, todo: { before, after } | null, edits?: [{ old, new, all }], content?, sessionId }
 //   { kind: "shell", tool, command, shell: "bash" | "powershell", cwd, sessionId }
 //   { kind: "other", tool }                       (nothing to judge: allowed)
 //
-// `tool` is the host's own tool name, only for the event log. The result is { decision: "allow" } or
-// { decision: "deny", reason }. Deny events, overrides and graded tooling are logged in .learning/ as before.
+// `tool` is the host's own tool name, only for the event log. The result is { decision: "allow" },
+// { decision: "deny", reason } or { decision: "ask", reason } (an action in the cloud of a delegated skill: the host
+// asks the learner first). Deny events, overrides, graded tooling and the gray zone are logged in .learning/.
+// `edits` (Edit, MultiEdit) and `content` (Write) give the whole change, for the gray zone of graded work.
 // An unexpected error is thrown: the adapter fails closed.
 import fs from "node:fs";
 import os from "node:os";
@@ -14,9 +16,12 @@ import path from "node:path";
 import {
   loadSkills, levelForPath, skillForPath, isOverrideActive, logEvent, rel, isHarnessPath,
   codeExtRe, buildRes, levelName, t, ROOT, isRecordFile, gradedOf, isGradedPath, isGradedDir, mentionsGraded, protectedDirOf, holdsProtected, isUserHarnessPath,
-  loadSession, saveSession, HOST_DIR, gradedLogOnly,
+  loadSession, saveSession, HOST_DIR, gradedLogOnly, isPlanFile,
 } from "./lib.mjs";
 import { parseCommand, commandName } from "./shell.mjs";
+// The gray zone of graded work (24 Dec 2026): the kind of a change, and Delegate.
+import { classify, movedBody, containsRun, IDE_FILE } from "./grayzone.mjs";
+import { delegatedFile, sessionDelegations, cloudAction, ghAction } from "./delegate.mjs";
 // The rules per mode from the settings page (core/config.mjs): which levels the guard protects, and the rules of
 // graded work. Without a synced config every rule has its default, the behaviour from before the settings page.
 import { ruleOn, skillMode, configRepoOf } from "./config.mjs";
@@ -179,6 +184,123 @@ function gradedTooling(name, args, redirects, cwd) {
 const INLINE_CODE = [["node", /^(-e|--eval|-p|--print)$/], ["deno", /^eval$/], ["python", /^-c$/], ["python3", /^-c$/], ["py", /^-c$/],
   ["ruby", /^-e$/], ["perl", /^-e$/], ["php", /^-r$/]];
 
+// ---- The gray zone of graded work (decisions of 24 Dec 2026) ----
+// Organise and Manual work: a write in graded paths is allowed when its kind of change (core/grayzone.mjs) belongs to
+// a rule that is on. Delegate (core/delegate.mjs): when a skill is approved and the student named the file. Only at
+// AI level 1, only while graded.no-write blocks the path, never in the AI-use log. Every allowed act becomes a row
+// in the AI-use log ("grijze zone: ..." or "uitbesteed: ...").
+
+// The whole file before and after a write: Write gives the new content; Edit and MultiEdit (edits) are applied to the
+// file on disk. Line endings as \n. Null when the guard cannot know (no edits, a text that is not in the file, a file
+// over 512 KB): then no check of the gray zone passes.
+const GRAY_MAX = 512 * 1024;
+function fullText(req) {
+  const nl = (x) => String(x).replace(/\r\n/g, "\n");
+  let before = null;
+  try {
+    const p = path.resolve(ROOT, String(req.file).replace(/^\/([a-zA-Z])\//, "$1:/"));
+    if (fs.statSync(p).size > GRAY_MAX) return null;
+    before = nl(fs.readFileSync(p, "utf8"));
+  } catch { before = null; }
+  if (typeof req.content === "string") return req.content.length > GRAY_MAX ? null : { before: before ?? "", after: nl(req.content), exists: before !== null };
+  if (!Array.isArray(req.edits) || !req.edits.length || before === null) return null;
+  let text = before;
+  for (const e of req.edits) {
+    if (typeof e?.old !== "string" || typeof e?.new !== "string" || !e.old) return null;
+    const o = nl(e.old), n = nl(e.new);
+    if (!text.includes(o)) return null;
+    text = e.all ? text.split(o).join(n) : text.replace(o, () => n);
+  }
+  return { before, after: text, exists: true };
+}
+
+// A new file whose code already stands, literally, in another file of the graded work: a split into one class per
+// file, or a move by writing the file anew. At most 2000 files are read, none over 512 KB.
+const SKIP_DIRS = new Set(["bin", "obj", "node_modules", ".git", ".vs", ".idea", ".vscode", "packages", "testresults"]);
+function movedFromGraded(G, file, after) {
+  const body = movedBody(after);
+  if (body.length < 2) return false;
+  const ext = path.extname(String(file)).toLowerCase();
+  const target = path.resolve(ROOT, String(file)).split(path.sep).join("/").toLowerCase();
+  const fwd = (p) => p.split(path.sep).join("/");
+  const inG = (p) => G.res.some((re) => re.test(fwd(p))) && !fwd(p).toLowerCase().startsWith(G.logDir.toLowerCase() + "/")
+    && fwd(p).toLowerCase() !== String(G.approvals ?? "").toLowerCase();
+  const stack = [...new Set(G.bases)];
+  let seen = 0;
+  while (stack.length && seen < 2000) {
+    const dir = stack.pop();
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name.toLowerCase())) stack.push(p); continue; }
+      if (!e.isFile() || path.extname(e.name).toLowerCase() !== ext || fwd(p).toLowerCase() === target || !inG(p)) continue;
+      if (++seen > 2000) break;
+      try {
+        if (fs.statSync(p).size <= GRAY_MAX && containsRun(fs.readFileSync(p, "utf8"), body)) return true;
+      } catch { /* unreadable: skip */ }
+    }
+  }
+  return false;
+}
+
+// The commands of the gray zone: { rule }, { deny: <message key> } (never in graded work) or null. `ctx.allGraded()`:
+// every path the command names is graded work and none is the AI-use log or protected (a move from outside would
+// bring content in); `ctx.existingFiles()`: every path is a file that exists (a delete of a folder is not "code you
+// point out").
+// The verb of dotnet ef, wherever options such as --project stand: [noun, verb], for example ["migrations", "add"].
+const efVerb = (w) => { const i = w.findIndex((x) => ["migrations", "database", "dbcontext"].includes(x)); return i < 0 ? [] : w.slice(i, i + 2); };
+const DOTNET_EF = (w) => { const [n, v] = efVerb(w); return (n === "migrations" && ["add", "remove", "script", "list"].includes(v)) || (n === "database" && v === "update"); };
+function grayShell(name, args, ctx) {
+  const w = args.filter((a) => !/^-/.test(a)).map((x) => x.toLowerCase());
+  if (name === "dotnet") {
+    if (w[0] === "format") return { rule: "graded.order.format" };
+    if (w[0] === "ef") {
+      if (DOTNET_EF(w)) return { rule: "graded.order.migrations" };
+      // Reading stays free (dotnet ef --version, dbcontext info|list); any other ef command writes in the graded work,
+      // such as dbcontext scaffold, which generates code: not in the gray zone.
+      const [n, v] = efVerb(w);
+      const reads = w.length === 1 || (n === "dbcontext" && ["info", "list"].includes(v)) || (n === "migrations" && v === "has-pending-model-changes");
+      return reads ? null : { deny: "guard.what.gradedShell" };
+    }
+    if (w[0] === "tool" && w[1] === "install") return { rule: "graded.order.tools" };
+    if (w[0] === "remove" && w.includes("package")) return { rule: "graded.order.tools" };
+    if (w[0] === "user-secrets") return w[1] === "init" ? { rule: "graded.order.tools" } : { deny: "guard.what.gradedSecrets" };
+    return null;
+  }
+  if (name === "pandoc") return { rule: "graded.order.text-layout" };
+  if (name === "mmdc" || name === "plantuml" || (name === "java" && args.some((a) => /plantuml[^\\/]*\.jar$/i.test(a)))) return { rule: "graded.hand.diagram" };
+  let k = 0;
+  if (name === "git") while (k < args.length && /^-/.test(args[k])) k += /^-(C|c)$/.test(args[k]) || /^--(git-dir|work-tree)$/.test(args[k]) ? 2 : 1;
+  const sub = name === "git" ? (args[k] ?? "").toLowerCase() : "";
+  const words = (name === "git" ? args.slice(k + 1) : args).filter((a) => !/^-/.test(a));
+  if (MOVES.has(name) || sub === "mv") return ctx.allGraded(words) ? { rule: "graded.order.move" } : null;
+  if ((DELETES.has(name) && !["rmdir", "rd"].includes(name)) || sub === "rm") {
+    if (args.some((a) => /^-(-recursive|[a-z]*r[a-z]*)$/i.test(a) || /^-recurse$/i.test(a))) return null;
+    return ctx.allGraded(words) && ctx.existingFiles(words) ? { rule: "graded.order.remove" } : null;
+  }
+  return null;
+}
+
+// The templates of item 10 (dotnet new): only for a delegated skill of ASP.NET Core and EF Core.
+const WEB_TEMPLATES = new Set(["webapi", "mvc", "webapp", "worker", "editorconfig", "tool-manifest"]);
+
+// The acts of the gray zone, for the AI-use log: an event each, and the list in the session state that the Stop hook
+// turns into rows (like the graded tooling). A command or path shows the home folder as ~.
+function recordGray(sid, acts) {
+  const home = os.homedir();
+  const clean = (a) => ({ ...a, what: String(a.what ?? "").split(home).join("~").slice(0, 200) });
+  const list = acts.map(clean);
+  for (const a of list) {
+    logEvent({ type: a.rule === "graded.delegate" ? "graded-delegate" : "graded-gray", rule: a.rule, what: a.what, kind: a.kind ?? null,
+      ...(a.skill ? { skill: a.skill, pr: a.pr } : {}), ...(a.ask ? { ask: true } : {}), session: sid });
+  }
+  if (!sid) return;
+  const st = loadSession(sid);
+  st.gradedGray = [...(Array.isArray(st.gradedGray) ? st.gradedGray : []), ...list].slice(-30);
+  saveSession(sid, st);
+}
+
 // A deny is logged and ends the judgement: guard() catches it and returns the decision.
 class Deny { constructor(reason) { this.reason = reason; } }
 function deny(reason, event) {
@@ -218,6 +340,50 @@ function judge(req) {
   // A path for the log: project-relative, or with ~ for the home folder (never the full home path).
   const shown = (p) => rel(p) ?? String(p).split(os.homedir()).join("~");
   const gradedDeny = (what, event) => deny(t("guard.graded", { what, max: GRADED.maxRung, level: GRADED.aiLevel }), { ...event, graded: true });
+  // The gray zone (24 Dec 2026): only at AI level 1 and while graded.no-write blocks graded work.
+  const grayLive = Boolean(GRADED && GRADED.aiLevel === 1 && GW === GRADED);
+  const grayOn = (id) => grayLive && ruleOn(id, "graded");
+  const sid = req.sessionId ?? null;
+  let stMemo;
+  const session = () => (stMemo !== undefined ? stMemo : (stMemo = sid ? loadSession(sid) : null));
+  let dlMemo;
+  // The delegated skills of this session that are in force, and the first one of a kind (git, cloud, code, web ...).
+  const delegatedOf = (family) => {
+    dlMemo ??= grayOn("graded.delegate") ? sessionDelegations(data, GRADED, session()) : [];
+    return dlMemo.find((d) => d.families.has(family)) ?? null;
+  };
+  // A write in graded work that the gray zone allows: { rule, what, ... }; { why, skill } when a delegation the student
+  // named misses something (the deny says what); or null.
+  const grayWrite = (r) => {
+    if (!grayLive || isGradedPath(data, r.file, ROOT, gradedLogOnly(GRADED))) return null;
+    const what = shown(r.file);
+    const fwd = String(r.file).replace(/\\/g, "/");
+    if (grayOn("graded.order.planning") && isPlanFile(GRADED, r.file)) return { rule: "graded.order.planning", what };
+    if (grayOn("graded.order.project-settings") && IDE_FILE.test(fwd)) return { rule: "graded.order.project-settings", what, kind: "ide" };
+    let why = null;
+    if (grayOn("graded.delegate")) {
+      const d = delegatedFile(data, GRADED, r.file, session(), { codeRe: CODE_EXT, skillOfPath: (p) => skillForPath(data, p) });
+      if (d.skill) return { rule: "graded.delegate", what, skill: d.skill.id, pr: d.approval.pr, kind: d.kind };
+      if (session()?.delegate?.skills?.length) why = { why: d.why, skill: d.skill ?? "" };
+    }
+    const full = fullText(r);
+    if (full) {
+      const isCode = CODE_EXT.test(fwd);
+      if (!full.exists || !full.before.trim()) {
+        if (isCode && grayOn("graded.order.move") && movedFromGraded(GRADED, r.file, full.after)) return { rule: "graded.order.move", what, kind: "split" };
+      } else {
+        for (const k of classify({ file: fwd, before: full.before, after: full.after, code: isCode })) {
+          if (!grayOn(k.rule)) continue;
+          const act = { rule: k.rule, what, kind: k.kind };
+          // A name the student did not type in the last prompt is a suggestion of Claude (decision 1).
+          if (k.detail) { const said = String(session()?.lastPrompt ?? ""); act.names = k.detail.map(([o, n]) => [o, n, said.includes(n) ? "student" : "claude"]); }
+          return act;
+        }
+      }
+    }
+    return why;
+  };
+  const grayActs = [], asks = [];
 
   // MCP tools (opencode plan, Security model): the guard cannot see which files they touch, so they are denied unless
   // settings.allowedMcp names the tool, its server (Claude Code: mcp__<server>__*) or "*".
@@ -237,8 +403,13 @@ function judge(req) {
     }
     if (isHarnessPath(rel(file))) deny(t("guard.harness"), { tool, file: rel(file) });
     if (isUserHarnessPath(file)) deny(t("guard.userHarness"), { tool, file: shown(file) });
-    // 2) Graded work: every file, inside or outside this project (#54), whatever the level (rule graded.no-write).
-    if (file && isGradedPath(data, file, ROOT, GW)) gradedDeny(t("guard.what.gradedWrite", { file: shown(file) }), { tool, file: shown(file) });
+    // 2) Graded work: every file, inside or outside this project (#54), whatever the level (rule graded.no-write),
+    //    except the gray zone of the settings page (24 Dec 2026).
+    if (file && isGradedPath(data, file, ROOT, GW)) {
+      const act = grayWrite(req);
+      if (act?.rule) { recordGray(sid, [act]); return ALLOW; }
+      gradedDeny(t("guard.what.gradedWrite", { file: shown(file) }) + (act?.why ? " " + t(`guard.delegate.why.${act.why}`, { skill: act.skill }) : ""), { tool, file: shown(file) });
+    }
     if (!file || !CODE_EXT.test(file)) return ALLOW;
 
     const { inProject, level, skill } = levelForPath(data, file);
@@ -383,6 +554,29 @@ function judge(req) {
           || args.some((a) => !/^-/.test(a) && isGradedPath(data, resolvePath(cwd, a), ROOT, GRADED)));
         if (aboutGraded && (kind === "commit-log" || ruleOn("graded.tooling", "graded"))) { allowedTooling.push(raw.trim().replace(/\s+/g, " ").slice(0, 200)); continue; }
       }
+      // The gray zone (24 Dec 2026): a command of Organise or Manual work about graded work. With its rule off it is
+      // denied (dotnet ef and pandoc wrote in graded work unseen before).
+      const oneLine = raw.trim().replace(/\s+/g, " ").slice(0, 200);
+      let grayCmd = null;
+      if (grayLive) {
+        const about = isGradedDir(data, cwd, ROOT, GRADED) || mentionsGraded(GRADED, raw)
+          || args.some((a) => !/^-/.test(a) && isGradedPath(data, resolvePath(cwd, a), ROOT, GRADED));
+        const g = about ? grayShell(name, args, {
+          allGraded: (words) => words.length > 0 && words.every((a) => {
+            if (unresolvedWordAt(cwd, a)) return false;
+            const p = resolvePath(cwd, a);
+            return isGradedPath(data, p, ROOT, GRADED) && !isGradedPath(data, p, ROOT, gradedLogOnly(GRADED)) && !holdsProtected(p)
+              && !isRecordFile(p) && !isHarnessPath(rel(p)) && !isUserHarnessPath(p) && !protectedDirOf(p);
+          }),
+          existingFiles: (words) => words.every((a) => { if (/[*?]/.test(a)) return false; try { return fs.statSync(resolvePath(cwd, a)).isFile(); } catch { return false; } }),
+        }) : null;
+        if (g?.deny) gradedDeny(t(g.deny), { tool, cmd: short });
+        if (g?.rule) {
+          if (!ruleOn(g.rule, "graded")) gradedDeny(t("guard.what.grayOff", { rule: g.rule }), { tool, cmd: short, gray: g.rule });
+          grayCmd = { rule: g.rule, what: oneLine };
+          grayActs.push(grayCmd);
+        }
+      }
       // Writes: redirect targets, plus the files named by a command that writes (cp, sed -i, Set-Content ...).
       const targets = redirects.filter((r) => !NOWHERE.test(r)).map((r) => resolvePath(cwd, r));
       const writes = argv.length > 0 && writesFiles(argv, raw);
@@ -417,12 +611,12 @@ function judge(req) {
         const dir = protectedDirOf(p);
         if (dir) deny(t(dir === "record" ? "guard.recordCmd" : "guard.harness"), { tool, cmd: short });
         if (isUserHarnessPath(p)) deny(t("guard.userHarness"), { tool, cmd: short });
-        if (CODE_EXT.test(p)) addPath(p, false);
+        if (CODE_EXT.test(p) && !grayCmd) addPath(p, false);
       }
       // Folders as the target (security review V4): rm -rf <exercise>, cp -r … <exercise>, tar -C, unzip -d and
       // git checkout -- <folder> reach every code file inside. Only a folder of a skill of the map counts, not
       // an unmapped one (rm -rf build, bin, obj stay free).
-      if (writes || name === "git") {
+      if ((writes || name === "git") && !grayCmd) {
         const words = args.filter((a) => !/^-/.test(a));
         const folders = [];
         if (DELETES.has(name)) folders.push(...words.filter((w) => !CODE_EXT.test(w)));
@@ -470,7 +664,7 @@ function judge(req) {
         const names = mentionsGraded(GW, raw) || mentionsGraded(GW, seen);
         // Why: a path the guard could not resolve gets its own message (write the path out in full).
         const unresolvedWord = (w) => expand(w, cwd).unknown !== -1;
-        let unresolved = false;
+        let unresolved = false, gitWrite = false;
         const gradedWrite = (() => {
           if (targets.some((p) => isGradedPath(data, p, ROOT, GW))) return true;
           if (redirects.some((r) => !NOWHERE.test(r) && mayBeGraded(cwd, r, GW))) { unresolved = redirects.some(unresolvedWord); return true; }
@@ -494,14 +688,33 @@ function judge(req) {
               k += /^-(C|c)$/.test(args[k]) || /^--(git-dir|work-tree)$/.test(args[k]) ? 2 : 1;
             }
             const sub = (args[k] ?? "").toLowerCase();
-            if (sub && !gitReadOnly(sub, args.slice(k + 1)) && (dirUnknown || isGradedDir(data, dir, ROOT, GW) || names)) { unresolved = dirUnknown; return true; }
+            if (sub && !gitReadOnly(sub, args.slice(k + 1)) && (dirUnknown || isGradedDir(data, dir, ROOT, GW) || names)) { unresolved = dirUnknown; gitWrite = !dirUnknown; return true; }
           }
           // Inline code (node -e, python -c ...): in a graded folder, or naming one.
           const inline = INLINE_CODE.find(([prog]) => prog === name);
           if (inline && args.some((a) => inline[1].test(a)) && (!cwdKnown || isGradedDir(data, cwd, ROOT, GW) || names)) return true;
           return false;
         })();
-        if (gradedWrite) gradedDeny(t(unresolved ? "guard.what.gradedUnresolved" : "guard.what.gradedShell"), { tool, cmd: short });
+        if (gradedWrite && !grayCmd) {
+          const dg = gitWrite ? delegatedOf("git") : null;
+          if (dg) grayActs.push({ rule: "graded.delegate", what: oneLine, skill: dg.skill.id, pr: dg.approval.pr, kind: "git" });
+          else gradedDeny(t(unresolved ? "guard.what.gradedUnresolved" : "guard.what.gradedShell"), { tool, cmd: short });
+        }
+      }
+      // Actions in the cloud and on GitHub in a session about graded work belong to Delegate (decisions 20 and 22):
+      // reading (status, logs) stays free; a write needs a delegated skill of that kind, and in the cloud the student's
+      // yes every time. Secrets and raw API writes never.
+      if (GRADED && GW === GRADED && (name === "gh" || cloudAction(name, args))) {
+        const inSession = isGradedDir(data, cwd, ROOT, GRADED) || mentionsGraded(GRADED, raw) || Boolean(session()?.graded);
+        const gh = name === "gh" ? ghAction(args) : null;
+        if (inSession && (gh ? gh.action : cloudAction(name, args)) === "write") {
+          const family = gh ? gh.family : "cloud";
+          const dg = family ? delegatedOf(family) : null;
+          if (!dg) gradedDeny(t("guard.what.gradedRemote"), { tool, cmd: short, remote: true });
+          const ask = family === "cloud";
+          grayActs.push({ rule: "graded.delegate", what: oneLine, skill: dg.skill.id, pr: dg.approval.pr, kind: family, ...(ask ? { ask: true } : {}) });
+          if (ask) asks.push(t("guard.delegate.ask", { skill: dg.skill.id, pr: dg.approval.pr, cmd: oneLine }));
+        }
       }
       // The dashboard export (see EXPORT_SCRIPT): allowed, unless --out points into this project.
       const script = name === "node" ? args.find((a) => !/^-/.test(a)) : null;
@@ -524,10 +737,15 @@ function judge(req) {
           : args.filter((a) => !/^-/.test(a) && !/^https?:/i.test(a) && looksLikePath(a));
         const all = dirs.length ? dirs.map((a) => resolvePath(cwd, a)) : [cwd];
         const unknown = dirs.length ? dirs.some((a) => unresolvedWordAt(cwd, a) && mayBeGraded(cwd, a)) : !cwdKnown;
-        if (unknown || all.some((d) => isGradedPath(data, d, ROOT, GRADED) || isGradedDir(data, d, ROOT, GRADED))) {
-          gradedDeny(t("guard.what.gradedBuild"), { tool, cmd: short, building: true });
+        if ((unknown || all.some((d) => isGradedPath(data, d, ROOT, GRADED) || isGradedDir(data, d, ROOT, GRADED))) && !grayCmd) {
+          const tpl = name === "dotnet" && (args[0] ?? "").toLowerCase() === "new" ? (args.filter((a) => !/^-/.test(a))[1] ?? "").toLowerCase() : null;
+          const dg = tpl !== null ? (WEB_TEMPLATES.has(tpl) ? delegatedOf("web") : null) : delegatedOf("code") ?? delegatedOf("cloud");
+          if (!dg) gradedDeny(t("guard.what.gradedBuild"), { tool, cmd: short, building: true });
+          grayActs.push({ rule: "graded.delegate", what: oneLine, skill: dg.skill.id, pr: dg.approval.pr, kind: "build" });
+          continue;
         }
       }
+      if (grayCmd) continue;
       if (isCheck) {
         // check.mjs [folder]: the folder after the script, or the working directory.
         const k = args.findIndex((a) => commandName(a) === "check.mjs");
@@ -554,6 +772,8 @@ function judge(req) {
       deny(protectedReason(level, skill, t(blockBuild ? "guard.what.build" : "guard.what.shellWrite")) + (blockBuild ? " " + t("guard.buildAsk") : ""),
         { tool, cmd: short, skill: skill?.id ?? null, level });
     }
+    // The gray zone and Delegate: a row per act in the AI-use log; an action in the cloud asks the learner first.
+    if (grayActs.length) recordGray(sid, grayActs);
     // Allowed tooling in graded work (#55): the Stop hook writes a row per command in the AI-use log.
     if (allowedTooling.length) {
       const sid = req.sessionId ?? null;
@@ -565,6 +785,7 @@ function judge(req) {
         saveSession(sid, st);
       }
     }
+    if (asks.length) return { decision: "ask", reason: asks.join(" ") };
   }
   return ALLOW;
 }

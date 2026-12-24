@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { LEARN, t, language, readTranscript, isLearnerEntry, learnerEntryText, entryText } from "./lib.mjs";
 import { logFilters } from "./privacy.mjs";
+import { ruleById } from "./ruleset.mjs";
 
 const pad = (n) => String(n).padStart(2, "0");
 const localDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -109,12 +110,31 @@ export function ensureReadme(G, { model = null, now = new Date() } = {}) {
 
 const cell = (s) => String(s ?? "-").replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim() || "-";
 
+// The kind of help of an act of the gray zone or of Delegate (24 Dec 2026), for the kind column of the log:
+//   grijze zone, Hernoemen: `src/Bank.cs` Test1 -> Withdraw_Throws (naam van Claude)
+//   grijze zone, Vertalen (in de chat, door AI gemaakte tekst)
+//   uitbesteed (Claude bouwde, de student controleert): `src/Bank.cs`, goedgekeurd in <pull request>
+// An act is { rule, what?, names?, chat?, off?, skill?, pr?, ask? } (core/guard.mjs, the [grijs <id>] marks of an answer).
+export function grayKind(a) {
+  const code = (x) => `\`${String(x).replace(/`/g, "'")}\``;
+  const what = a.what ? `: ${code(a.what)}` : "";
+  if (a.rule === "graded.delegate") return t(a.ask ? "graded.kind.delegateAsk" : "graded.kind.delegate", { what, pr: a.pr ?? "-" });
+  const r = ruleById(a.rule);
+  const title = r ? r.title[language() === "en" ? "en" : "nl"] : String(a.rule ?? "-");
+  const names = Array.isArray(a.names) && a.names.length
+    ? " " + a.names.slice(0, 6).map(([from, to, who]) => t(who === "claude" ? "graded.gray.nameClaude" : "graded.gray.name", { from, to })).join(", ") : "";
+  const notes = [a.chat ? t("graded.gray.chat") : null, a.rule === "graded.hand.translate" ? t("graded.gray.translated") : null,
+    a.rule === "graded.hand.feedback" ? t("graded.gray.review") : null, a.off ? t("graded.gray.off") : null].filter(Boolean);
+  return t("graded.kind.gray", { title, what, names, note: notes.length ? ` (${notes.join(", ")})` : "" });
+}
+
 // One row per answer. A second Stop for the same prompt (the hook blocked, Claude went on) replaces the
 // row it wrote, while that row is still the last line; otherwise the new row is added.
 // st.gradedRow = { key, line } is kept in the session state.
 // `tooling`: commands the guard allowed in graded work in this turn (review of 13 Nov, night, #55). Each gets a
 // row of its own, before the row of the answer: "tooling (no AI content): <command>".
-export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, rung = 0, review = false, sessionFile, tooling = [] }) {
+// `gray`: the acts of the gray zone and of Delegate in this turn (24 Dec 2026), a row each, also before the answer.
+export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, rung = 0, review = false, sessionFile, tooling = [], gray = [] }) {
   const n = names();
   const file = path.join(G.logDir, n.log);
   fs.mkdirSync(G.logDir, { recursive: true });
@@ -122,7 +142,8 @@ export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, ru
   const sessionCell = `[${sid8(sid)}](${n.sessions}/${path.basename(sessionFile)})`;
   const stamp = `${localDay(at)} ${localTime(at)}`;
   const line = `| ${stamp} | ${sessionCell} | ${cell(skill)} | ${Number(rung) || 0} | ${cell(helpKind(rung, review))} |  |`;
-  const toolRows = tooling.map((c) => `| ${stamp} | ${sessionCell} | - | 0 | ${cell(t("graded.kind.tooling", { cmd: `\`${String(c).replace(/`/g, "'")}\`` }))} |  |`);
+  const toolRows = tooling.map((c) => `| ${stamp} | ${sessionCell} | - | 0 | ${cell(t("graded.kind.tooling", { cmd: `\`${String(c).replace(/`/g, "'")}\`` }))} |  |`)
+    .concat(gray.map((a) => `| ${stamp} | ${sessionCell} | ${cell(a.skill ?? "-")} | 0 | ${cell(grayKind(a))} |  |`));
   const lines = text.replace(/\s+$/, "").split(/\r?\n/);
   if (st.gradedRow?.key === key && lines[lines.length - 1] === st.gradedRow.line) lines.splice(lines.length - 1, 1, ...toolRows, line);
   else lines.push(...toolRows, line);
@@ -200,15 +221,18 @@ export function fillLastColumn(G, sid, text) {
 }
 
 // Everything at once, for the Stop hook. Never throws: a failing log must not stop the session.
-export function logAnswer(G, st, { sid, transcriptPath, entries = null, lastMessage, key, skill, rung, review }) {
+export function logAnswer(G, st, { sid, transcriptPath, entries = null, lastMessage, key, skill, rung, review, chatGray = [] }) {
   try {
     const scrub = logScrubber();
     const all = entries ?? readTranscript(transcriptPath);
     const exp = writeSessionExport(G, { sid, entries: all, lastMessage, startedAt: st.startedAt, scrub });
     ensureReadme(G, { model: exp.model });
     const tooling = (Array.isArray(st.gradedTooling) ? st.gradedTooling : []).map((c) => scrub(c));
-    const log = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, tooling });
+    const gray = [...(Array.isArray(st.gradedGray) ? st.gradedGray : []), ...chatGray]
+      .map((a) => ({ ...a, what: a.what ? scrub(a.what) : a.what, names: Array.isArray(a.names) ? a.names.map(([o, n, w]) => [scrub(o), scrub(n), w]) : a.names }));
+    const log = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, tooling, gray });
     st.gradedTooling = [];
+    st.gradedGray = [];
     return { ok: true, log, session: exp.file };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e).slice(0, 200) };
