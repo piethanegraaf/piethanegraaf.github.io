@@ -30,7 +30,7 @@ In [opencode](opencode.md) (experimental) the same scripts run through a plugin,
 
 | Command | What |
 |---|---|
-| `list` / `status` | Overview; L4 reviews that are ready, open and skipped explanations, and signals. `status` also shows help about a skill during tasks of another skill (`concept-help`), for information only. Claude may run these two as well. |
+| `list` / `status` | Overview; L4 reviews that are ready, open and skipped explanations, and signals. `status` also shows help about a skill during tasks of another skill (`concept-help`): there you can still practise. Claude may run these two as well. |
 | `work` | What you are working on, and who builds which part. It only reads, so Claude may run it too. See [Work and parts](how-it-works.md#work-and-parts). |
 | `since-export` | What is new since the last export to the dashboard, in one line: tasks, diary sessions and level changes. Without an export: that no export is known yet. Then, when something is new or nothing is known, the question "Update the dashboard now? (yes / later)" that `/diary` asks. Nothing when `dashboardRepo` is `off`. Only reads, so Claude may run it as well: `/diary` ends with it. See [Since the last export](progress-dashboard.md#since-the-last-export). |
 | `set <id> <L0..L4> "note"` | Set a level. Raising it only works when no tasks wait for an explanation. A proposal of the harness is easier to confirm in the chat: type "yes, promote" (optionally with the id). |

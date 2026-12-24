@@ -30,7 +30,7 @@ In [opencode](opencode.md) (experimenteel) draaien dezelfde scripts via een plug
 
 | Commando | Wat |
 |---|---|
-| `list` / `status` | Overzicht; herhalingen (L4) die klaarstaan, open en overgeslagen uitleg, en signalen. `status` toont ook hulp over een vaardigheid tijdens taken van een andere vaardigheid (`concept-help`), alleen ter info. Deze twee mag Claude ook draaien. |
+| `list` / `status` | Overzicht; herhalingen (L4) die klaarstaan, open en overgeslagen uitleg, en signalen. `status` toont ook hulp over een vaardigheid tijdens taken van een andere vaardigheid (`concept-help`): daar kun je nog oefenen. Deze twee mag Claude ook draaien. |
 | `work` | Waar je aan werkt, en wie welk onderdeel bouwt. Leest alleen, dus Claude mag het ook draaien. Zie [Werk en onderdelen](how-it-works.md#werk-en-onderdelen). |
 | `since-export` | Wat er nieuw is sinds de laatste export naar het dashboard, in één regel: taken, dagboeksessies en niveauwijzigingen. Zonder export: dat er nog geen export bekend is. Daarna, als er iets nieuw is of niets bekend, de vraag "Dashboard nu bijwerken? (ja / later)" die `/diary` stelt. Niets als `dashboardRepo` op `off` staat. Het leest alleen, dus Claude mag het ook draaien: `/diary` sluit ermee af. Zie [Sinds de laatste export](progress-dashboard.md#sinds-de-laatste-export). |
 | `set <id> <L0..L4> "notitie"` | Niveau zetten. Omhoog kan pas als er geen taken meer op uitleg wachten. Een voorstel van de harnas bevestig je makkelijker in de chat: typ "ja, doorzetten" (eventueel met de id). |
