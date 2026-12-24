@@ -15,8 +15,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import {
-  ROOT, STATE_DIR, t, slug, findSkill, effectiveLevel, isPlacementPending, levelName, globToRegex, gradedOf, gradedKey, isGradedDir,
-  isExerciseDir, isExercisePattern, exerciseDirs, isReviewDue, skillForPath, allTasks, EXERCISES, rel, logEvent, lastChangeEntry,
+  ROOT, STATE_DIR, t, slug, findSkill, effectiveLevel, isPlacementPending, levelName, globToRegex, gradedOf, gradedKey, gradedName, gradedIndex, aiLevelAt,
+  isExerciseDir, isExercisePattern, exerciseDirs, isReviewDue, skillForPath, allTasks, EXERCISES, rel, logEvent, readEvents, lastChangeEntry,
 } from "./lib.mjs";
 import { branchOf } from "./git.mjs";
 import { parsePartMark, PART_MARK, WORK_CLOSED } from "./patterns.mjs";
@@ -29,7 +29,11 @@ export const repoName = () => slug(path.basename(path.resolve(ROOT)));
 export function loadWork() {
   try {
     const w = JSON.parse(fs.readFileSync(WORK_FILE, "utf8"));
-    return { items: Array.isArray(w.items) ? w.items : [], current: w.current && typeof w.current === "object" ? w.current : {}, asked: w.asked && typeof w.asked === "object" ? w.asked : {} };
+    // Only what has the shape of a piece of work: a damaged file must not stop the hooks.
+    const items = (Array.isArray(w.items) ? w.items : []).filter((x) => x && typeof x.key === "string")
+      .map((x) => ({ ...x, title: String(x.title ?? x.key), parts: (Array.isArray(x.parts) ? x.parts : []).filter((p) => p && typeof p.name === "string")
+        .map((p) => ({ ...p, skills: Array.isArray(p.skills) ? p.skills : [], files: Array.isArray(p.files) ? p.files : [] })) }));
+    return { items, current: w.current && typeof w.current === "object" ? w.current : {}, asked: w.asked && typeof w.asked === "object" ? w.asked : {} };
   } catch { return { items: [], current: {}, asked: {} }; }
 }
 export function saveWork(w) {
@@ -58,26 +62,34 @@ export const exerciseFolders = (data) => [...new Set(data.skills.filter((s) => s
 
 // The work of this project now: { key, kind, title, item, graded }. `item` is the stored work with its parts, or null.
 // kind: "exercise" | "graded" | "pbi" | "design" | "own" | "repo". "repo": the harness only knows the project.
-export function currentWork(data, { st = null, dir = null, w = loadWork() } = {}) {
+// Graded is only a project that is in the assignment itself. A session elsewhere that names the assignment gets its hint
+// ladder and its log (prompt-gate), but the work in that project is still its own.
+export function currentWork(data, { dir = null, w = loadWork() } = {}) {
   const G = gradedOf(data);
-  const graded = Boolean(G && isGradedDir(data, ROOT, ROOT, G));
+  const graded = Boolean(G?.here);
   const find = (key) => w.items.find((x) => x.key === key && !x.closedAt) ?? null;
   if (dir && !graded && isExerciseDir(data, dir)) return { key: EXERCISES, kind: "exercise", title: dir.split("/").pop(), item: null, graded: false };
   const cur = w.current[rootKey()] ? find(w.current[rootKey()]) : null;
-  if (cur) return { key: cur.key, kind: cur.kind, title: cur.title, item: cur, graded: graded || Boolean(G && st?.graded) };
-  if (G && (graded || st?.graded)) { const key = gradedKey(G); return { key, kind: "graded", title: oneLine(G.bases[0].split("/").pop()), item: find(key), graded: true }; }
+  if (cur) return { key: cur.key, kind: cur.kind, title: cur.title, item: cur, graded };
+  if (graded) { const key = gradedKey(G); return { key, kind: "graded", title: oneLine(gradedName(G)), item: find(key), graded: true }; }
   if (exerciseFolders(data).length) return { key: EXERCISES, kind: "exercise", title: null, item: null, graded: false };
+  // An assignment in a folder of this project, and nothing else to do here.
+  const under = G?.bases.find((b) => rel(b));
+  if (under) { const key = gradedKey(G, under); return { key, kind: "graded", title: oneLine(gradedName(G, under)), item: find(key), graded: true }; }
   const b = branchWork(branchOf());
   if (b) { const key = `pbi:${repoName()}/${b.nr}`; const item = find(key); return { key, kind: "pbi", title: item?.title ?? [`PBI ${b.nr}`, b.title].filter(Boolean).join(" "), item, graded: false }; }
   const own = find(`repo:${repoName()}`);
   return { key: `repo:${repoName()}`, kind: "repo", title: own?.title ?? oneLine(path.basename(path.resolve(ROOT))), item: own, graded: false };
 }
 
-// The key a task gets (task.work, #85): the graded assignment as a whole, all exercises together, or the item.
-export function workOfTask(data, { st = null, dir = null } = {}) {
+// The key a task gets (task.work, #85): the graded assignment as a whole, all exercises together, or the item. `inGraded`:
+// the task was about the assignment, seen from another project (a file there changed).
+export function workOfTask(data, { dir = null, inGraded = false } = {}) {
   const G = gradedOf(data);
-  if (G && isGradedDir(data, ROOT, ROOT, G)) return gradedKey(G);
-  return currentWork(data, { st, dir }).key;
+  if (G?.here) return gradedKey(G);
+  const at = G && dir ? gradedIndex(G, dir) : -1;
+  if (at !== -1) return gradedKey(G, dir);
+  return inGraded && G ? gradedKey(G) : currentWork(data, { dir }).key;
 }
 
 const DOCUMENT = /\.(md|markdown|docx?|pdf|txt|adoc|html?|rst)$/i;
@@ -85,7 +97,10 @@ const DOCUMENT = /\.(md|markdown|docx?|pdf|txt|adoc|html?|rst)$/i;
 export function parseWork(text) {
   const s = oneLine(text, 200);
   if (!s) return null;
-  const nr = s.match(/^(?:ab#|#|(?:pbi|us|user story|story|bug|task|taak|issue|ticket)\s*#?)\s*(\d{1,7})\b[\s:.,–-]*(.*)$/i) ?? s.match(/^(\d{2,7})(?:$|\s*[:–-]\s*(.*)$|\s+(?=\p{Lu})(.*)$)/u);
+  // Without a word in front, a number is the number of an item when it stands alone or before a colon, a dash or a capital,
+  // or when it has three digits or more ("4127 reservering annuleren", not "12 vragen" or "2027 plannen").
+  const nr = s.match(/^(?:ab#|#|(?:pbi|us|user story|story|bug|task|taak|issue|ticket)\s*#?)\s*(\d{1,7})\b[\s:.,–-]*(.*)$/i) ?? s.match(/^(\d{2,7})(?:$|\s*[:–-]\s*(.*)$|\s+(?=\p{Lu})(.*)$)/u)
+    ?? s.match(/^(?!(?:19|20)\d\d\s)(\d{3,7})\s+(.*)$/);
   if (nr) return { kind: "pbi", key: `pbi:${repoName()}/${nr[1]}`, title: oneLine([`PBI ${nr[1]}`, nr[2] || nr[3]].filter(Boolean).join(" ")), ref: null };
   const file = s.replace(/^["'`]|["'`]$/g, "");
   if (DOCUMENT.test(file)) {
@@ -133,8 +148,9 @@ export function askOnce(now = Date.now()) {
 
 // ---------- 2. The parts ----------
 export const openParts = (item) => (item?.parts ?? []).filter((p) => p.state !== "done");
-const tooBroad = (g) => !g.split("/").some((x) => /[A-Za-z]{2,}/.test(x.replace(/\.[A-Za-z0-9]+$/, "").replace(/\*/g, "")));
-const badGlob = (g) => !g || g.length > 160 || /[<>|"'`$]/.test(g) || g.startsWith("/") || /^[a-z]:/i.test(g) || g.split("/").includes("..") || /^\.(claude|opencode|learning|git)(\/|$)/i.test(g) || tooBroad(g);
+// At least one real name: a folder, or a file name in front of its first dot. "**/*.cs" and "**/*.cs*" name nothing.
+const tooBroad = (g) => !g.split("/").some((x) => /[\p{L}\p{N}_]{2,}/u.test(x.replace(/[*?]/g, " ").split(".")[0]) || /^\.[a-z]{2,}/i.test(x));
+const badGlob = (g) => !g || g.length > 160 || /[<>|"'`$[\]{}]/.test(g) || g.startsWith("/") || /^[a-z]:/i.test(g) || g.split("/").includes("..") || /^\.(claude|opencode|learning|git)(\/|$)/i.test(g) || tooBroad(g);
 
 // The parts Claude names in an answer, checked: { parts, errors } or null without a marker. A part needs at least one
 // skill of the record; its files are globs inside the project.
@@ -169,9 +185,9 @@ function merged(item, offer, now) {
 export const previewOffer = (work, offer) => ({ ...work, item: { ...(work.item ?? { key: work.key, kind: work.kind, title: work.title }), parts: merged(work.item, offer, Date.now()) } });
 
 // The learner confirmed the parts ("ja, klopt"): only now they count.
-export function confirmParts(data, offer, { st = null, session = null, now = Date.now() } = {}) {
+export function confirmParts(data, offer, { session = null, now = Date.now() } = {}) {
   const w = loadWork();
-  const work = currentWork(data, { st, w });
+  const work = currentWork(data, { w });
   if (work.kind === "exercise") return null;
   let item = w.items.find((x) => x.key === work.key);
   if (!item) { item = { key: work.key, kind: work.kind, title: work.title, ref: null, createdAt: now, parts: [] }; w.items.push(item); }
@@ -197,6 +213,7 @@ export const isWholePart = (part, text) => { if (!part) return false; const n = 
 // "Domain.Test" can be a file or a folder (a .NET project has a dot in its name): both match.
 const globsOf = (g) => { const x = g.replace(/\/+$/, ""); return x.endsWith("**") ? [x] : [x, `${x}/**`]; };
 const partMatches = (part, file) => (part.files ?? []).some((g) => globsOf(g).some((x) => globToRegex(x).test(file)));
+export const isInPart = (part, file) => file !== null && partMatches(part, file);
 // The open parts a file belongs to.
 export const partsOfFile = (item, file) => openParts(item).filter((p) => partMatches(p, file));
 // One file for every open part that has its files inside a folder: a delete or a checkout of that folder reaches them.
@@ -220,14 +237,10 @@ export function activePart(work, { text = "", files = [], st = null } = {}) {
   if (last) return last;
   return openParts(item).length === 1 ? openParts(item)[0] : null;
 }
-// Claude wrote lines in this part (guard.mjs): a later session still knows that the part was not the learner's work.
-export function noteClaudeInPart(workKey, name, lines) {
-  const w = loadWork();
-  const p = w.items.find((x) => x.key === workKey)?.parts.find((x) => sameName(x.name, name));
-  if (!p) return;
-  p.claudeLines = (Number(p.claudeLines) || 0) + lines;
-  saveWork(w);
-}
+// The number of lines Claude wrote in this part, in this session or an earlier one ("claude-write" of guard.mjs): so a later
+// session still knows that the part was not the learner's work.
+export const claudeLinesIn = (workKey, name, events = readEvents()) => (name ? events.filter((e) => e.type === "claude-write" && e.work === workKey && e.part && sameName(e.part, name)) : [])
+  .reduce((n, e) => n + (Number(e.lines) || 0), 0);
 export function finishPart(workKey, name, { now = Date.now() } = {}) {
   const w = loadWork();
   const p = w.items.find((x) => x.key === workKey)?.parts.find((x) => sameName(x.name, name));
@@ -240,10 +253,11 @@ export function finishPart(workKey, name, { now = Date.now() } = {}) {
 // ---------- 3. Who builds what? ----------
 // "claude": every skill of the part is on L4 and no review is due. "try": a skill without a level yet (the first task
 // places it). "learner": the rest. In graded work Claude only builds on AI level 2 (settings.graded, #87).
-export function builderOf(data, part, { graded = false } = {}) {
+const levelHere = (G) => { if (!G) return 1; const under = G.here ? null : G.bases.find((b) => rel(b)); return under ? aiLevelAt(G, under) : G.aiLevel; };
+export function builderOf(data, part, { graded = false, aiLevel = null } = {}) {
   const skills = (part.skills ?? []).map((id) => findSkill(data, id)).filter(Boolean);
   if (!skills.length) return "learner";
-  if (skills.every((s) => buildLevel(data, s, { graded }) === "L4")) return graded && gradedOf(data)?.aiLevel !== 2 ? "learner" : "claude";
+  if (skills.every((s) => buildLevel(data, s, { graded }) === "L4")) return graded && (aiLevel ?? levelHere(gradedOf(data))) !== 2 ? "learner" : "claude";
   return skills.some((s) => isPlacementPending(data, s)) ? "try" : "learner";
 }
 // The level for the question "may Claude build this?". Graded work is stricter: there an L4 only counts when the harness
@@ -298,7 +312,8 @@ export function workLines(data, work, { ask = false, dir = null } = {}) {
   if (!parts.length) {
     if (work.graded) {
       add("work.you", t("work.all"));
-      add("work.claude", t(gradedOf(data)?.aiLevel === 0 ? "work.claude.none" : "work.claude.hints", { max: gradedOf(data)?.maxRung ?? 4 }));
+      const G = gradedOf(data);
+      add("work.claude", t(levelHere(G) === 0 ? "work.claude.none" : "work.claude.hints", { max: G?.maxRung ?? 4 }));
       add("work.counts", t("work.counts.every"));
     }
     return lines.join("\n");

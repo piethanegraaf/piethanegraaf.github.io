@@ -10,15 +10,15 @@ import {
   settingsOf, codeExtRe, toolingRe, touch, activeMinutesSince, effectiveLevel, isPlacementPending, isReviewDue,
   allTasks, readEvents, openOffer, promote, exerciseDirs, newWorkSignal, beginNewWork, noteExplanationWords,
   taskRung, addMicro, recheckDemotion, openOfFamily, familyRungOf, solvedInFamily, keywordHits, isSolved, verdictKey, needsNextExercise, progressOf, progressLine, t,
-  gradedOf, gradedWhy, gradedChangedFiles, skillForFile, lapseTasks, familyIds,
+  gradedOf, gradedWhy, gradedChangedFiles, skillForFile, lapseTasks, familyIds, rel,
 } from "../core/lib.mjs";
 import { completeTask, askAbout, titles } from "../core/task.mjs";
 import { ensureBaseline, codeDelta } from "../core/code-skills.mjs";
-import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, builderOf, buildLevel, workOfTask } from "../core/work.mjs";
+import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, previewOffer, builderOf, buildLevel, workOfTask, isInPart } from "../core/work.mjs";
 import {
   HINT, SOLUTION, SOLVED_STRONG, SOLVED_WEAK, CODE_CONTEXT, NOT_SOLVED, RESUME, ATTEMPT, CHECKING,
   STUCK, DONT_KNOW, MORE_EXPLANATION, errorSignature, promotionAnswer, microAnswer, isEnd, DONE_PREFIX, confidenceOf, catchUpAnswer,
-  WORK_PREFIX, planAnswer,
+  WORK_PREFIX, planAnswer, agrees,
 } from "../core/patterns.mjs";
 
 const rungName = (n) => t(`rung.${n}`);
@@ -76,8 +76,10 @@ ensureBaseline(data);
 // New work since the last logged task (setup review of 11 Nov, S3): code changed in another exercise
 // folder, or the full name of another exercise folder or a #id of another family in this prompt.
 // Then a new task begins, before any hint for it is given.
+// Not on "af: ..." or on the answer to its question: that message ends the work the help was for, whatever id or name is
+// in it. Otherwise "af: Rollen #ood.overerving" dropped the help of a moment ago and the task counted as made alone.
 {
-  const why = newWorkSignal(data, st, { prompt, scanCode: true });
+  const why = DONE_PREFIX.test(prompt) || st.afPending ? null : newWorkSignal(data, st, { prompt, scanCode: true });
   if (why) {
     beginNewWork(st, why, { session: sid, now });
     const reason = { "code-elsewhere": "pg.taskStart.code", "prompt-exercise": "pg.taskStart.exercise", "prompt-id": "pg.taskStart.id" }[why];
@@ -110,6 +112,10 @@ let promotedMsg = null;
       ctx.push(t(r.ok ? "pg.promote.done" : "pg.promote.refused", { msg: r.message, id: pick.s.id, from: pick.a.from }));
       logEvent({ type: r.ok ? "promotion-confirmed" : "promotion-refused", skill: pick.s.id, from: pick.a.from, to: pick.a.to, session: sid });
     } else if (!ctx.length) ctx.push(t("pg.promote.none", { id: ans.id ?? "-" }));
+  } else if (ans?.answer === "unclear") {
+    const s = ans.id ? findSkill(data, ans.id) : fresh ? findSkill(data, fresh.skill) : null;
+    promotedMsg = t("promote.unclear", { id: s?.id ?? "" }).replace(/ (?="\.$)/, "");
+    ctx.push(t("pg.promote.unclear"));
   } else if (ans?.answer === "no" && fresh) {
     logEvent({ type: "promotion-declined", skill: fresh.skill, level: fresh.from, to: fresh.to, lastTid: fresh.lastTid, session: sid });
     st.lastOffer = null; st.proposals = [];
@@ -176,7 +182,7 @@ if (workMatch) {
   const r = setWork(workMatch[1], { session: sid });
   delete st.planOffer; delete st.activePart;
   if (r.item) {
-    const work = currentWork(data, { st });
+    const work = currentWork(data);
     workMsg = workLines(data, work) || null;
     ctx.push(t("pg.work.set", { title: r.item.title, ref: r.item.ref ? t("pg.work.ref", { file: r.item.ref }) : "" }), openParts(work.item).length ? workForClaude(data, work) : t(work.graded ? "work.divide.graded" : "work.divide"));
   } else {
@@ -189,7 +195,7 @@ if (workMatch) {
   offer.fresh = false;
   if (ans?.answer === "yes") {
     delete st.planOffer;
-    const work = confirmParts(data, offer.parts, { st, session: sid, now });
+    const work = confirmParts(data, offer.parts, { session: sid, now });
     if (work) {
       workMsg = `${workLines(data, work)}\n  ${t("work.confirmed")}`;
       ctx.push(t("pg.work.confirmed"), workForClaude(data, work));
@@ -197,6 +203,15 @@ if (workMatch) {
   } else if (ans?.answer === "no") {
     delete st.planOffer;
     ctx.push(t("pg.work.declined"));
+  } else if (ans?.answer === "unclear") {
+    workMsg = t("work.unclear");
+    ctx.push(t("pg.work.unclear"));
+    offer.fresh = true;
+  } else if (ans?.answer === "again") {
+    // A "ja, klopt" that comes later can be about something else: show the division once more and ask again.
+    workMsg = `${workLines(data, previewOffer(currentWork(data), offer.parts))}\n  ${t("work.again")}`;
+    ctx.push(t("pg.work.again"));
+    offer.fresh = true;
   } else ctx.push(t("pg.work.waiting"));
 }
 
@@ -320,7 +335,7 @@ if (graded) {
 // The first time this session names an exercise: what it is, who does what and what it counts for (#86).
 if (namedDir && st.exerciseShown !== namedDir) {
   st.exerciseShown = namedDir;
-  workMsg = workMsg ?? (workLines(data, currentWork(data, { st, dir: namedDir }), { dir: namedDir }) || null);
+  workMsg = workMsg ?? (workLines(data, currentWork(data, { dir: namedDir }), { dir: namedDir }) || null);
 }
 
 // Notices from the Stop hook or a "!" run (automatic demotion, placement): tell the learner.
@@ -426,8 +441,8 @@ function guessAfSkill(what) {
 // The task that is finished now: logged by completeTask, with the other skills in the learner's new code and the part.
 // `also`: the skills the explanation can cover too (#84).
 function finish(target, { source, what, part = null }) {
-  const r = completeTask(data, st, { skill: target, source, what, session: sid, part, now, ...(source === "chat" ? { level } : {}) });
-  if (part && isWholePart(part, what)) finishPart(currentWork(data, { st }).key, part.name);
+  const r = completeTask(data, st, { skill: target, source, what, session: sid, part, now, inGraded: graded && source === "af", ...(source === "chat" ? { level } : {}) });
+  if (part && isWholePart(part, what)) finishPart(currentWork(data).key, part.name);
   if (r.delegated) ctx.push(t("pg.delegated", { part: part?.name ?? r.part?.name ?? target.title ?? target.id }));
   return r;
 }
@@ -436,18 +451,22 @@ function logAfTask(target, what, part = null) {
   const famTasks = allTasks().filter((x) => familyIds(data, familyOf(target)).includes(x.skill));
   const lastAt = famTasks.length ? Math.max(...famTasks.map((x) => Date.parse(x.at) || 0)) : 0;
   // The part is finished, and everything in it is logged already (its green tests were the tasks): no second task for
-  // the same code.
-  if (part && isWholePart(part, what)) {
-    const key = workOfTask(data, { st }), delta = codeDelta(data);
-    if (!delta.n && allTasks().some((x) => x.part === part.name && x.work === key)) {
-      finishPart(currentWork(data, { st }).key, part.name);
+  // the same code. Only when the harness knows that nothing is new: after a pull it does not.
+  const key = workOfTask(data, { inGraded: graded });
+  const started = Boolean(part) && allTasks().some((x) => x.part === part.name && x.work === key);
+  if (started && isWholePart(part, what)) {
+    const delta = codeDelta(data);
+    if (delta.known && delta.sinceTask && !delta.n) {
+      finishPart(currentWork(data).key, part.name);
       logEvent({ type: "part-done", work: key, part: part.name, session: sid });
       ctx.push(t("pg.af.partDone", { part: part.name }));
       return;
     }
   }
-  // A named part is finished as a whole: its file may have been the task of another skill a moment ago.
-  const evidence = !graded || latest.some((f) => f.mtime > lastAt) || Boolean(part && latest.length);
+  // The first task of a part: its own files changed lately, also when another part was reported a moment ago. After that
+  // every task of it needs a newer change, like all other work.
+  const firstOfPart = Boolean(part) && !started && (part.files?.length ? latest.some((f) => isInPart(part, rel(f.file))) : latest.length > 0);
+  const evidence = !graded || latest.some((f) => f.mtime > lastAt) || firstOfPart;
   if (!evidence) {
     logEvent({ type: "af-refused", skill: target.id, what, why: "no-change", session: sid });
     ctx.push(t("pg.af.noEvidence", { what, id: target.id }));
@@ -464,7 +483,7 @@ function logAfTask(target, what, part = null) {
   if (r.after.messages.length) ctx.push(t("pg.notices", { list: r.after.messages.join("\n") }));
 }
 // The work of this moment, for the name of a part in "af: ..." and in the prompt.
-const work = currentWork(data, { st });
+const work = currentWork(data);
 if (doneMatch) {
   const what = doneMatch[1].replace(new RegExp(TAG.source, "gi"), "").trim().replace(/\s+/g, " ").slice(0, 200);
   delete st.afPending;
@@ -487,8 +506,7 @@ if (doneMatch) {
   // The answer to the question of the harness: yes, or another skill with #id. Anything else drops it.
   const p = st.afPending;
   delete st.afPending;
-  const pick = tagged ?? (catchUpAnswer(prompt, { first: true })?.answer === "yes" || /^\s*(klopt|correct|right|that'?s right)\b/i.test(prompt)
-    ? findSkill(data, p.guess) : null);
+  const pick = tagged ?? (agrees(prompt) ? findSkill(data, p.guess) : null);
   if (pick) logAfTask(pick, p.what);
   else { logEvent({ type: "af-dropped", skill: p.guess, what: p.what, session: sid }); ctx.push(t("pg.af.dropped", { what: p.what })); }
 } else {

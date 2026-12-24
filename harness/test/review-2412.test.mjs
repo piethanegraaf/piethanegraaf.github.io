@@ -5,62 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { makeProject, decision } from "./helpers.mjs";
-
-const SID = "24122412-aaaa-bbbb-cccc-ddddeeeeffff";
-const MIN = 60000, DAY = 24 * 60 * MIN;
-const ago = (min) => new Date(Date.now() - min * MIN).toISOString();
-const GOOD = "De test slaagt omdat de nieuwe begintijd na de oude eindtijd ligt, en anders overlappen de twee reserveringen met elkaar.";
-const LONG = `${GOOD} Ik gooi een exception want dan bestaat de reservering helemaal niet, in plaats van een lege terug te geven die iemand vergeet te controleren.`;
-const skill = (id, level = "L2", extra = {}) => ({ id, title: `${id.split(".").pop()}: demo`, level, paths: [], placement: "done", ...extra });
-const EARNED = { nextReview: "2099-01-01", history: [{ at: "2026-12-01", atIso: "2026-12-01T10:00:00.000Z", from: "L3", to: "L4", by: "learner", via: "voorstel" }] };
-const BY_HAND = { nextReview: "2099-01-01", history: [{ at: "2026-12-01", atIso: "2026-12-01T10:00:00.000Z", from: "L3", to: "L4" }] };
-// A small record with the real ids, so the patterns in core/code-skills.mjs apply.
-function record({ settings = {}, levels = {}, extra = [] } = {}) {
-  const lv = (id, d) => levels[id]?.level ?? levels[id] ?? d;
-  const more = (id) => (typeof levels[id] === "object" ? levels[id] : {});
-  const s = (id, d, x = {}) => skill(id, lv(id, d), { ...x, ...more(id) });
-  return { settings: { defaultLevel: "L2", stuckTimerMinutes: 12, targetSuccess: 0.85, language: "nl", ...settings }, skills: [
-    { id: "zone.voorbeelden", kind: "zone", title: "Voorbeelden", level: "L0", paths: ["voorbeelden/**"], priority: 20 },
-    s("cs.basis", "L2", { paths: ["oefeningen/01-*/**"] }),
-    s("cs.basis.datum-tijd", "L2", { parent: "cs.basis", keywords: ["datetime", "tijd"] }),
-    s("ood.klassen-properties", "L3", { paths: ["oefeningen/02-*/**"] }),
-    s("ood.overerving", "L3"),
-    s("ood.exceptions", "L2"),
-    s("ood.polymorfie", "L2"),
-    s("test.unit-tests", "L2", { paths: ["**/*Test/**"] }),
-    ...extra,
-  ] };
-}
-const task = (tid, id, maxRung, extra = {}) => ({ at: ago(300), type: "task", tid, skill: id, success: maxRung < 5, maxRung, source: "check", session: "oud", level: "L2", ...extra });
-const explained = (tid, id, extra = {}) => ({ at: ago(299), type: "task-explained", tid, skill: id, text: "x", session: "oud", ...extra });
-const session = (extra = {}) => ({ startedAt: Date.now() - 20 * MIN, lastActiveAt: Date.now() - MIN, activeMs: 19 * MIN, activeSkill: null, folderSkill: null,
-  rung: 0, maxRung: 0, planLogged: true, ...extra });
-
-function play(options = {}) {
-  const p = makeProject({ skills: record(options), events: options.events ?? [], sessions: { [SID]: session(options.session) }, files: options.files ?? {} });
-  const prompt = (text) => p.hook("prompt-gate.mjs", { session_id: SID, prompt: text, cwd: p.root });
-  const answer = (text) => p.hook("reflect-gate.mjs", { session_id: SID, transcript_path: path.join(p.root, "geen.jsonl"), last_assistant_message: text, cwd: p.root });
-  const start = () => p.hook("session-start.mjs", { session_id: SID, source: "startup", cwd: p.root });
-  const guard = (tool, input) => p.hook("guard.mjs", { session_id: SID, tool_name: tool, tool_input: input, cwd: p.root });
-  const write = (file, text) => { fs.mkdirSync(path.dirname(p.abs(file)), { recursive: true }); fs.writeFileSync(p.abs(file), text); };
-  let n = 0;
-  const check = (dir, tests) => {
-    const d = p.abs(`.learning/trx-${n++}`);
-    fs.mkdirSync(d, { recursive: true });
-    fs.mkdirSync(p.abs(dir), { recursive: true });
-    const defs = Object.keys(tests).map((x, i) => `<UnitTest name="${x}" id="i${i}"><TestMethod className="Demo.T" name="${x}"/></UnitTest>`).join("");
-    const res = Object.entries(tests).map(([x, o], i) => `<UnitTestResult testId="i${i}" testName="${x}" outcome="${o}"/>`).join("");
-    fs.writeFileSync(path.join(d, "a.trx"), `<TestRun>${defs}${res}</TestRun>`);
-    return p.cli("check.mjs", [dir], { LEERHARNAS_TRX_DIR: d }).stdout;
-  };
-  const of = (type) => p.events().filter((e) => e.type === type);
-  return { p, prompt, answer, start, guard, write, check, of, last: (type) => of(type).pop(), skill: (id) => p.skills().skills.find((s) => s.id === id),
-    ctx: (r) => r.json?.hookSpecificOutput?.additionalContext ?? "", msg: (r) => r.json?.systemMessage ?? "", work: () => JSON.parse(fs.readFileSync(path.join(p.state, "work.json"), "utf8")) };
-}
-const run = (options, fn) => { const x = play(options); try { fn(x); } finally { x.p.cleanup(); } };
-const TEST_FILE = "using NUnit.Framework;\n[TestFixture]\npublic class T\n{\n";
-const RED_GREEN = (x, name = "Overlap", dir = "Domain.Test") => { x.check(dir, { [name]: "Failed" }); return (between) => { between?.(); return x.check(dir, { [name]: "Passed" }); }; };
+import { decision } from "./helpers.mjs";
+import { SID, ago, GOOD, LONG, skill, EARNED, BY_HAND, task, explained, session, run, TEST_FILE, RED_GREEN } from "./play.mjs";
 
 // ---------- #83: only the help about the skill itself counts for its level ----------
 test("#83 a hard task about another concept does not take a promotion away", () => {

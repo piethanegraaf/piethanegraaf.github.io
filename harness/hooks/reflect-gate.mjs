@@ -37,7 +37,7 @@ import path from "node:path";
 import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK, idsIn } from "../core/patterns.mjs";
 import { coveredUses, placeByUse, titles } from "../core/task.mjs";
 import { currentWork, partsFrom, previewOffer, workLines } from "../core/work.mjs";
-import { logAnswer, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
+import { logAnswer, logOpenRows, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
 import { turnOf } from "../core/transcript.mjs";
 import { codeFloor } from "../core/floor.mjs";
 import { fromClaudeCode } from "./cc-transcript.mjs";
@@ -46,8 +46,11 @@ let input;
 try { input = JSON.parse(await readStdin()); } catch { process.exit(0); }
 const sid = input.session_id ?? "onbekend";
 // No learner prompt in this session yet (prompt-gate creates the file): nothing to judge, and no
-// empty session file either (setup review 3.5).
-if (!sessionExists(sid)) process.exit(0);
+// empty session file either (setup review 3.5). Only the AI-use log goes on: an agent can have written in graded work.
+if (!sessionExists(sid)) {
+  try { logOpenRows(gradedOf(loadSkills())); } catch { /* the next session tries again */ }
+  process.exit(0);
+}
 const st = loadSession(sid);
 let data = null;
 try { data = loadSkills(); } catch { /* messages stay in the default language */ }
@@ -395,7 +398,7 @@ let partBlock = null;
   const key = found ? `parts:${JSON.stringify(found).length}:${found.parts.map((p) => p.name).join("|").slice(0, 200)}:${promptKey}` : null;
   if (found && !st.explainChecked.includes(key)) {
     st.explainChecked = [...st.explainChecked.slice(-50), key];
-    const work = currentWork(data, { st });
+    const work = currentWork(data);
     if (work.kind === "exercise") partBlock = t("rg.partExercise");
     else if (found.errors.length) {
       logEvent({ type: "parts-rejected", errors: found.errors, session: sid });

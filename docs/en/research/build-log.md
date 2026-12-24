@@ -522,6 +522,20 @@ flowchart TD
 - **The time before today was filled in afterwards.** `data/history.json` holds readable names, the earlier update moments and a division of the assignment into 12 parts. Claude made that division from the tasks and the diary; the student still has to check it.
 - **Not tested:** on the real code of the assignment, in a live session with opencode, and whether a skill that reaches L4 faster is just as strong. That last question fits the [experiment for researchers](../researchers.md): compare a later test without AI after L4 through other work and after L4 through the transfer task.
 
+#### 10.12.4 A check before it went online
+
+A second agent tried to get around the rules on a made-up assignment. Everything it found is fixed, with a test for each point (`review-2412-check.test.mjs`). The most important:
+
+- **A yes was not always a yes.** "Yes, correct, except Users" confirmed the whole division. Now only a message that says nothing else counts, right after the division. Otherwise the harness asks again.
+- **Not every file reached the AI-use log:** not when a session stopped halfway, and not when Claude wrote many files at once. The rows now come from the events of the guard. When the guard cannot store one, Claude may not write.
+- **An approval also held for the next assignment.** The approval, the parts and the log now belong to one assignment.
+- **There were ways around the parts:** changing a piece of a line, the shell, `dotnet format`, or a file pattern without a real name. The guard now judges the whole line in the whole file.
+- **Code by Claude sometimes counted as a success of the learner**, for example when an existing test turned green on Claude's code alone. That is delegated work now.
+- **`done: … #id` dropped the help that was just given.** A task with an example then counted as made without a hint. This was already there before.
+- **The name of a withdrawn task from a backlog item went along in the export.** It stays home now, and so do the reasons you type there.
+
+What remains: the guard does not see a script that Claude writes elsewhere and then runs (§10.8.3), and in Claude Code it does not judge MCP tools. The harness helps you keep to your own plan; it is no security measure.
+
 ---
 
 ## Earlier versions of the design {#earlier-versions}
@@ -666,6 +680,7 @@ The pilot student reviewed the dashboard and the way up, and had points 83–88 
 - **#87 AI level 2 in graded work.** Off by default; only with a recorded approval, per part, and only for skills at L4 on evidence.
 - **#88 The dashboard** has the views For me, For teachers and All data. Two mistakes are fixed: a transfer signal was labelled as a relapse, and an unanswered question about confidence could become a number in the chart.
 - **Sources added:** Koedinger et al. (2011) and van de Sande (2016) on tasks with several skills, and Barnett & Ceci (2002) on transfer.
+- **Checked beforehand:** a second agent tried to get around the rules. What it found is fixed (§10.12.4).
 - **Changed in the design:** §5.2 (the criterion for L4) and the mitigations of R2 and R11.
 
 ### 18 November 2026: a real practice task in opencode 2, on Windows

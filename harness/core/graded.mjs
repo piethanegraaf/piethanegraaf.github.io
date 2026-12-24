@@ -16,7 +16,7 @@
 // (learnerText), and so is the output of "!" commands.
 import fs from "node:fs";
 import path from "node:path";
-import { LEARN, t, language, readTranscript, isLearnerEntry, learnerEntryText, entryText } from "./lib.mjs";
+import { LEARN, t, language, readTranscript, isLearnerEntry, learnerEntryText, entryText, readEvents, logEvent, gradedKey } from "./lib.mjs";
 import { logFilters } from "./privacy.mjs";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -120,34 +120,69 @@ export function ensureLevel2(G, { scrub = (s) => s, now = new Date() } = {}) {
 }
 
 const cell = (s) => String(s ?? "-").replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim() || "-";
+const stampOf = (at) => `${localDay(at)} ${localTime(at)}`;
+
+// ---- Rows for what the guard allowed ----
+// The guard logs an event with `row` (the key of the assignment) for every command of fixed tooling in graded work
+// (review of 13 Nov, night, #55) and for every file Claude wrote there on AI level 2 (review of 24 Dec, #87). The hooks
+// turn those events into rows: after an answer, at the end of a session and at the start of the next one. So a file is
+// also in the log when the session stopped halfway, had no session file (an agent), or wrote many files at once.
+// { type: "graded-logged", key, n }: the first n of those events have their row.
+export function unlogged(G, events = readEvents()) {
+  const key = gradedKey(G), all = events.filter((e) => e.row === key);
+  const n = Number(events.filter((e) => e.type === "graded-logged" && e.key === key).pop()?.n) || 0;
+  return { key, n: all.length, rows: all.slice(n) };
+}
+// "tooling (no AI content): <command>" per command, and one row per file and part Claude wrote, with all its lines.
+function eventRows(G, events, scrub, { sid = null, sessionFile = null } = {}) {
+  const dir = names().sessions;
+  let exports = [];
+  try { exports = fs.readdirSync(path.join(G.logDir, dir)); } catch { /* none yet */ }
+  const sessionCell = (id) => {
+    const file = id === sid && sessionFile ? path.basename(sessionFile) : exports.find((f) => f.endsWith(`-${sid8(id)}.md`));
+    return file ? `[${sid8(id)}](${dir}/${file})` : sid8(id);
+  };
+  const rows = new Map();
+  events.forEach((e, i) => {
+    const built = e.type === "claude-write", key = built ? [e.session, e.file, e.part].join("|") : i;
+    rows.set(key, { ...e, built, lines: (rows.get(key)?.lines ?? 0) + (Number(e.lines) || 0) });
+  });
+  return [...rows.values()].map((e) => {
+    const kind = e.built ? t("graded.kind.built", { part: scrub(e.part ?? "-"), file: `\`${scrub(e.file)}\``, n: e.lines })
+      : t("graded.kind.tooling", { cmd: `\`${scrub(e.cmd).replace(/`/g, "'")}\`` });
+    return `| ${stampOf(new Date(e.at))} | ${sessionCell(e.session)} | ${e.built ? cell((e.skills ?? []).join(", ")) : "-"} | ${e.built ? "-" : 0} | ${cell(kind)} |  |`;
+  });
+}
+const logFile = (G) => path.join(G.logDir, names().log);
+function logLines(G) {
+  fs.mkdirSync(G.logDir, { recursive: true });
+  const file = logFile(G);
+  return (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : t("graded.logHead")).replace(/\s+$/, "").split(/\r?\n/);
+}
+const writeLog = (G, lines) => fs.writeFileSync(logFile(G), lines.join("\n") + "\n");
+// The rows that are still open, without an answer. Never throws. Returns the number of events that got a row.
+export function logOpenRows(G) {
+  try {
+    const open = G ? unlogged(G) : { rows: [] };
+    if (!open.rows.length) return 0;
+    const scrub = logScrubber();
+    ensureLevel2(G, { scrub });
+    writeLog(G, [...logLines(G), ...eventRows(G, open.rows, scrub)]);
+    logEvent({ type: "graded-logged", key: open.key, n: open.n });
+    return open.rows.length;
+  } catch { return 0; }
+}
 
 // One row per answer. A second Stop for the same prompt (the hook blocked, Claude went on) replaces the
 // row it wrote, while that row is still the last line; otherwise the new row is added.
-// st.gradedRow = { key, line } is kept in the session state.
-// `tooling`: commands the guard allowed in graded work in this turn (review of 13 Nov, night, #55). Each gets a
-// row of its own, before the row of the answer: "tooling (no AI content): <command>".
-// `built`: what Claude wrote itself on AI level 2 in this turn (#87), one row per file: the part, the lines and the skills.
-export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, rung = 0, review = false, sessionFile, tooling = [], built = [] }) {
-  const n = names();
-  const file = path.join(G.logDir, n.log);
-  fs.mkdirSync(G.logDir, { recursive: true });
-  let text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : t("graded.logHead").trimEnd() + "\n";
-  const sessionCell = `[${sid8(sid)}](${n.sessions}/${path.basename(sessionFile)})`;
-  const stamp = `${localDay(at)} ${localTime(at)}`;
-  const line = `| ${stamp} | ${sessionCell} | ${cell(skill)} | ${Number(rung) || 0} | ${cell(helpKind(rung, review))} |  |`;
-  const files = new Map();
-  for (const b of built) { const f = files.get(b.file) ?? { ...b, lines: 0 }; f.lines += Number(b.lines) || 0; files.set(b.file, f); }
-  const toolRows = [
-    ...tooling.map((c) => `| ${stamp} | ${sessionCell} | - | 0 | ${cell(t("graded.kind.tooling", { cmd: `\`${String(c).replace(/`/g, "'")}\`` }))} |  |`),
-    ...[...files.values()].map((b) => `| ${stamp} | ${sessionCell} | ${cell((b.skills ?? []).join(", "))} | - | ${cell(t("graded.kind.built", { part: b.part ?? "-", file: `\`${b.file}\``, n: b.lines }))} |  |`),
-  ];
-  const lines = text.replace(/\s+$/, "").split(/\r?\n/);
-  if (st.gradedRow?.key === key && lines[lines.length - 1] === st.gradedRow.line) lines.splice(lines.length - 1, 1, ...toolRows, line);
-  else lines.push(...toolRows, line);
-  text = lines.join("\n") + "\n";
-  fs.writeFileSync(file, text);
+// st.gradedRow = { key, line } is kept in the session state. `rows`: what the guard allowed, before the row of the answer.
+export function writeLogRow(G, st, { sid, key, at = new Date(), skill = null, rung = 0, review = false, sessionFile, rows = [] }) {
+  const line = `| ${stampOf(at)} | [${sid8(sid)}](${names().sessions}/${path.basename(sessionFile)}) | ${cell(skill)} | ${Number(rung) || 0} | ${cell(helpKind(rung, review))} |  |`;
+  const lines = logLines(G);
+  if (st.gradedRow?.key === key && lines[lines.length - 1] === st.gradedRow.line) lines.pop();
+  writeLog(G, [...lines, ...rows, line]);
   st.gradedRow = { key, line };
-  return file;
+  return logFile(G);
 }
 
 // The export of the whole session so far, written again after every answer.
@@ -172,11 +207,12 @@ export function writeSessionExport(G, { sid, entries, lastMessage = null, starte
   return { file, model, turns: turns.length };
 }
 
+// Is this a row of that session? With a link to its export, or only its id when there is no export.
+const isRowOf = (line, sid) => line.includes(`[${sid8(sid)}](`) || line.includes(`| ${sid8(sid)} |`);
 // Rows of this session whose last column is still empty (for the end of the session and /diary).
 export function openRows(G, sid) {
   try {
-    const text = fs.readFileSync(path.join(G.logDir, names().log), "utf8");
-    return text.split(/\r?\n/).filter((l) => l.includes(`[${sid8(sid)}](`) && /\|\s*\|\s*$/.test(l)).length;
+    return fs.readFileSync(logFile(G), "utf8").split(/\r?\n/).filter((l) => isRowOf(l, sid) && /\|\s*\|\s*$/.test(l)).length;
   } catch { return 0; }
 }
 
@@ -184,17 +220,15 @@ export function openRows(G, sid) {
 // Only the Stop hook calls this, with text it checked is part of what the learner typed. Rows that already
 // have text are left alone. Returns the number of rows filled.
 export function fillLastColumn(G, sid, text) {
-  const file = path.join(G.logDir, names().log);
   let src;
-  try { src = fs.readFileSync(file, "utf8"); } catch { return 0; }
-  const tag = `[${sid8(sid)}](`;
+  try { src = fs.readFileSync(logFile(G), "utf8"); } catch { return 0; }
   let n = 0;
   const out = src.split(/(\r?\n)/).map((l) => {
-    if (!l.includes(tag) || !/\|\s*\|\s*$/.test(l)) return l;
+    if (!isRowOf(l, sid) || !/\|\s*\|\s*$/.test(l)) return l;
     n++;
     return l.replace(/\|\s*\|\s*$/, `| ${cell(text)} |`);
   }).join("");
-  if (n) fs.writeFileSync(file, out);
+  if (n) fs.writeFileSync(logFile(G), out);
   return n;
 }
 
@@ -206,11 +240,9 @@ export function logAnswer(G, st, { sid, transcriptPath, entries = null, lastMess
     const exp = writeSessionExport(G, { sid, entries: all, lastMessage, startedAt: st.startedAt, scrub });
     ensureReadme(G, { model: exp.model });
     ensureLevel2(G, { scrub });
-    const tooling = (Array.isArray(st.gradedTooling) ? st.gradedTooling : []).map((c) => scrub(c));
-    const built = (Array.isArray(st.gradedBuilt) ? st.gradedBuilt : []).map((b) => ({ ...b, part: b.part ? scrub(b.part) : null, file: scrub(b.file) }));
-    const log = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, tooling, built });
-    st.gradedTooling = [];
-    st.gradedBuilt = [];
+    const open = unlogged(G);
+    const log = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, rows: eventRows(G, open.rows, scrub, { sid, sessionFile: exp.file }) });
+    if (open.rows.length) logEvent({ type: "graded-logged", key: open.key, n: open.n });
     return { ok: true, log, session: exp.file };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e).slice(0, 200) };

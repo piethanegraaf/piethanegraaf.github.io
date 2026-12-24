@@ -97,6 +97,10 @@ test("static rules: graded work is closed at AI level 1, and at level 2 only wit
   assert.deepEqual(patterns({}), all);
   assert.deepEqual(patterns({ aiLevel: 1 }), all);
   assert.deepEqual(patterns({ aiLevel: 2 }), all, "level 2 without an approval is level 1");
-  assert.deepEqual(patterns({ aiLevel: 2, approval: "kort" }), all, "an approval says who and when");
-  assert.deepEqual(patterns({ aiLevel: 2, approval: "Docent X, per mail, 5 januari 2027" }), all.slice(2));
+  const approval = "Docent X, per mail, 5 januari 2027";
+  assert.deepEqual(patterns({ aiLevel: 2, approval: "kort", approvedPaths: [work] }), all, "an approval says who and when");
+  assert.deepEqual(patterns({ aiLevel: 2, approval }), all, "and it is for the assignments of that moment");
+  assert.deepEqual(patterns({ aiLevel: 2, approval, approvedPaths: [work] }), all.slice(2));
+  const other = path.join(p.root, "anders", "Makerlab-2");
+  assert.deepEqual(patterns({ aiLevel: 2, approval, approvedPaths: [work], paths: [work, other] }), ["/Makerlab-2/**", "/Makerlab-2", ...all.slice(2)], "a later assignment stays closed");
 });

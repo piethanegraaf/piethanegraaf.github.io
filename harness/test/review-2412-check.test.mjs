@@ -1,0 +1,383 @@
+// What the independent check of 24 December 2026 found in the changes of that day, before they went online: a yes that was
+// no yes, files that did not reach the AI-use log, an approval that also held for the next assignment, ways around the
+// parts, tasks that were counted wrongly, and names that left the computer. One test per finding, end to end.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { decision, run as runNode, HOOKS, HARNESS } from "./helpers.mjs";
+import { SID, MIN, ago, GOOD, skill, EARNED, task, explained, play, run, RED_GREEN } from "./play.mjs";
+
+const EXPORT = path.join(HARNESS, "export.mjs");
+const KLASSEN = { "ood.klassen-properties": { level: "L4", ...EARNED } };
+const PART = '[onderdeel "Gebruikers" #ood.klassen-properties "Domain/**"]';
+const USER = "public class User\n{\n    public string Name { get; }\n}\n";
+const classOf = (name) => `public class ${name}\n{\n    public string Naam${name} { get; }\n}\n`;
+const APPROVAL = "Jan Jansen, docent, 24 december 2026, per mail";
+const setting = (x, ...args) => x.p.cli("skill.mjs", ["setting", "graded", ...args]);
+// This project is the graded assignment, on AI level 1 or 2, with one part that Claude may build on level 2.
+function assignment(x, { level = 2, part = PART, yes = "ja, klopt" } = {}) {
+  setting(x, "add", x.p.root);
+  if (level === 2) setting(x, "aiLevel", "2", APPROVAL);
+  x.start();
+  x.prompt("ik ga verder");
+  x.answer(part);
+  if (yes) return x.prompt(yes);
+}
+const write = (x, file = "Domain/User.cs", content = USER) => x.guard("Write", { file_path: x.p.abs(file), content });
+const shell = (x, command, tool = "Bash") => decision(x.guard(tool, { command }));
+const reason = (r) => r.json?.hookSpecificOutput?.permissionDecisionReason ?? "";
+const log = (x) => { try { return fs.readFileSync(x.p.abs("ai-verantwoording/logboek.md"), "utf8"); } catch { return ""; } };
+const built = (x) => (log(x).match(/door Claude gebouwd/g) ?? []).length;
+const exported = (x) => {
+  const out = path.join(x.p.root, "out.json");
+  runNode(EXPORT, [x.p.root, "--out", out, "--allow-untranslated"], { env: x.p.env, cwd: x.p.root });
+  return JSON.parse(fs.readFileSync(out, "utf8"));
+};
+
+// ---------- A yes is only a yes when nothing is added ----------
+test("a yes with something added confirms nothing: the harness asks again", () => {
+  for (const text of ["ja, het klopt bijna, maar Gebruikers bouw ik zelf", "ja klopt, behalve Gebruikers, die doe ik zelf", "ja, klopt niet", "ja, klopt. Gebruikers bouw ik", "ja"]) {
+    run({ levels: KLASSEN }, (x) => {
+      assert.match(x.msg(assignment(x, { yes: text })), /Nog niet genoteerd.*Typ dan alleen "ja, klopt"/s, text);
+      assert.equal(decision(write(x)), "deny", text);
+      assert.match(x.msg(x.prompt("ja, klopt")), /Claude bouwt: Gebruikers \(Domain\/\*\*\)\n {2}Genoteerd/);
+      assert.equal(decision(write(x)), "allow");
+    });
+  }
+});
+
+test("which words are a yes", async () => {
+  const { planAnswer, promotionAnswer, agrees } = await import("../core/patterns.mjs");
+  const plan = (s, fresh = true) => planAnswer(s, { fresh })?.answer ?? null;
+  for (const s of ["ja, klopt", "Ja klopt!", "ja, dat klopt helemaal.", "klopt", "ja, klopt 👍", "ja klopt, dank je wel", "Yes, correct", "that's right"]) assert.deepEqual([plan(s), plan(s, false)], ["yes", "again"], s);
+  for (const s of ["ja", "ok", "ja klopt niet", "ja, klopt?", "ja, klopt, behalve de kosten"]) assert.equal(plan(s), "unclear", s);
+  for (const s of ["klopt deze test?", "wat bedoel je met Gebruikers?", "ja, ik ga verder met de test"]) assert.equal(plan(s), null, s);
+  for (const [s, a] of [["ja, doorzetten maar", "yes"], ["ja, doorzetten demo.l2 en verder met 09", "yes"], ["ja, doorzetten lijkt me te vroeg", "unclear"], ["yes, promote it later", "unclear"], ["nee", "no"]]) assert.equal(promotionAnswer(s)?.answer, a, s);
+  assert.deepEqual(["ja", "ja klopt", "klopt niet", "ja maar het was exceptions"].map(agrees), [true, true, false, false]);
+});
+
+test("a yes that comes later can be about something else: the harness shows the division once more", () => {
+  run({ levels: KLASSEN }, (x) => {
+    assignment(x, { yes: null });
+    x.prompt("eerst iets anders: de test voor overlap faalt");
+    x.answer("Dus het begin ligt voor het oude eind? [trede 1]");
+    assert.match(x.msg(x.prompt("ja, dat klopt")), /Claude bouwt: Gebruikers \(Domain\/\*\*\)\n {2}Bedoel je deze verdeling\?/);
+    assert.equal(decision(write(x)), "deny");
+    x.answer("Ik wacht op je.");
+    x.prompt("ja, klopt");
+    assert.equal(decision(write(x)), "allow");
+  });
+});
+
+test("a doubt behind 'ja, doorzetten' promotes nothing", () => {
+  const events = ["a", "b", "c", "d", "e"].flatMap((t) => [task(t, "test.unit-tests", 1), explained(t, "test.unit-tests")]);
+  for (const text of ["ja, doorzetten lijkt me nog te vroeg", "ja, doorzetten, maar pas na de toets"]) {
+    run({ events }, (x) => {
+      assert.match(x.msg(x.prompt(text)), /Nog niet doorgezet/, text);
+      assert.equal(x.skill("test.unit-tests").level, "L2", text);
+      x.prompt("ja, doorzetten test.unit-tests en verder met 09");
+      assert.equal(x.skill("test.unit-tests").level, "L3");
+    });
+  }
+});
+
+// ---------- Everything Claude wrote in graded work is in the AI-use log ----------
+test("the AI-use log also has a file when the session stopped before its last answer, or was started by an agent", () => {
+  run({ levels: KLASSEN }, (x) => {
+    assignment(x);
+    write(x);
+    assert.equal(built(x), 0);
+    x.p.hook("session-end.mjs", { session_id: SID, reason: "other" });
+    assert.match(log(x), /door Claude gebouwd \(AI-niveau 2\): Gebruikers, `Domain\/User\.cs`, 2 regel\(s\)/);
+    x.start();
+    x.answer("Verder.");
+    assert.equal(built(x), 1, "once");
+  });
+  run({ levels: KLASSEN }, (x) => {
+    assignment(x);
+    const mate = (script, input) => x.p.hook(script, { session_id: "bouwer-1", cwd: x.p.root, ...input });
+    mate("prompt-gate.mjs", { prompt: "<agent-message>bouw Gebruikers</agent-message>" });
+    assert.equal(decision(mate("guard.mjs", { tool_name: "Write", tool_input: { file_path: x.p.abs("Domain/User.cs"), content: USER } })), "allow");
+    mate("reflect-gate.mjs", { transcript_path: "x", last_assistant_message: "Klaar." });
+    assert.match(log(x), /\| bouwer-1 \| ood\.klassen-properties \| - \| door Claude gebouwd/);
+  });
+});
+
+test("many files at once: every one has its row, and the help of the session stays", async () => {
+  const x = play({ levels: KLASSEN });
+  try {
+    assignment(x);
+    x.answer("Schets. [trede 3]");
+    const names = Array.from({ length: 8 }, (_, i) => `Soort${i}`);
+    const codes = await Promise.all(names.map((n) => new Promise((ok) => {
+      const c = spawn(process.execPath, [path.join(HOOKS, "guard.mjs")], { env: x.p.env, cwd: x.p.root });
+      let out = "";
+      c.stdout.on("data", (d) => { out += d; });
+      c.on("close", () => ok(out));
+      c.stdin.end(JSON.stringify({ session_id: SID, tool_name: "Write", cwd: x.p.root, tool_input: { file_path: x.p.abs(`Domain/${n}.cs`), content: classOf(n) } }));
+    })));
+    assert.deepEqual(codes.filter(Boolean), [], "all allowed");
+    assert.equal(x.p.session(SID).maxRung, 3);
+    // Nothing of it counts as typed by the learner.
+    for (const n of names) x.write(`Domain/${n}.cs`, classOf(n));
+    x.answer("Klaar.");
+    assert.equal(built(x), 8);
+    x.prompt("af: Gebruikers");
+    assert.equal(x.of("task").length, 0);
+    assert.equal(x.last("delegated").lines, 16);
+  } finally { x.p.cleanup(); }
+});
+
+test("without a line in the log Claude may not write: the event cannot be stored", () => {
+  run({ levels: KLASSEN }, (x) => {
+    assignment(x);
+    const file = path.join(x.p.state, "events.jsonl");
+    fs.rmSync(file);
+    fs.mkdirSync(file); // a folder in its place: nothing can be added
+    const r = write(x);
+    assert.equal(decision(r), "deny");
+    assert.match(reason(r), /zonder regel in het AI-logboek/);
+  });
+});
+
+// ---------- One assignment at a time ----------
+test("a second assignment has its own approval, its own parts and its own log", () => {
+  run({ levels: KLASSEN }, (x) => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "leerharnas-twee-"));
+    const A = path.join(base, "opdracht-a"), B = path.join(base, "opdracht-b");
+    try {
+      const at = (root) => ({ env: { ...x.p.env, LEERHARNAS_ROOT: root }, cwd: root });
+      const cli = (root, ...args) => runNode(path.join(HOOKS, "skill.mjs"), ["setting", "graded", ...args], at(root));
+      const hook = (root, script, input) => runNode(path.join(HOOKS, script), [], { input: JSON.stringify({ cwd: root, session_id: path.basename(root), ...input }), ...at(root) });
+      const code = (root) => decision(hook(root, "guard.mjs", { tool_name: "Write", tool_input: { file_path: path.join(root, "Domain", "User.cs"), content: USER } }));
+      const plan = (root) => { hook(root, "prompt-gate.mjs", { prompt: "ik ga verder" }); hook(root, "reflect-gate.mjs", { transcript_path: "x", last_assistant_message: PART }); hook(root, "prompt-gate.mjs", { prompt: "ja, klopt" }); };
+      for (const d of [A, B]) fs.mkdirSync(d);
+      cli(A, "add", A);
+      cli(A, "aiLevel", "2", APPROVAL);
+      assert.match(cli(A, "add", B).stdout, /Andere opdracht: .*opdracht-b \(AI-niveau 1\)/);
+      plan(A);
+      hook(B, "prompt-gate.mjs", { prompt: "hallo" });
+      assert.equal(code(B), "deny", "the part of A opens nothing in B");
+      plan(B);
+      assert.equal(code(B), "deny", "B has no approval");
+      assert.equal(code(A), "allow");
+      assert.match(cli(B, "aiLevel", "2", "Piet Pietersen, docent, 10 februari 2027, per mail").stdout, /AI-niveau 2/);
+      assert.equal(code(B), "allow", "now B has its own approval and its own part");
+      hook(B, "reflect-gate.mjs", { transcript_path: "x", last_assistant_message: "Klaar." });
+      hook(A, "reflect-gate.mjs", { transcript_path: "x", last_assistant_message: "Klaar." });
+      for (const d of [A, B]) assert.equal((fs.readFileSync(path.join(d, "ai-verantwoording", "logboek.md"), "utf8").match(/door Claude gebouwd/g) ?? []).length, 1, d);
+      cli(B, "remove", B);
+      cli(B, "add", B);
+      assert.equal(code(B), "deny", "an assignment that comes back starts on level 1 again");
+      const work = JSON.parse(fs.readFileSync(path.join(x.p.state, "work.json"), "utf8"));
+      assert.deepEqual(work.items.map((w) => [w.key, w.parts.length]), [["graded:opdracht-a", 1], ["graded:opdracht-b", 1]]);
+    } finally { fs.rmSync(base, { recursive: true, force: true }); }
+  });
+});
+
+test("naming the assignment in another project does not turn that project into graded work", () => {
+  const far = fs.mkdtempSync(path.join(os.tmpdir(), "leerharnas-ver-"));
+  const G = path.join(far, "eindopdracht");
+  fs.mkdirSync(G);
+  try {
+    run({ levels: KLASSEN }, (x) => {
+      setting(x, "add", G);
+      x.start();
+      x.prompt("werk: 4127 klantportaal");
+      x.prompt("dit lijkt op mijn eindopdracht, maar ik ga verder met de PBI");
+      x.answer('[onderdeel "Geheim klantscherm" #ood.klassen-properties "Domain/**"]');
+      x.prompt("ja, klopt");
+      assert.equal(decision(write(x)), "allow", "its own work goes on");
+      x.p.cli("skill.mjs", ["done", "ood.exceptions", "geheime foutmelding"]);
+      const json = exported(x);
+      assert.deepEqual([json.works[0].kind, json.works[0].parts[0].name, json.tasks[0].what], ["pbi", null, null], "and its names stay home");
+    });
+    const solo = (tid, days) => [task(tid, "ood.klassen-properties", 0, { at: ago(days * 1440), level: "L3", work: "exercises" }), explained(tid, "ood.klassen-properties", { at: ago(days * 1440 - 1) })];
+    run({ events: [...solo("a", 3), ...solo("b", 2)], files: { "oefeningen/02-lamp/Lamp.cs": "" } }, (x) => {
+      setting(x, "add", G);
+      x.start();
+      x.prompt("ik oefen voor mijn eindopdracht en begin met 02-lamp");
+      x.write("oefeningen/02-lamp/Lamp.cs", "public class Lamp { }\n");
+      x.prompt("alle tests zijn groen");
+      const t = x.last("task");
+      assert.equal(t.work, "exercises", "a third exercise is no other work");
+      x.prompt(GOOD);
+      assert.doesNotMatch(x.msg(x.answer(`Goed. [uitleg-ok ${t.tid}]`)), /L3 → L4/);
+    });
+  } finally { fs.rmSync(far, { recursive: true, force: true }); }
+});
+
+// ---------- Ways around the parts ----------
+test("AI level 2 judges the whole line and the whole file, not the piece that was edited", () => {
+  run({ levels: KLASSEN, files: { "Domain/Lid.cs": "public class Lid : IPersoon\r\n{\r\n}\r\n" } }, (x) => {
+    assignment(x);
+    const edit = (old_string, new_string) => decision(x.guard("Edit", { file_path: x.p.abs("Domain/Lid.cs"), old_string, new_string }));
+    assert.equal(edit("IPersoon", "Persoon"), "deny", "inheritance is not at L4");
+    assert.equal(edit("{\n}", "{\n    public string Naam { get; }\n}"), "allow");
+    assert.equal(edit("staat er niet", "x"), "deny", "an edit that does not fit the file");
+  });
+  const uml = skill("uml.klassendiagram", "L4", EARNED);
+  run({ extra: [uml], files: { "docs/o.md": "```mermaid\nclassDiagram\nclass Lid\n```\n\nIk koos aggregatie, omdat een Lid zonder team blijft bestaan.\n" } }, (x) => {
+    assignment(x, { part: '[onderdeel "Diagram" #uml.klassendiagram "docs/**"]' });
+    const edit = (more) => decision(x.guard("Edit", { file_path: x.p.abs("docs/o.md"), old_string: "Lid", new_string: "Klant", ...more }));
+    assert.equal(edit({ replace_all: true }), "deny", "it would also change the sentence of the student");
+    assert.equal(edit({}), "allow", "only the first one, in the diagram");
+  });
+});
+
+test("the files of a part need a real name", () => {
+  for (const [files, ok] of [["**/*.cs", false], ["**/*.cs*", false], ["*.c?", false], ["**/*{Test,Fake}.cs", false], ["src/**", true], ["Shop.Web/**", true], ["**/User*.cs", true]]) {
+    run({ levels: KLASSEN }, (x) => {
+      setting(x, "add", x.p.root);
+      x.prompt("ik ga verder");
+      const r = x.answer(`[onderdeel "Alles" #ood.klassen-properties "${files}"]`);
+      assert.equal(r.json?.decision === "block", !ok, files);
+    });
+  }
+});
+
+test("building in graded work stays the student's, also from another project where Claude builds its own part", () => {
+  run({ levels: KLASSEN, files: { "elders/a.cs": "", "oefeningen/01-lijst/a.cs": "" } }, (x) => {
+    setting(x, "add", x.p.abs("elders"));
+    x.prompt("werk: Eigen project");
+    x.answer('[onderdeel "Scherm" #ood.klassen-properties "Web/**"]');
+    x.prompt("ja, klopt");
+    assert.equal(decision(write(x, "Web/View.cs")), "allow");
+    assert.equal(shell(x, "dotnet test"), "allow", "its own project");
+    const abs = x.p.abs("elders").replace(/\\/g, "/");
+    for (const c of ["dotnet test elders", "dotnet run --project elders", `dotnet test --project=${abs}/a.csproj`, "dotnet -d test elders", "cd elders && dotnet test", "dotnet test oefeningen/01-lijst"]) assert.equal(shell(x, c), "deny", c);
+  });
+});
+
+test("every tool with a command is a shell for the guard, and more commands count as writing in graded work", () => {
+  run({ levels: KLASSEN, files: { "Domain/User.cs": USER } }, (x) => {
+    assignment(x, { level: 1 });
+    for (const c of ["git push", "echo x > Domain/User.cs"]) assert.equal(shell(x, c, "Monitor"), "deny", c);
+    assert.equal(shell(x, "git log --oneline", "Monitor"), "allow");
+    for (const c of ["dotnet -d test", "dotnet ef migrations add Init", "find . -name '*.cs' -delete", "find . -name '*.cs' -exec rm {} ;", "gh api -X PUT repos/a/b/contents/x -f content=x", "gh pr create", "git --git-dir=.git --work-tree=. commit -m x"]) assert.equal(shell(x, c), "deny", c);
+    for (const c of ["find . -name '*.cs'", "find . -name '*.cs' -exec grep Name {} ;", "gh pr view 3", "gh api repos/a/b", "dotnet --info"]) assert.equal(shell(x, c), "allow", c);
+  });
+});
+
+test("with a record that cannot be read, graded work stays closed", () => {
+  run({ levels: KLASSEN }, (x) => {
+    assignment(x);
+    fs.writeFileSync(path.join(x.p.learn, "skills.json"), "{");
+    assert.equal(decision(write(x)), "deny");
+    assert.equal(decision(write(x, "docs/reflectie.md", "x")), "deny");
+    for (const c of ["git commit -am x", "git push"]) assert.equal(shell(x, c), "deny", c);
+  });
+});
+
+// ---------- Counting ----------
+test("'af: ... #id' keeps the help that was just given", () => {
+  const solo = (tid, days, work) => [task(tid, "ood.overerving", 0, { at: ago(days * 1440), level: "L3", work }), explained(tid, "ood.overerving", { at: ago(days * 1440 - 1) })];
+  run({ events: [...solo("a", 3, "exercises"), ...solo("b", 2, "pbi:x/1")], session: { activeSkill: "test.unit-tests", lastTask: { tid: "t0", skill: "test.unit-tests", dir: "Domain.Test", at: Date.now() - 30 * MIN } } }, (x) => {
+    x.prompt("hoe maak ik een basisklasse, ik zit vast");
+    x.answer("Schets. [trede 3 #ood.overerving]");
+    x.prompt("af: Rollen #ood.overerving");
+    assert.equal(x.last("task").maxRung, 3);
+    x.prompt(GOOD);
+    assert.doesNotMatch(x.msg(x.answer(`Goed. [uitleg-ok ${x.last("task").tid}]`)), /Doorzetten\?/);
+  });
+});
+
+test("an existing test that turns green on Claude's code only is Claude's work, not a task", () => {
+  run({ levels: KLASSEN, files: { "Domain.Test/T.cs": "[TestFixture]\npublic class T\n{\n[Test] public void Naam() { }\n}\n" } }, (x) => {
+    x.start();
+    x.prompt("werk: 4127 Gebruikers");
+    x.answer(PART);
+    x.prompt("ja, klopt");
+    const green = RED_GREEN(x, "Naam");
+    write(x);
+    green(() => x.write("Domain/User.cs", USER));
+    assert.deepEqual([x.of("task").length, x.last("delegated").part], [0, "Gebruikers"]);
+    // The learner's own lines make it the learner's task again.
+    const next = RED_GREEN(x, "Leeg");
+    write(x, "Domain/Admin.cs", classOf("Admin"));
+    next(() => { x.write("Domain/Admin.cs", classOf("Admin")); x.write("Domain.Test/T.cs", "[TestFixture]\npublic class T\n{\n[Test] public void Naam() { }\n[Test] public void Leeg() { Assert.That(1, Is.EqualTo(1)); }\n}\n"); });
+    assert.equal(x.last("task").skill, "test.unit-tests");
+  });
+});
+
+test("a task counts once: corrected help, a second report without a change, a pull, and a run of the folder above", () => {
+  const uses = [{ skill: "ood.overerving", rung: 0, by: "code", level: "L3" }];
+  const events = ["a", "b", "c"].flatMap((t, i) => [task(t, "test.unit-tests", 0, { at: ago((3 - i) * 1440), uses, work: i ? "pbi:w/1" : "exercises" }), explained(t, "test.unit-tests", { at: ago((3 - i) * 1440 - 1), skills: ["ood.overerving"] })]);
+  run({ events }, (x) => {
+    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /↑ ood\.overerving/);
+    for (const t of ["a", "b", "c"]) x.p.cli("skill.mjs", ["correct", t, "trede", "5", "Claude gaf de uitwerking"]);
+    assert.doesNotMatch(x.p.cli("skill.mjs", ["status"]).stdout, /↑ ood\.overerving/, "nobody knows what the extra help was about");
+  });
+  run({ levels: KLASSEN }, (x) => {
+    assignment(x, { level: 1 });
+    x.write("Domain/User.cs", USER);
+    for (const what of ["eerste stuk van Gebruikers", "tweede stuk van Gebruikers", "controle bij Gebruikers"]) x.prompt(`af: ${what}`);
+    assert.equal(x.of("task").length, 1, "one change, one task");
+  });
+  run({}, (x) => {
+    x.start();
+    x.prompt("werk: 4127 Rollen");
+    x.answer('[onderdeel "Rollenbeheer" #ood.overerving "Domain/**"]');
+    x.prompt("ja, klopt");
+    x.write("Domain/Rol.cs", "public abstract class Rol { }\n");
+    x.prompt("af: begin van Rollenbeheer");
+    x.write("Domain/Admin.cs", "public class Admin : Rol { }\n");
+    fs.mkdirSync(x.p.abs(".git/logs"), { recursive: true });
+    fs.writeFileSync(x.p.abs(".git/HEAD"), "ref: refs/heads/main\n");
+    fs.writeFileSync(x.p.abs(".git/logs/HEAD"), `${"a".repeat(40)} ${"b".repeat(40)} I <a@b.nl> ${Math.floor(Date.now() / 1000)} +0100\tpull: Fast-forward\n`);
+    x.prompt("af: Rollenbeheer");
+    assert.equal(x.of("task").length, 2, "after a pull nobody knows what is new, so the report counts");
+  });
+  run({ files: { "Domain.Test/T.cs": "" } }, (x) => {
+    x.start();
+    x.prompt("ik ga verder");
+    RED_GREEN(x, "A")(() => x.write("Domain/R.cs", "public class R { }\n"));
+    x.check(".", { A: "Passed" });
+    assert.equal(x.of("task").length, 1, "the same test in a run of the whole project");
+    x.check(".", { A: "Passed", B: "Failed" });
+    x.write("Domain/S.cs", "public class S { }\n");
+    x.check("Domain.Test", { A: "Passed", B: "Passed" });
+    x.check(".", { A: "Passed", B: "Passed" });
+    assert.equal(x.of("task").length, 2, "red in one run and green in the other is one task");
+  });
+});
+
+test("a PBI by its number, with a title in lower case, is the PBI of the branch", async () => {
+  const { parseWork } = await import("../core/work.mjs");
+  const key = (s) => parseWork(s).key.replace(/:.*\//, ":");
+  assert.equal(key("4127 reservering annuleren"), key("PBI 4127"));
+  assert.deepEqual([key("12 vragen over lijsten"), key("2027 plannen"), key("2027")], ["own:12-vragen-over-lijsten", "own:2027-plannen", "pbi:2027"]);
+});
+
+// ---------- What leaves the computer, and damaged files ----------
+test("a task of a PBI that was taken back, and the reasons typed there, stay home", () => {
+  run({}, (x) => {
+    x.start();
+    x.prompt("werk: 4127 Geheim portaal");
+    x.prompt("af: geheime foutafhandeling #ood.exceptions");
+    const { tid } = x.last("task");
+    x.prompt("Het geheime scherm werkt omdat de klant pas na het inloggen een nummer krijgt, en anders ziet iemand anders het.");
+    x.answer(`Goed. [uitleg-ok ${tid}]`);
+    x.p.cli("skill.mjs", ["correct", tid, "schrap", "geheim dubbel"]);
+    x.p.cli("skill.mjs", ["override", "ood.exceptions", "5", "geheime klant wacht"]);
+    x.p.cli("skill.mjs", ["set", "ood.exceptions", "L1", "geheim scherm was te moeilijk"]);
+    const json = exported(x);
+    assert.equal(json.tasks.length, 1);
+    assert.doesNotMatch(JSON.stringify(json), /gehei/i);
+  });
+});
+
+test("half a line in the log, or a damaged work file, hides nothing and stops nothing", () => {
+  const events = ["a", "b", "c", "d"].flatMap((t) => [task(t, "test.unit-tests", 1), explained(t, "test.unit-tests")]);
+  run({ events }, (x) => {
+    fs.appendFileSync(path.join(x.p.state, "events.jsonl"), '{"at":"2026');
+    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /taken 4\/5/);
+    x.prompt("af: de lijst #cs.basis");
+    assert.match(fs.readFileSync(path.join(x.p.state, "events.jsonl"), "utf8"), /^\{"at":"2026\n\{.*"skill":"cs\.basis"/ms, "the next event starts on a line of its own");
+    fs.writeFileSync(path.join(x.p.state, "work.json"), '{"items":[null,{"key":"pbi:x/1"}],"current":3}');
+    assert.deepEqual([x.prompt("ik zit vast, hint?").code, x.start().code], [0, 0]);
+  });
+});

@@ -60,9 +60,9 @@ export function staticDenyRules(data, now = Date.now()) {
 
   const G = gradedOf(data);
   if (G) {
-    // On AI level 2 (#87) Claude may write a confirmed part with every skill on L4, so there the hook decides for the
-    // work itself. The AI-use log stays closed.
-    for (const p of G.aiLevel === 2 ? [G.logDir] : [...G.paths, G.logDir]) {
+    // In an assignment on AI level 2 (#87) Claude may write a confirmed part with every skill on L4, so there the hook
+    // decides for the work itself. The AI-use log and every other assignment stay closed.
+    for (const p of [...G.paths.filter((x, i) => G.levels[i].aiLevel !== 2), G.logDir]) {
       rules.push({ action: "edit", pattern: /[*?]/.test(p) ? p : `${p}/**`, why: "graded" });
       if (!/[*?]/.test(p)) rules.push({ action: "edit", pattern: p, why: "graded" });
     }

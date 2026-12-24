@@ -525,6 +525,20 @@ flowchart TD
 - **De tijd vóór vandaag is achteraf ingevuld.** `data/history.json` bevat leesbare namen, de eerdere updatemomenten en een verdeling van de opdracht in 12 onderdelen. Claude maakte die verdeling uit de taken en het dagboek; de student moet haar nog nakijken.
 - **Niet getest:** op de echte code van de opdracht, in een echte sessie met opencode, en of een vaardigheid die sneller op L4 komt net zo sterk is. Die laatste vraag past bij het [experiment voor onderzoekers](../researchers.md): vergelijk een latere toets zonder AI na L4 via ander werk en na L4 via de transfertaak.
 
+#### 10.12.4 Een controle voordat het online ging
+
+Een tweede agent probeerde op een verzonnen opdracht om de regels heen te komen. Alles wat hij vond is opgelost, met een test per punt (`review-2412-check.test.mjs`). Het belangrijkste:
+
+- **Een ja was niet altijd een ja.** "Ja klopt, behalve Gebruikers" bevestigde de hele verdeling. Nu telt alleen een bericht dat niets anders zegt, meteen na de verdeling. Anders vraagt de harnas het opnieuw.
+- **Niet elk bestand haalde het AI-logboek:** niet als een sessie halverwege stopte, en niet als Claude veel bestanden tegelijk schreef. De regels komen nu uit de gebeurtenissen van de guard. Kan de guard er geen vastleggen, dan mag Claude niet schrijven.
+- **Een akkoord gold ook voor de volgende opdracht.** Akkoord, onderdelen en logboek horen nu bij één opdracht.
+- **Er waren omwegen om de onderdelen:** een stukje van een regel wijzigen, de shell, `dotnet format`, of een bestandspatroon zonder echte naam. De guard beoordeelt nu de hele regel in het hele bestand.
+- **Code van Claude telde soms als succes van de lerende**, bijvoorbeeld als een bestaande test groen werd op alleen Claude's code. Dat is nu uitbesteed werk.
+- **`af: … #id` wiste de hulp van net.** Een taak met een voorbeeld telde dan als zonder hint. Dat zat er al langer in.
+- **De naam van een teruggenomen taak uit een PBI ging mee in de export.** Die blijft nu thuis, net als de redenen die je daar intypt.
+
+Wat blijft: een script dat Claude elders schrijft en dan draait, ziet de guard niet (§10.8.3), en in Claude Code beoordeelt hij geen MCP-tools. De harnas helpt je om je aan je eigen plan te houden; het is geen beveiliging.
+
 ---
 
 ## Eerdere versies van het ontwerp {#earlier-versions}
@@ -669,6 +683,7 @@ De pilotstudent bekeek het dashboard en de weg omhoog, en liet punt 83–88 bouw
 - **#87 AI-niveau 2 in beoordeeld werk.** Standaard uit; alleen met een vastgelegd akkoord, per onderdeel, en alleen voor vaardigheden die op bewijs op L4 staan.
 - **#88 Het dashboard** heeft de weergaven Voor mij, Voor docenten en Alle gegevens. Twee fouten zijn hersteld: een transfersignaal heette een terugval, en een onbeantwoorde vraag naar het zelfvertrouwen kon als getal in de grafiek komen.
 - **Bronnen erbij:** Koedinger et al. (2011) en van de Sande (2016) over taken met meerdere vaardigheden, en Barnett & Ceci (2002) over transfer.
+- **Vooraf gecontroleerd:** een tweede agent probeerde om de regels heen te komen. Wat hij vond, is opgelost (§10.12.4).
 - **Gewijzigd in het ontwerp:** §5.2 (het criterium voor L4) en de maatregelen bij R2 en R11.
 
 ### 18 november 2026: een echte oefentaak in opencode 2, op Windows

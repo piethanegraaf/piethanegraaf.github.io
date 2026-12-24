@@ -43,7 +43,7 @@ In [opencode](opencode.md) (experimenteel) draaien dezelfde scripts via een plug
 | `correct <taak-id> schrap "reden"` | Eén taak schrappen. |
 | `override <id\|*> <minuten> "reden"` | Tijdelijk toestaan dat Claude code schrijft (hooguit 240 minuten, gelogd). |
 | `setting <sleutel> <waarde>` | `examDate`, `stuckTimerMinutes`, `idleMinutes`, `defaultLevel`, `course`, `language`, `autoDemote`, `securityAnalyzer`, `dashboardRepo` (het absolute pad van je clone van de repo met het dashboard, of `off`), en `codeExtensions` en `codeFiles` als lijst met komma's. Voor opencode ook `allowedMcp` (MCP-tools die de guard doorlaat: namen, een server of `*`) en `sessionGapMinutes` (na hoe lang een stille sessie als gesloten telt voor het inhaaldagboek; standaard `idleMinutes`). Zie [Configuratie](configuration.md). |
-| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude niets schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`. Met `aiLevel 2 "<wie, wanneer, hoe>"` mag Claude onderdelen bouwen waarvan je elke vaardigheid op L4 hebt; dat kan alleen met een ingevuld akkoord. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
+| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude niets schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`. Met `aiLevel 2 "<wie, wanneer, hoe>"` mag Claude onderdelen bouwen waarvan je elke vaardigheid op L4 hebt; dat kan alleen met een ingevuld akkoord, en alleen voor de paden van dat moment. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
 | `paths <id> add|remove "<glob>"` | Welke opdrachtmappen bij een vaardigheid horen, bijvoorbeeld `paths ood.associaties add "ood-opdrachten-01/09-*/**"`. De map bepaalt de vaardigheid van een taak en het niveau dat de guard gebruikt. Niet voor een microvaardigheid: die gebruikt het niveau van de hoofdvaardigheid. Heeft een andere vaardigheid hetzelfde pad, dan waarschuwt hij. Gelogd als event `paths`. |
 | `replay <transcript.jsonl> [--dry-run]`, `replay --opencode <export.json>` | Herstelt uitleggen die in de chat zijn goedgekeurd maar niet gelogd. Bewaar voor opencode de sessie eerst met `opencode session export <id>`. Hij zoekt de markers `[uitleg-ok <tid>]` en controleert jouw bericht met dezelfde check als de Stop-hook. Alleen wat beide sleutels haalt, telt, met bron `replay`. |
 
@@ -186,7 +186,8 @@ En van de review van 24 december 2026 (werk, onderdelen en uitbesteden):
 | `work-set`, `work-closed` | Je zei waar je aan werkt (`werk: …`), of dat het klaar is. |
 | `parts-offered`, `parts-confirmed`, `parts-rejected` | De harnas toonde een verdeling, jij bevestigde haar met "ja, klopt", of de Stop-hook weigerde een marker (met de reden). |
 | `part-done` | Een onderdeel is af. |
-| `claude-write` | Claude schreef een bestand in een bevestigd onderdeel (`file`, `lines`, `part`). |
+| `claude-write` | Claude schreef een bestand (`file`, `lines`), en in welk onderdeel van welk werk (`part`, `work`). Met `row` krijgt het een regel in het AI-logboek van die opdracht. |
+| `graded-logged` | Zoveel van die events (`n`) van een opdracht (`key`) hebben hun regel in het AI-logboek. |
 | `delegated` | Een onderdeel dat Claude bouwde, met vaardigheden op L4 (`skills`, `lines`, `files`). Geen taak, en er is geen uitleg nodig. |
 
 ## Bestanden
@@ -200,7 +201,9 @@ En van de review van 24 december 2026 (werk, onderdelen en uitbesteden):
   state/             events.jsonl, tests.json, session-*.json, overrides.json,
                      last-export.json (moment en totalen van de laatste dashboardexport),
                      work.json (je werk en de onderdelen; gaat nooit met namen naar het dashboard),
-                     code-*.json (vingerafdrukken van coderegels, om te zien wat er in een taak zat)
+                     code-*.json en code-*.claude.jsonl (vingerafdrukken van coderegels, om te zien wat er in
+                     een taak zat en welke regels van Claude zijn),
+                     graded.json (de instelling voor beoordeeld werk, voor als skills.json niet te lezen is)
 ```
 
 Met `--map security-dotnet` (één keer neergezet door de installer, daarna van jou):

@@ -424,7 +424,7 @@ test("export --dry-run counts the missing translations and writes neither file; 
 // ---------- What the tasks were for (review of 24 December, #83-#88) ----------
 const at = (d) => `2026-12-0${d}T10:00:00.000Z`;
 function workProject() {
-  const skills = fakeSkills({ language: "nl", graded: { paths: ["/tmp/opleiding/Makerlab"], aiLevel: 2, approval: "Jan Jansen, docent, per mail", approvedAt: "2026-12-01" } });
+  const skills = fakeSkills({ language: "nl", graded: { paths: ["/tmp/opleiding/Makerlab"], aiLevel: 2, approval: "Jan Jansen, docent, per mail", approvedAt: "2026-12-01", approvedPaths: ["/tmp/opleiding/Makerlab"] } });
   const p = makeProject({ skills, events: [
     { at: at(1), type: "task", tid: "aa", skill: "demo.l2", success: true, maxRung: 4, familyRung: 0, source: "check", what: "Overlap", session: SID, work: "graded:makerlab", part: "Overlap weigeren",
       uses: [{ skill: "demo.l3", rung: 4, by: "hint", level: "L3" }, { skill: "weg.vaardigheid", rung: 0, by: "code" }] },
@@ -433,11 +433,13 @@ function workProject() {
     { at: at(2), type: "explain-rejected", tid: "bb", by: "claude", reasons: ["noem de klantknop"], session: SID },
     { at: at(2), type: "task-explained", tid: "bb", skill: "demo.l3", text: "omdat Acme de webshop zo wil", session: SID },
     { at: at(3), type: "task", tid: "cc", skill: "demo.l3", success: true, maxRung: 0, source: "check", what: "Oud", session: SID, dir: "opdrachten/03-x" },
+    { at: at(4), type: "claude-write", file: "Web/Acme/Knop.cs", lines: 25, part: "Geheime klantknop", work: "pbi:acme-webshop/4127", built: true, session: SID },
+    { at: at(4), type: "claude-write", file: "Web/Acme/Knop.cs", lines: 15, part: "Geheime klantknop", work: "pbi:acme-webshop/4127", built: true, session: SID },
     { at: at(4), type: "delegated", skill: "demo.l4", part: "Geheime klantknop", skills: ["demo.l4"], work: "pbi:acme-webshop/4127", what: "Geheime klantknop", lines: 40, files: 2, session: SID },
   ] });
   fs.writeFileSync(path.join(p.state, "work.json"), JSON.stringify({ current: {}, asked: {}, items: [
     { key: "graded:makerlab", kind: "graded", title: "Makerlab", parts: [{ name: "Overlap weigeren", skills: ["demo.l2"], files: ["Domain/**"], state: "done", doneAt: Date.parse(at(1)) }] },
-    { key: "pbi:acme-webshop/4127", kind: "pbi", title: "PBI 4127 Acme klantknop", parts: [{ name: "Geheime klantknop", skills: ["demo.l4"], files: ["Web/Acme/**"], state: "open", claudeLines: 40 }] },
+    { key: "pbi:acme-webshop/4127", kind: "pbi", title: "PBI 4127 Acme klantknop", parts: [{ name: "Geheime klantknop", skills: ["demo.l4"], files: ["Web/Acme/**"], state: "open" }] },
   ] }));
   return p;
 }

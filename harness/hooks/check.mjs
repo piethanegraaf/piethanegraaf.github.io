@@ -185,20 +185,31 @@ delete store[BUILD_KEY];
 // The first run in this folder is all green, and code in this folder was changed in this session:
 // the learner wrote the code before the first run. That green is new work, not a baseline
 // (setup review of 11 Nov, S4). Code from an earlier session stays a baseline.
-const firstRun = results.length > 0 && !afterBuildError && results.every((r) => !store[`${relDir}::${r.className}.${r.name}`]);
+// The same test in a run of a folder above or below this one ("check.mjs Domain.Test", then "check.mjs .") is no other
+// test: its outcome there counts here, and the new outcome goes in both. A test with the same name in another exercise is.
+const under = (a, b) => b === "" || a.startsWith(`${b}/`); // "" is the project itself
+const overlaps = (d) => d !== relDir && (under(d, relDir) || under(relDir, d));
+const idOf = (r) => `${r.className}.${r.name}`;
+const twins = new Map();
+for (const k of Object.keys(store)) {
+  const i = k.indexOf("::");
+  if (i !== -1 && overlaps(k.slice(0, i))) twins.set(k.slice(i + 2), [...(twins.get(k.slice(i + 2)) ?? []), k]);
+}
+const prevOf = (r) => store[`${relDir}::${idOf(r)}`] ?? (twins.get(idOf(r)) ?? []).map((k) => store[k]).sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)))[0];
+const firstRun = results.length > 0 && !afterBuildError && results.every((r) => !prevOf(r));
 const allGreen = results.length > 0 && results.every((r) => r.outcome === "Passed");
 const writtenFirst = firstRun && allGreen && sessionStart !== null && relDir !== dir &&
   changedCodeFiles(data0, sessionStart, { under: relDir, limit: 1 }).length > 0;
 for (const r of results) {
-  const key = `${relDir}::${r.className}.${r.name}`;
-  const prev = store[key];
+  const key = `${relDir}::${idOf(r)}`;
+  const prev = prevOf(r);
   const passed = r.outcome === "Passed";
   if (!prev && (afterBuildError || writtenFirst)) { if (passed) newlyGreen.push(r); }
   else if (!prev) baseline.push(r);
   // Green before (firstPassAt), then red, now green again: a repaired regression, not a new task.
   else if (passed && prev.outcome !== "Passed") (prev.firstPassAt ? restored : newlyGreen).push(r);
   else if (!passed && prev.outcome === "Passed") newlyRed.push(r);
-  store[key] = { outcome: r.outcome, lastAt: nowIso, firstPassAt: prev?.firstPassAt ?? (passed ? nowIso : undefined) };
+  for (const k of [key, ...(twins.get(idOf(r)) ?? [])]) store[k] = { outcome: r.outcome, lastAt: nowIso, firstPassAt: prev?.firstPassAt ?? (passed ? nowIso : undefined) };
 }
 fs.mkdirSync(STATE_DIR, { recursive: true });
 fs.writeFileSync(TESTS_FILE, JSON.stringify(store, null, 2) + "\n");
@@ -260,7 +271,7 @@ if (newlyGreen.length) {
       if (sc && (!best || sc > best.sc)) best = { s, sc };
     }
     // (3) the part of the work the learner named or that is the only one open, (4) the session skill.
-    const part = best ? null : activePart(currentWork(data, { st, dir: relDir }), { st });
+    const part = best ? null : activePart(currentWork(data, { dir: relDir }), { st });
     skill = best?.s ?? (part ? findSkill(data, part.skills[0]) : null) ?? (st?.activeSkill ? findSkill(data, st.activeSkill) : null);
   }
   if (!skill) {

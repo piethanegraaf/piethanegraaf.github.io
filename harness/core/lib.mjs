@@ -163,6 +163,21 @@ export function saveSkills(data) {
   // Reviews are only for L4: an older schedule on a lower level disappears (setup review S2).
   for (const s of data.skills ?? []) if (s.nextReview && !REVIEWED.has(s.level)) s.nextReview = null;
   fs.writeFileSync(SKILLS_FILE, JSON.stringify(data, null, 2) + "\n");
+  keepGraded(data);
+}
+// The setting for graded work, once more in the state folder: when skills.json cannot be read, the guard still knows
+// which folders are graded (guard.mjs). On AI level 1 at most: without the record nobody knows what is on L4.
+const GRADED_COPY = path.join(STATE_DIR, "graded.json");
+export function keepGraded(data) {
+  try {
+    const text = JSON.stringify(data?.settings?.graded ?? null) + "\n";
+    if (!fs.existsSync(GRADED_COPY) ? text === "null\n" : fs.readFileSync(GRADED_COPY, "utf8") === text) return;
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.writeFileSync(GRADED_COPY, text);
+  } catch { /* never break a hook */ }
+}
+export function keptGraded() {
+  try { const g = JSON.parse(fs.readFileSync(GRADED_COPY, "utf8")); return g ? { ...g, aiLevel: String(g.aiLevel) === "0" ? 0 : 1 } : null; } catch { return null; }
 }
 
 export function findSkill(data, id) {
@@ -403,8 +418,10 @@ export function isUserHarnessPath(p, { gone = false } = {}) {
 //   aiLevel 0: no help on this work at all.
 //   aiLevel 2 (review of 24 Dec, #87): as level 1, and Claude may build a part of which the learner has every skill on
 //   L4, after the learner confirmed that part. Only with `approval`: who of the examiners approved it, and when. Without
-//   that text level 2 is level 1.
-// - logDir: where the AI-use log goes (#50). Default: <the first path>/ai-verantwoording (en: ai-use).
+//   that text level 2 is level 1. The approval is for the paths that were there when it was given (approvedPaths): an
+//   assignment that is added later starts on level 1.
+// - logDir: where the AI-use log goes (#50). Default: <the assignment>/ai-verantwoording (en: ai-use).
+// With more than one assignment, the one this project is in comes first in paths and bases: its name, level and log count.
 // On level 0 and 1 Claude writes nothing in these paths, at no level of a skill. Only the hooks write the log.
 
 // An absolute path with forward slashes, as a shell sees it: ~ and $HOME are the home folder, and on
@@ -427,29 +444,46 @@ const baseOf = (pattern) => {
   return i === -1 ? pattern : parts.slice(0, i).join("/") || "/";
 };
 
+// A path of the setting as it is compared: absolute, with forward slashes and no slash at the end.
+export const gradedPath = (x) => absPath(x).replace(/(.)\/+$/, "$1");
+// What a path of the setting matches: the folder with everything under it, or the glob. Also by its real path, when the
+// setting names it by a link or a short 8.3 name (security review V7: a short home folder in the setting, the long one
+// behind a junction).
+function matchersOf(p) {
+  if (GLOB_CHAR.test(p)) return [globToRegex(p)];
+  const real = realPath(p).split(path.sep).join("/");
+  return [...new Set([p, real])].map((x) => new RegExp(`^${escapeRe(x)}(?:/.*)?$`, "i"));
+}
+
 // The graded setting, checked: null when it is off or has no paths.
-export function gradedOf(data) {
+export function gradedOf(data, root = ROOT) {
   const g = settingsOf(data).graded;
   if (!g || typeof g !== "object" || Array.isArray(g)) return null;
-  const paths = (Array.isArray(g.paths) ? g.paths : []).filter((x) => typeof x === "string" && x.trim())
-    .map((x) => absPath(x).replace(/(.)\/+$/, "$1"));
-  if (!paths.length) return null;
+  const list = (Array.isArray(g.paths) ? g.paths : []).filter((x) => typeof x === "string" && x.trim())
+    .map((x) => { const p = gradedPath(x); return { p, base: baseOf(p), res: matchersOf(p) }; });
+  if (!list.length) return null;
+  const at = [absPath(root), realPath(root).split(path.sep).join("/")].map((x) => `${x}/__probe__`);
+  const here = list.findIndex((x) => at.some((r) => x.res.some((re) => re.test(r))));
+  if (here > 0) list.unshift(...list.splice(here, 1));
   const approval = typeof g.approval === "string" && g.approval.trim().length >= 10 ? g.approval.trim().slice(0, 300) : null;
-  const aiLevel = String(g.aiLevel) === "0" ? 0 : String(g.aiLevel) === "2" && approval ? 2 : 1;
+  const approved = new Set((Array.isArray(g.approvedPaths) ? g.approvedPaths : []).filter((x) => typeof x === "string").map((x) => gradedPath(x).toLowerCase()));
+  const want2 = String(g.aiLevel) === "2" && approval;
+  for (const x of list) x.aiLevel = String(g.aiLevel) === "0" ? 0 : want2 && approved.has(x.p.toLowerCase()) ? 2 : 1;
+  const { aiLevel } = list[0];
   const want = Number(g.maxRung);
   const maxRung = aiLevel === 0 ? 0 : g.maxRung != null && Number.isInteger(want) && want >= 0 && want <= 4 ? want : 4;
-  const bases = paths.map(baseOf);
-  const logDir = typeof g.logDir === "string" && g.logDir.trim() ? absPath(g.logDir).replace(/(.)\/+$/, "$1") : `${bases[0]}/${t("graded.dirName")}`;
-  const res = paths.map((p) => (GLOB_CHAR.test(p) ? globToRegex(p) : new RegExp(`^${escapeRe(p)}(?:/.*)?$`, "i")));
-  res.push(new RegExp(`^${escapeRe(logDir)}(?:/.*)?$`, "i"));
-  // The same folders by their real path, when the setting names them by a link or a short 8.3 name (security
-  // review V7: a short home folder in the setting, the long one behind a junction).
-  for (const p of [...paths.filter((x) => !GLOB_CHAR.test(x)), logDir]) {
-    const real = realPath(p).split(path.sep).join("/");
-    if (real.toLowerCase() !== p.toLowerCase()) res.push(new RegExp(`^${escapeRe(real)}(?:/.*)?$`, "i"));
-  }
-  return { paths, bases, aiLevel, maxRung, logDir, res, approval, approvedAt: typeof g.approvedAt === "string" ? g.approvedAt : null };
+  const logDir = typeof g.logDir === "string" && g.logDir.trim() ? gradedPath(g.logDir) : `${list[0].base}/${t("graded.dirName")}`;
+  return { paths: list.map((x) => x.p), bases: list.map((x) => x.base), levels: list.map((x) => ({ res: x.res, aiLevel: x.aiLevel })), here: here !== -1, aiLevel, maxRung, logDir,
+    res: [...list.flatMap((x) => x.res), ...matchersOf(logDir)], approval, approvedAt: typeof g.approvedAt === "string" ? g.approvedAt : null };
 }
+// Which assignment is this path in? Its index in paths and bases, or -1.
+export function gradedIndex(G, p, cwd = ROOT) {
+  if (!G || !p) return -1;
+  const a = absPath(p, cwd), real = realPath(a).split(path.sep).join("/");
+  return G.levels.findIndex((x) => [a, `${a}/__probe__`, real, `${real}/__probe__`].some((s) => x.res.some((re) => re.test(s))));
+}
+// The AI level of a path: that of its own assignment. A path that no assignment names has the level of the first one.
+export const aiLevelAt = (G, p, cwd = ROOT) => { const i = gradedIndex(G, p, cwd); return i === -1 ? G.aiLevel : G.levels[i].aiLevel; };
 
 // Is p (relative to cwd) graded work, or the AI-use log? The record itself (learningDir, with the diary) is not.
 export function isGradedPath(data, p, cwd = ROOT, G = gradedOf(data)) {
@@ -868,7 +902,8 @@ export function gradedChangedFiles(G, since, { limit = 20 } = {}) {
       try { const m = fs.statSync(f).mtimeMs; if (m > since) out.push({ file: f.split(path.sep).join("/"), mtime: m }); } catch { /* skip */ }
     }
   };
-  for (const b of G.bases) {
+  // In an assignment only its own files, elsewhere those of every assignment.
+  for (const b of G.here ? G.bases.slice(0, 1) : G.bases) {
     try { if (fs.statSync(b).isDirectory()) walk(b); } catch { /* a base that does not exist yet */ }
   }
   return out.sort((a, b) => b.mtime - a.mtime).slice(0, limit);
@@ -1013,17 +1048,44 @@ export function pickSession(family = null, data = null) {
 // Kept for older callers: the session where the learner was active most recently.
 export const latestSessionId = () => pickSession();
 
+// One line that cannot be read (a half line after a crash or a full disk) must not hide all the other ones.
 export function readEvents() {
-  try {
-    return fs.readFileSync(EVENTS_FILE, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-  } catch { return []; }
+  let text = "";
+  try { text = fs.readFileSync(EVENTS_FILE, "utf8"); } catch { return []; }
+  const out = [];
+  for (const l of text.split("\n")) {
+    if (!l.trim()) continue;
+    try { const e = JSON.parse(l); if (e && typeof e === "object") out.push(e); } catch { /* skip this line */ }
+  }
+  return out;
 }
 
+// Returns whether the event was written. Logging must never break a hook. A half line at the end of the file is closed
+// first, so it does not take the new event with it.
 export function logEvent(event) {
   try {
     fs.mkdirSync(STATE_DIR, { recursive: true });
-    fs.appendFileSync(EVENTS_FILE, JSON.stringify({ at: new Date().toISOString(), ...event }) + "\n");
-  } catch { /* logging must never break a hook */ }
+    fs.appendFileSync(EVENTS_FILE, `${endsHalfway(EVENTS_FILE) ? "\n" : ""}${JSON.stringify({ at: new Date().toISOString(), ...event })}\n`);
+    return true;
+  } catch { return false; }
+}
+function endsHalfway(file) {
+  let fd = null;
+  try {
+    const { size } = fs.statSync(file);
+    if (!size) return false;
+    fd = fs.openSync(file, "r");
+    const last = Buffer.alloc(1);
+    fs.readSync(fd, last, 0, 1, size - 1);
+    return last[0] !== 10;
+  } catch { return false; } finally { if (fd !== null) try { fs.closeSync(fd); } catch { /* closed */ } }
+}
+
+// The files Claude wrote in this session since its last task (guard.mjs, "claude-write"). From the events: the guard runs
+// several times at once when Claude writes several files, and must not write the session file.
+export function claudeWritesOf(st, session) {
+  const since = Math.max(Number(st?.lastTaskAt) || 0, Number(st?.startedAt) || 0);
+  return session ? readEvents().filter((e) => e.type === "claude-write" && e.session === session && Date.parse(e.at) >= since) : [];
 }
 
 // ---- Tasks ----
@@ -1034,7 +1096,8 @@ export function logEvent(event) {
 // at the end of the session or when the learner starts another exercise (setup review S1): a lapsed
 // task does not count, is not "open" any more, and the dashboard shows it as skipped. `replay` may
 // still explain it, with both keys. "task-retag" moves a task to a microskill (demotion analyst).
-export function allTasks() {
+// A task the learner took back (void) is left out, unless `voided` asks for it: the export has to know its work too.
+export function allTasks({ voided = false } = {}) {
   const tasks = [];
   const explained = new Map();
   const lapsed = new Map();
@@ -1059,12 +1122,13 @@ export function allTasks() {
         task.maxRung = Number(e.maxRung);
         if (task.maxRung >= 5) task.success = false;
         task.corrected = true;
-        // Nobody knows what the extra help was about: it counts for the family too (#34).
+        // Nobody knows what the extra help was about: it counts for the family too (#34), and for every skill in it (#84).
         delete task.familyRung;
+        if (Array.isArray(task.uses)) task.uses = task.uses.map((u) => ({ ...u, rung: Math.max(Number(u.rung) || 0, task.maxRung) }));
       }
     }
   }
-  return tasks.filter((t) => !t.void).map((t) => {
+  return tasks.filter((t) => voided || !t.void).map((t) => {
     const ex = t.tid ? explained.get(t.tid) : null;
     const isExplained = !t.tid || Boolean(ex);
     const lp = !isExplained ? lapsed.get(t.tid) : null;
@@ -1134,7 +1198,9 @@ export const slug = (s) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u
 const EXERCISE_SEGMENT = /^(?:(?:week|les|lesson|opdracht|assignment|oefening|exercise|lab|hoofdstuk|chapter|deel|part)[-_ ]?)?\d{1,3}(?:[-_ ]|\*|$)/i;
 export const isExercisePattern = (p) => typeof p === "string" && !p.startsWith("**") && p.split("/").some((x) => EXERCISE_SEGMENT.test(x));
 export const isExerciseDir = (data, dir) => Boolean(dir) && data.skills.some((s) => s.kind !== "zone" && (s.paths ?? []).some((p) => isExercisePattern(p) && globToRegex(p).test(`${dir}/x.cs`)));
-export const gradedKey = (G) => (G ? `graded:${slug(G.bases[0].split("/").pop())}` : "graded");
+// The assignment of this project, or the one a path is in.
+export const gradedName = (G, p = null) => { const i = p === null ? 0 : gradedIndex(G, p); return G.bases[Math.max(0, i)].split("/").pop(); };
+export const gradedKey = (G, p = null) => (G ? `graded:${slug(gradedName(G, p))}` : "graded");
 export function workKeyOf(data, x, gradedSessions, G = gradedOf(data)) {
   if (typeof x?.work === "string" && x.work) return x.work;
   // A session in the graded project itself: every task is about it, also in a folder with a path of a skill.

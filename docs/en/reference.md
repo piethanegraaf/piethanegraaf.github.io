@@ -43,7 +43,7 @@ In [opencode](opencode.md) (experimental) the same scripts run through a plugin,
 | `correct <task-id> void "reason"` | Void one task. |
 | `override <id\|*> <minutes> "reason"` | Temporarily allow Claude to write code (at most 240 minutes, logged). |
 | `setting <key> <value>` | `examDate`, `stuckTimerMinutes`, `idleMinutes`, `defaultLevel`, `course`, `language`, `autoDemote`, `securityAnalyzer`, `dashboardRepo` (the absolute path of your clone of the repo with the dashboard, or `off`), and `codeExtensions` and `codeFiles` as a comma-separated list. For opencode also `allowedMcp` (MCP tools the guard lets through: names, a server or `*`) and `sessionGapMinutes` (after how long a quiet session counts as closed for the catch-up diary; default `idleMinutes`). See [Configuration](configuration.md). |
-| `setting graded add\|remove "<path>"` | Graded work: the paths (absolute, or relative to the project) where Claude writes nothing and the hint ladder goes up to rung 4. Also `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<path>"` and `off`. With `aiLevel 2 "<who, when, how>"` Claude may build parts of which you have every skill at L4; that is only possible with an approval filled in. See [Graded work](how-it-works.md#graded-work). Logged as the event `setting`. |
+| `setting graded add\|remove "<path>"` | Graded work: the paths (absolute, or relative to the project) where Claude writes nothing and the hint ladder goes up to rung 4. Also `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<path>"` and `off`. With `aiLevel 2 "<who, when, how>"` Claude may build parts of which you have every skill at L4; that is only possible with an approval filled in, and only for the paths of that moment. See [Graded work](how-it-works.md#graded-work). Logged as the event `setting`. |
 | `paths <id> add|remove "<glob>"` | Which exercise folders belong to a skill, for example `paths ood.associaties add "ood-opdrachten-01/09-*/**"`. The folder decides the skill of a task and the level the guard uses. Not for a microskill: it uses the level of its parent. If another skill has the same path, it warns you. Logged as the event `paths`. |
 | `replay <transcript.jsonl> [--dry-run]`, `replay --opencode <export.json>` | Recovers explanations that were approved in the chat but not logged. For opencode, save the session first with `opencode session export <id>`. It finds the markers `[explain-ok <tid>]` and checks your message with the same check as the Stop hook. Only what passes both keys counts, with source `replay`. |
 
@@ -186,7 +186,8 @@ And from the review of 24 December 2026 (work, parts and delegating):
 | `work-set`, `work-closed` | You said what you are working on (`work: …`), or that it is done. |
 | `parts-offered`, `parts-confirmed`, `parts-rejected` | The harness showed a division, you confirmed it with "yes, correct", or the Stop hook refused a marker (with the reason). |
 | `part-done` | A part is finished. |
-| `claude-write` | Claude wrote a file in a confirmed part (`file`, `lines`, `part`). |
+| `claude-write` | Claude wrote a file (`file`, `lines`), and in which part of which work (`part`, `work`). With `row` it gets a row in the AI-use log of that assignment. |
+| `graded-logged` | This many of those events (`n`) of an assignment (`key`) have their row in the AI-use log. |
 | `delegated` | A part that Claude built, with skills at L4 (`skills`, `lines`, `files`). Not a task, and no explanation is needed. |
 
 ## Files
@@ -200,7 +201,9 @@ And from the review of 24 December 2026 (work, parts and delegating):
   state/             events.jsonl, tests.json, session-*.json, overrides.json,
                      last-export.json (moment and totals of the last dashboard export),
                      work.json (your work and its parts; never goes to the dashboard with names),
-                     code-*.json (fingerprints of code lines, to see what was in a task)
+                     code-*.json and code-*.claude.jsonl (fingerprints of code lines, to see what was in a
+                     task and which lines are Claude's),
+                     graded.json (the setting for graded work, for when skills.json cannot be read)
 ```
 
 With `--map security-dotnet` (copied once by the installer, then yours):

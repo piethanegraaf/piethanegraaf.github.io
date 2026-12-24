@@ -6,10 +6,11 @@ import {
   readStdin, loadSkills, loadOverrides, today, taskStats, levelName, DIARY_DIR, lapseTasks, readEvents,
   isMicro, pendingTasks, recentWins, levelAdvice, settingsOf, isPlacementPending, effectiveLevel, adviceCommand, openOffer, t,
   dashboardAfterDiary, hasNewSinceExport, sinceExportLine, recentUps, progressAll, progressLine, needsNextExercise, logEvent,
-  gradedOf, LEARN, LEARN_ELSEWHERE, catchUpSessions, gradedChangedFiles, skillForFile, isGradedDir, ROOT, STATE_DIR,
+  gradedOf, keepGraded, LEARN, LEARN_ELSEWHERE, catchUpSessions, gradedChangedFiles, skillForFile, isGradedDir, ROOT, STATE_DIR,
 } from "../core/lib.mjs";
 import path from "node:path";
 import { ensureBaseline } from "../core/code-skills.mjs";
+import { logOpenRows } from "../core/graded.mjs";
 import { currentWork, workLines, workForClaude, openParts, askOnce } from "../core/work.mjs";
 
 let input = {};
@@ -71,6 +72,8 @@ const noFolders = skills.filter((s) => !isMicro(s) && needsNextExercise(data, s)
 
 const fresh = source === "startup" || source === "clear";
 const G = gradedOf(data);
+keepGraded(data);
+logOpenRows(G); // of a session that stopped halfway
 const sid8 = (s) => String(s).slice(0, 8);
 const dayOf = (ms) => new Date(ms).toLocaleDateString("sv-SE");
 

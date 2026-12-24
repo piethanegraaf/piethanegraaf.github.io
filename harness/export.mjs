@@ -298,13 +298,15 @@ export async function build(project, { previous = null, todo = null } = {}) {
   // What the tasks were for, and what else was in them (review of 24 Dec, #83-#87). A task keeps its own rung; familyRung
   // is the help about the skill itself, uses are the other skills in it, work and part say what it belonged to. The works
   // come from the harness itself (lib.workKeyOf, core/work.mjs), so an older task has one too when the log can tell.
-  const known = new Map(lib.allTasks().filter((x) => x.tid).map((x) => [x.tid, x]));
+  const known = new Map(lib.allTasks({ voided: true }).filter((x) => x.tid).map((x) => [x.tid, x]));
   const sessionsOf = lib.gradedSessionsOf(events), G = lib.gradedOf(data);
   const workFile = await import("./core/work.mjs");
   const items = workFile.loadWork().items;
   // The title of a PBI, a design or own work, and the names of its parts, can name an employer's product: they stay home,
   // and so do the names of the project folders. Graded work of the course is shown, because its tasks are shown too.
   const SHOWN = new Set(["exercises", "graded"]);
+  const staysHome = (key) => typeof key === "string" && key !== "" && !SHOWN.has(key.split(":")[0]);
+  const gradedAt = (key) => (G ? G.bases.findIndex((b) => `graded:${lib.slug(b.split("/").pop())}` === key) : -1);
   const works = [], workIds = new Map(), repos = new Map();
   // Which works are from the same project, as r1, r2: the dashboard counts kinds of work like the harness, without a name.
   const repoId = (key) => { const r = lib.repoOf(key); if (!r) return null; if (!repos.has(r)) repos.set(r, `r${repos.size + 1}`); return repos.get(r); };
@@ -315,13 +317,14 @@ export async function build(project, { previous = null, todo = null } = {}) {
     if (!["exercises", "graded", "pbi", "design", "own", "repo"].includes(kind)) return null;
     const shown = SHOWN.has(kind) && kind !== "exercises";
     const item = items.find((x) => x.key === key);
-    const title = shown ? scrub(item?.title ?? (G ? G.bases[0].split("/").pop() : null), "work.title") : null;
+    const assignment = Math.max(0, gradedAt(key));
+    const title = shown ? scrub(item?.title ?? (G ? G.bases[assignment].split("/").pop() : null), "work.title") : null;
     // builder: who built it once it is done, and until then who may build it now.
-    const builtBy = (p) => (p.state !== "done" ? workFile.builderOf(data, p, { graded: shown })
+    const builtBy = (p) => (p.state !== "done" ? workFile.builderOf(data, p, { graded: shown, aiLevel: G?.levels[assignment].aiLevel ?? 1 })
       : events.some((e) => e.type === "delegated" && e.work === key && lib.slug(e.part) === lib.slug(p.name)) ? "claude" : "learner");
     const parts = (item?.parts ?? []).map((p) => ({
       name: shown ? scrub(p.name, "work.part") : null, state: p.state === "done" ? "done" : "open", doneAt: Number(p.doneAt) ? new Date(Number(p.doneAt)).toISOString() : null,
-      builder: builtBy(p), skills: (p.skills ?? []).filter(knownSkill), claudeLines: Number(p.claudeLines) || 0,
+      builder: builtBy(p), skills: (p.skills ?? []).filter(knownSkill), claudeLines: workFile.claudeLinesIn(key, p.name, events),
     }));
     const w = { id: `w${works.length + 1}`, kind, repo: repoId(key), title, parts };
     const entry = { id: w.id, item, w };
@@ -397,9 +400,10 @@ export async function build(project, { previous = null, todo = null } = {}) {
   }
 
   // The reason of an override for a sensitive skill stays home, like the texts of its tasks (security review V6):
-  // "I need the fix for the SQLi in the refund search" says where an employer's code is vulnerable.
+  // "I need the fix for the SQLi in the refund search" says where an employer's code is vulnerable. The same for a reason or
+  // a note that was typed in a PBI, a design or own work.
   const overrides = events.filter((e) => e.type === "override").map((e) => {
-    const withheld = e.skill !== "*" && lib.isSensitive(data, e.skill);
+    const withheld = (e.skill !== "*" && lib.isSensitive(data, e.skill)) || staysHome(e.work);
     return {
       at: e.at, skill: e.skill === "*" ? "*" : knownSkill(e.skill), minutes: Number(e.minutes ?? 0),
       reason: withheld ? null : scrub(e.reason ?? null, "override.reason"), ...(withheld ? { withheld: true } : {}),
@@ -498,7 +502,7 @@ export async function build(project, { previous = null, todo = null } = {}) {
     history: (s.history ?? []).filter((h) => !(h.from && h.to && h.from === h.to)).map((h) => ({
       // A free note of a sensitive skill stays home too; a fixed note of the harness (notes) is safe.
       at: h.at, changedAt: h.to ? lib.levelChangeAt(s, h, events) : null, from: h.from ?? null, to: h.to,
-      note: lib.isSensitive(data, s.id) && !notesOf(h.note ?? null) ? null : scrub(h.note ?? null, "skill.history"),
+      note: (lib.isSensitive(data, s.id) || staysHome(h.work)) && !notesOf(h.note ?? null) ? null : scrub(h.note ?? null, "skill.history"),
       notes: notesOf(h.note ?? null), auto: h.auto === true, placement: h.placement === true, kind: kindOf(h, s),
       task: h.placement ? placementOf(s, h) : null })),
   }));
@@ -544,7 +548,7 @@ export async function build(project, { previous = null, todo = null } = {}) {
     // Review of 24 Dec (#86-#88): the works with their parts, what Claude built, and the AI level of graded work (never who
     // approved level 2). exports: every moment the dashboard was updated and the number of diary sessions then, for "what is
     // new since the previous update".
-    works, delegated, graded: G ? { aiLevel: G.aiLevel } : null, exports: [],
+    works, delegated, graded: G ? { aiLevel: Math.max(...G.levels.map((x) => x.aiLevel)) } : null, exports: [],
   };
   const before = Array.isArray(previous?.exports) ? previous.exports : [{ at: previous?.exportedAt, diary: previous?.diary?.length }];
   out.exports = [...before, { at: out.exportedAt, diary: diary.length }].filter((x) => typeof x?.at === "string" && !Number.isNaN(Date.parse(x.at)))

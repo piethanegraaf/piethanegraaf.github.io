@@ -14,10 +14,10 @@ import path from "node:path";
 import {
   loadSkills, levelForPath, skillForPath, isOverrideActive, logEvent, rel, isHarnessPath,
   codeExtRe, buildRes, PROTECTED, levelName, t, ROOT, isRecordFile, gradedOf, isGradedPath, isGradedDir, mentionsGraded, protectedDirOf, holdsProtected, isUserHarnessPath,
-  loadSession, saveSession, sessionExists, HOST_DIR, findSkill, effectiveLevel, realPath,
+  loadSession, HOST_DIR, findSkill, effectiveLevel, realPath, aiLevelAt, gradedKey, claudeWritesOf, isExerciseDir, keptGraded,
 } from "./lib.mjs";
 import { parseCommand, commandName } from "./shell.mjs";
-import { currentWork, partsOfFile, partsUnder, partLevel, buildLevel, shortTitle, noteClaudeInPart } from "./work.mjs";
+import { currentWork, partsOfFile, partsUnder, partLevel, buildLevel, shortTitle } from "./work.mjs";
 import { addedLines, noteClaudeLines, noteClaudeFile, skillsIn } from "./code-skills.mjs";
 
 const ALLOW = Object.freeze({ decision: "allow" });
@@ -38,6 +38,8 @@ function writesFiles(argv, raw) {
   if (WRITE_PROGRAMS.has(name)) return true;
   if (name === "sed" && argv.some((a) => /^-[a-z]*i/i.test(a) || a === "--in-place")) return true;
   if (name === "perl" && argv.some((a) => /^-[a-z]*i/.test(a))) return true;
+  // find -delete, or find -exec with a program that does more than read.
+  if (name === "find" && argv.some((a, i) => /^-(delete|fprintf?|fprint0|fls)$/.test(a) || (/^-(exec|execdir|ok|okdir)$/.test(a) && !HOOK_READERS.has(commandName(argv[i + 1]))))) return true;
   // "git stash list" and "git stash show" only read (review of 13 Nov, night, #60).
   if (name === "git" && /^stash$/i.test(argv[1] ?? "") && /^(list|show)$/i.test(argv[2] ?? "")) return false;
   if (name === "git" && /^(checkout|restore|reset|stash|apply|rm|mv|clean)$/i.test(argv[1] ?? "")) return true;
@@ -79,6 +81,14 @@ const GRADED_WRITE_PROGRAMS = new Set(["mkdir", "md", "rmdir", "rd", "patch", "u
 // git commands that only read. Every other git command (add, commit, push, switch, init ...) changes the repo.
 const GIT_READ = new Set(["status", "log", "diff", "show", "blame", "grep", "ls-files", "ls-tree", "rev-parse", "describe",
   "shortlog", "reflog", "cat-file", "help", "version", "--version"]);
+// The GitHub CLI: only looking is reading. A pull request, a merge or an API call that sends something is the student's.
+function ghReadOnly(args) {
+  const words = args.filter((a) => !/^-/.test(a));
+  if (words[0] === "api") return !args.some((a, i) => /^(-f|-F|--field|--raw-field|--input)(=|$)/.test(a) || (/^(-X|--method)$/.test(a) && !/^get$/i.test(args[i + 1] ?? "")) || /^(-X|--method=)(?!get$)./i.test(a));
+  return !words.length || /^(view|list|status|diff|checks|watch|browse)$/.test(words[1] ?? words[0]) || /^(search|status|browse|version|help)$/.test(words[0]);
+}
+// dotnet commands that write code or run a script of their own: no fixed tooling, and no build either.
+const DOTNET_WRITES = /^(ef|aspnet-codegenerator|script|fsi|csi|tool|user-secrets)$/i;
 // Subcommands that only read with some arguments (review of 13 Nov, night, #60): "git remote -v" was refused
 // as a write in graded work. `rest` = the arguments after the subcommand.
 function gitReadOnly(sub, rest) {
@@ -158,25 +168,23 @@ function describe(level, skill) {
 function notYet(data, file, lines, graded) {
   return skillsIn(data, [{ file, lines }]).map((x) => findSkill(data, x.id)).filter((s) => s && buildLevel(data, s, { graded }) !== "L4");
 }
-// Claude's lines are never the learner's work: they go in the baseline of the code (code-skills.mjs), in the session and,
-// for a part of the work, with that part. `built`: Claude builds this part itself (every skill on L4).
-// `n`: the number of lines for the log (a write that only removes lines has no new ones).
-function noteWrite(req, file, lines, { n = lines.length, workKey = null, parts = [], built = false, graded = false } = {}) {
-  if (!n) return;
+// Claude's lines are never the learner's work: they go in the baseline of the code (code-skills.mjs), in the events and,
+// for a part of the work, with that part. `built`: Claude builds this part itself (every skill on L4). `row`: the
+// assignment whose AI-use log needs a row for it (graded.mjs). `n`: the number of lines for the log (a write that only
+// removes lines has no new ones). The guard only ever adds to a file, and never writes the session or the work: it runs
+// several times at once when Claude writes several files, and would overwrite what another one just wrote. Returns
+// whether the event was written.
+function noteWrite(req, file, lines, { n = lines.length, workKey = null, parts = [], built = false, row = null } = {}) {
+  if (!n) return true;
+  const part = parts[0]?.name ?? null;
+  const ok = logEvent({ type: "claude-write", file, lines: n, ...(part ? { part, work: workKey } : {}), ...(built ? { built: true } : {}),
+    ...(row ? { row, skills: [...new Set(parts.flatMap((p) => p.skills))] } : {}), session: req.sessionId ?? null });
   noteClaudeLines(file, lines);
-  const part = parts[0]?.name ?? null, sid = req.sessionId ?? null;
-  logEvent({ type: "claude-write", file, lines: n, ...(part ? { part } : {}), ...(built ? { built: true } : {}), ...(graded ? { graded: true } : {}), session: sid });
-  if (part) noteClaudeInPart(workKey, part, n);
-  if (!sid || !sessionExists(sid)) return;
-  const st = loadSession(sid);
-  st.claudeWrites = [...(Array.isArray(st.claudeWrites) ? st.claudeWrites : []), { file, lines: n, ...(built && part ? { part, graded } : {}) }].slice(-100);
-  if (graded) st.gradedBuilt = [...(Array.isArray(st.gradedBuilt) ? st.gradedBuilt : []), { part, file, lines: n, skills: [...new Set(parts.flatMap((p) => p.skills))] }].slice(-60);
-  saveSession(sid, st);
+  return ok;
 }
 // Does Claude build a confirmed part in this session, since the last task? Then it may also build, test and run that work
 // (not check.mjs: that one is the learner's test run and logs tasks). In graded work only for a part of that work.
-const claudeBuilds = (sid, { graded = false } = {}) => Boolean(sid && sessionExists(sid)
-  && (loadSession(sid).claudeWrites ?? []).some((x) => x.part && (!graded || x.graded)));
+const claudeBuilds = (sid, { graded = false } = {}) => Boolean(sid) && claudeWritesOf(loadSession(sid), sid).some((x) => x.part && x.built && (!graded || x.row));
 // Building, testing and running only looks. A command that rewrites code (dotnet format) or changes the project (new,
 // add, remove) reaches the learner's files too, so for those the files themselves decide.
 const REWRITES = /^(format|fmt|fix|new|add|remove|rm|sln|exec|publish|pack|init|install|uninstall|update|upgrade|generate)$/i;
@@ -187,16 +195,24 @@ function onlyLooks(name, args) {
 }
 // A Markdown file in graded work: Claude may only change its diagrams (```mermaid blocks) and headings, never a text.
 const besideDiagrams = (s) => String(s).replace(/```mermaid[\s\S]*?(```|$)/g, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^#{1,6}\s/.test(l)).join("\n");
-function onlyDiagram(file, from, to) {
-  if (typeof from !== "string" || typeof to !== "string") return false;
-  // A file with Windows line ends is edited with \n in the old and new text.
-  const lf = (s) => s.replace(/\r\n/g, "\n");
-  const before = lf(from), after = lf(to);
-  let old = "";
-  try { old = lf(fs.readFileSync(path.resolve(ROOT, file), "utf8")); } catch { /* a new file */ }
-  if (before && !old.includes(before)) return false;
-  const next = before === old ? after : old.replace(before, () => after);
-  return /```mermaid/.test(next) && besideDiagrams(next) === besideDiagrams(old);
+const onlyDiagram = (full) => Boolean(full) && /```mermaid/.test(full.after) && besideDiagrams(full.after) === besideDiagrams(full.before);
+// The file before and after an edit, { before, after }, or null when the old text is not in it. An edit can be a piece of a
+// line ("IPersoon" -> "Persoon") or every place at once: what it does shows only in the whole file. The adapter gives the
+// edits in order; a file with Windows line ends is edited with \n in the old and new text.
+function wholeText(file, edits) {
+  if (!Array.isArray(edits) || !edits.length) return null;
+  const lf = (s) => String(s ?? "").replace(/\r\n/g, "\n");
+  let before = "";
+  try { before = lf(fs.readFileSync(path.resolve(ROOT, file), "utf8")); } catch { /* a new file */ }
+  let after = before;
+  for (const e of edits) {
+    if (e.whole) { after = lf(e.new); continue; }
+    const old = lf(e.old);
+    if (!old) { if (after) return null; after = lf(e.new); continue; }
+    if (!after.includes(old)) return null;
+    after = e.all ? after.split(old).join(lf(e.new)) : after.replace(old, () => lf(e.new));
+  }
+  return { before, after };
 }
 
 // Why a part is the learner's: its skills that are not on L4, with their level.
@@ -212,8 +228,8 @@ function judge(req) {
   try {
     data = loadSkills();
   } catch {
-    // Fail closed for code: if the record is unreadable, all project code counts as L2.
-    data = { settings: { defaultLevel: "L2" }, skills: [] };
+    // Fail closed for code: if the record is unreadable, all project code counts as L2, and graded work stays graded.
+    data = { settings: { defaultLevel: "L2", graded: keptGraded() }, skills: [] };
   }
   const CODE_EXT = codeExtRe(data);
   const BUILD_RES = buildRes(data);
@@ -240,11 +256,14 @@ function judge(req) {
     }
     if (isHarnessPath(rel(file))) deny(t("guard.harness"), { tool, file: rel(file) });
     if (isUserHarnessPath(file)) deny(t("guard.userHarness"), { tool, file: shown(file) });
+    // `todo`: the changed text only, for the TODO(human) rule at L1. The lines are judged in the whole file.
     const before = req.todo?.before, after = req.todo?.after;
+    const full = file ? wholeText(file, req.edits) : null;
     const r = file ? rel(file) : null;
-    const lines = typeof after === "string" ? addedLines(before ?? "", after) : [];
-    const removed = typeof before === "string" && typeof after === "string" ? addedLines(after, before) : [];
-    const changed = lines.length || (typeof before === "string" && typeof after === "string" && before !== after ? Math.max(1, removed.length) : 0);
+    const [was, now] = full ? [full.before, full.after] : [before, after];
+    const lines = typeof now === "string" ? addedLines(was ?? "", now) : [];
+    const removed = typeof was === "string" && typeof now === "string" ? addedLines(now, was) : [];
+    const changed = lines.length || (typeof was === "string" && typeof now === "string" && was !== now ? Math.max(1, removed.length) : 0);
     // The confirmed parts of the work this file belongs to (#86).
     const work = r !== null && r !== "" ? currentWork(data) : null;
     const parts = work?.item ? partsOfFile(work.item, r) : [];
@@ -263,13 +282,15 @@ function judge(req) {
     // 2) Graded work: every file, inside or outside this project (#54), whatever the level. On AI level 2 (#87) Claude may
     // write the code of a confirmed part with every skill on L4, or its diagram; never the AI-use log or another text.
     if (isGraded) {
-      if (GRADED.aiLevel === 2 && parts.length && level === "L4" && changed) {
+      // An edit whose old text is not in the file cannot be judged there (opencode gives whole lines and no edits).
+      if (aiLevelAt(GRADED, file) === 2 && parts.length && level === "L4" && changed && (full || !req.edits)) {
         const log = realPath(GRADED.logDir), inLog = path.relative(log, realPath(path.resolve(ROOT, r)));
         const outside = inLog.startsWith("..") || path.isAbsolute(inLog);
-        const kindOk = CODE_EXT.test(file) || (/\.md$/i.test(file) && parts.some((p) => p.skills.some((id) => /^uml\./.test(id))) && onlyDiagram(file, before, after));
+        const kindOk = CODE_EXT.test(file) || (/\.md$/i.test(file) && parts.some((p) => p.skills.some((id) => /^uml\./.test(id))) && onlyDiagram(full));
         if (outside && kindOk) {
           denyNotYet();
-          noteWrite(req, r, lines, { n: changed, workKey: work.key, parts, built: true, graded: true });
+          // Without a line in the AI-use log it may not happen.
+          if (!noteWrite(req, r, lines, { n: changed, workKey: work.key, parts, built: true, row: gradedKey(GRADED, file) })) gradedDeny(t("guard.what.gradedNoLog"), { tool, file: shown(file) });
           return ALLOW;
         }
       }
@@ -366,6 +387,14 @@ function judge(req) {
       try { return fs.statSync(abs).isDirectory(); } catch { return !/\.[A-Za-z0-9]{1,8}$/.test(w); }
     };
 
+    // The paths a build names: a word that looks like a path or exists here ("dotnet test Shop.Tests"), also as the value
+    // of an option ("--project=src/Shop"). Not the subcommand, and not what comes after "--" (that is for the program).
+    const buildPaths = (name, args, cwd) => {
+      const end = args.indexOf("--");
+      const words = (end === -1 ? args : args.slice(0, end)).map((a) => /^--?[\w-]+=(.+)$/.exec(a)?.[1] ?? a).filter((a) => !/^-/.test(a) && !/^https?:/i.test(a));
+      const exists = (a) => { try { return fs.existsSync(resolvePath(cwd, a)); } catch { return false; } };
+      return words.slice(name === "dotnet" ? 1 : 0).filter((a) => looksLikePath(a) || exists(a));
+    };
     // Which skills does this command touch? Per simple command: the working directory at that point
     // (cd, pushd, Set-Location) plus the paths in its arguments. A directory gets a probe file inside it.
     const hits = new Map(); // skill id (and parts) -> { level, skill, parts, building, byTool }
@@ -426,7 +455,11 @@ function judge(req) {
         const kind = gradedTooling(name, args, redirects, cwd);
         const aboutGraded = kind && (kind === "commit-log" || isGradedDir(data, cwd, ROOT, GRADED) || mentionsGraded(GRADED, raw)
           || args.some((a) => !/^-/.test(a) && isGradedPath(data, resolvePath(cwd, a), ROOT, GRADED)));
-        if (aboutGraded) { allowedTooling.push(raw.trim().replace(/\s+/g, " ").slice(0, 200)); continue; }
+        if (aboutGraded) {
+          const at = [cwd, ...args.filter((a) => !/^-/.test(a)).map((a) => resolvePath(cwd, a))].find((p) => isGradedDir(data, p, ROOT, GRADED));
+          allowedTooling.push({ cmd: raw.trim().replace(/\s+/g, " ").slice(0, 200), row: gradedKey(GRADED, at ?? null) });
+          continue;
+        }
       }
       // Writes: redirect targets, plus the files named by a command that writes (cp, sed -i, Set-Content ...).
       const targets = redirects.filter((r) => !NOWHERE.test(r)).map((r) => resolvePath(cwd, r));
@@ -538,17 +571,21 @@ function judge(req) {
           // git: a command that changes the repo, in a graded folder (git -C <dir> or the working folder).
           if (name === "git") {
             let k = 0, dir = cwd, dirUnknown = !cwdKnown;
+            const others = []; // --git-dir and --work-tree: the repo can be another folder than this one
             while (k < args.length && /^-/.test(args[k])) {
+              const eq = /^--(?:git-dir|work-tree)=(.*)$/.exec(args[k]);
               if (/^-C$/.test(args[k])) {
                 const w = args[k + 1] ?? ".";
                 dirUnknown = expand(w, cwd).unknown !== -1 && mayBeGraded(cwd, w);
                 dir = resolvePath(cwd, w);
-              }
+              } else if (eq || /^--(git-dir|work-tree)$/.test(args[k])) others.push(eq ? eq[1] : args[k + 1] ?? ".");
               k += /^-(C|c)$/.test(args[k]) || /^--(git-dir|work-tree)$/.test(args[k]) ? 2 : 1;
             }
             const sub = (args[k] ?? "").toLowerCase();
-            if (sub && !gitReadOnly(sub, args.slice(k + 1)) && (dirUnknown || isGradedDir(data, dir, ROOT, GRADED) || names)) { unresolved = dirUnknown; return true; }
+            if (sub && !gitReadOnly(sub, args.slice(k + 1)) && (dirUnknown || isGradedDir(data, dir, ROOT, GRADED) || others.some((w) => mayBeGraded(dir, w)) || names)) { unresolved = dirUnknown; return true; }
           }
+          if (name === "gh" && !ghReadOnly(args) && (!cwdKnown || isGradedDir(data, cwd, ROOT, GRADED) || names)) return true;
+          if (name === "dotnet" && DOTNET_WRITES.test(args.find((a) => !/^-/.test(a)) ?? "") && (!cwdKnown || isGradedDir(data, cwd, ROOT, GRADED) || names)) return true;
           // Inline code (node -e, python -c ...): in a graded folder, or naming one.
           const inline = INLINE_CODE.find(([prog]) => prog === name);
           if (inline && args.some((a) => inline[1].test(a)) && (!cwdKnown || isGradedDir(data, cwd, ROOT, GRADED) || names)) return true;
@@ -566,39 +603,28 @@ function judge(req) {
         continue;
       }
       // Builds: a build pattern that matches at the START of the command (the program itself), or check.mjs run by node.
-      const line = [name, ...args].join(" ");
+      // Also with options in between: "dotnet -d test".
       const isCheck = name === "node" && args.some((a) => !/^-/.test(a) && commandName(a) === "check.mjs");
-      const isBuild = isCheck || BUILD_RES.some((re) => re.exec(line)?.index === 0);
+      const isBuild = isCheck || [args, args.filter((a) => !/^-/.test(a))].some((list) => BUILD_RES.some((re) => re.exec([name, ...list].join(" "))?.index === 0));
       if (!isBuild) continue;
+      // What it builds: the folder after check.mjs, the paths the build names, or else the working directory.
+      const k = args.findIndex((a) => commandName(a) === "check.mjs");
+      const named = isCheck ? [args[k + 1] && !/^-/.test(args[k + 1]) ? args[k + 1] : "."] : buildPaths(name, args, cwd);
+      const all = named.length ? named.map((a) => resolvePath(cwd, a)) : [cwd];
+      // On what Claude builds itself (#86, #87): the project of its part, not an exercise and not another repo.
+      const ownProject = all.every((abs) => { const r = rel(abs); return r !== null && ![r, path.posix.dirname(r)].some((d) => isExerciseDir(data, d)); });
       // Graded work: building or testing it is the student's own step too, as at L2 (#49).
       if (GRADED) {
-        const k = args.findIndex((a) => commandName(a) === "check.mjs");
-        const dirs = isCheck ? [args[k + 1] && !/^-/.test(args[k + 1]) ? args[k + 1] : "."]
-          : args.filter((a) => !/^-/.test(a) && !/^https?:/i.test(a) && looksLikePath(a));
-        const all = dirs.length ? dirs.map((a) => resolvePath(cwd, a)) : [cwd];
-        const unknown = dirs.length ? dirs.some((a) => unresolvedWordAt(cwd, a) && mayBeGraded(cwd, a)) : !cwdKnown;
+        const unknown = named.length ? named.some((a) => unresolvedWordAt(cwd, a) && mayBeGraded(cwd, a)) : !cwdKnown;
         if (unknown || all.some((d) => isGradedPath(data, d, ROOT, GRADED) || isGradedDir(data, d, ROOT, GRADED))) {
           // On AI level 2 Claude tests the part it builds itself (#87).
-          if (!unknown && !isCheck && GRADED.aiLevel === 2 && onlyLooks(name, args) && claudeBuilds(req.sessionId, { graded: true })) continue;
+          if (!unknown && !isCheck && ownProject && all.every((d) => aiLevelAt(GRADED, d) === 2) && onlyLooks(name, args) && claudeBuilds(req.sessionId, { graded: true })) continue;
           gradedDeny(t("guard.what.gradedBuild"), { tool, cmd: short, building: true });
         }
       }
       // Claude builds a confirmed part of this work (#86): then it also builds and tests it.
-      if (!isCheck && onlyLooks(name, args) && claudeBuilds(req.sessionId)) continue;
-      if (isCheck) {
-        // check.mjs [folder]: the folder after the script, or the working directory.
-        const k = args.findIndex((a) => commandName(a) === "check.mjs");
-        const folder = args[k + 1] && !/^-/.test(args[k + 1]) ? args[k + 1] : ".";
-        addPath(path.join(resolvePath(cwd, folder), "__probe__.cs"), true);
-        continue;
-      }
-      // The paths the build names, or else the working directory.
-      const named = args.filter((a) => !/^-/.test(a) && !/^https?:/i.test(a) && looksLikePath(a));
-      if (!named.length) addPath(path.join(cwd, "__probe__.cs"), true);
-      for (const a of named) {
-        const abs = resolvePath(cwd, a);
-        addPath(CODE_EXT.test(a) ? abs : path.join(abs, "__probe__.cs"), true);
-      }
+      if (!isCheck && ownProject && onlyLooks(name, args) && claudeBuilds(req.sessionId)) continue;
+      all.forEach((abs, i) => addPath(named[i] !== undefined && CODE_EXT.test(named[i]) ? abs : path.join(abs, "__probe__.cs"), true));
     }
     for (const [, { level, skill, parts, byTool, building }] of hits) {
       const part = parts[0] ? { part: parts[0].name } : {};
@@ -611,17 +637,8 @@ function judge(req) {
     // Code this command writes is Claude's, and the guard does not see its lines: nothing in those files counts as typed by
     // the learner until the next task.
     noteClaudeFile([...written]);
-    // Allowed tooling in graded work (#55): the Stop hook writes a row per command in the AI-use log.
-    if (allowedTooling.length) {
-      const sid = req.sessionId ?? null;
-      const cmds = allowedTooling.map((c) => c.split(os.homedir()).join("~"));
-      for (const c of cmds) logEvent({ type: "graded-tooling", cmd: c, session: sid });
-      if (sid) {
-        const st = loadSession(sid);
-        st.gradedTooling = [...(Array.isArray(st.gradedTooling) ? st.gradedTooling : []), ...cmds].slice(-20);
-        saveSession(sid, st);
-      }
-    }
+    // Allowed tooling in graded work (#55): every command gets a row in the AI-use log of that assignment.
+    for (const x of allowedTooling) logEvent({ type: "graded-tooling", cmd: x.cmd.split(os.homedir()).join("~"), row: x.row, session: req.sessionId ?? null });
   }
   return ALLOW;
 }

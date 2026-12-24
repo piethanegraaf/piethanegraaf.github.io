@@ -41,7 +41,7 @@ import {
 } from "../core/lib.mjs";
 import { EXPLAIN_MARK, idsIn } from "../core/patterns.mjs";
 import { completeTask, coveredUses, placeByUse, askAbout, titles } from "../core/task.mjs";
-import { currentWork, workLines, workForClaude, openParts, partByName, isWholePart, finishPart } from "../core/work.mjs";
+import { currentWork, workLines, workForClaude, openParts, partByName, isWholePart, finishPart, workOfTask } from "../core/work.mjs";
 
 const [cmd, ...args] = process.argv.slice(2);
 const data = loadSkills();
@@ -152,7 +152,7 @@ switch (cmd) {
     }
     s.level = lvl;
     scheduleOnLevel(data, s);
-    s.history = [...(s.history ?? []), { at: today(), atIso: new Date().toISOString(), from, to: lvl, note: note.join(" ") || undefined }];
+    s.history = [...(s.history ?? []), { at: today(), atIso: new Date().toISOString(), from, to: lvl, note: note.join(" ") || undefined, ...(note.length ? { work: workOfTask(data) } : {}) }];
     if (s.placement === "pending") s.placement = "done";
     saveSkills(data);
     logEvent({ type: "level", skill: s.id, from, to: lvl, note: note.join(" ") });
@@ -211,7 +211,7 @@ switch (cmd) {
     // A task of another family: the learner started another exercise, so open tasks lapse (S1).
     const lapsed = lapseTasks("other-exercise", (x) => familyOf(findSkill(data, x.skill)) === familyOf(s), sid);
     // A part of the work with exactly this name is finished with it (#86).
-    const work = currentWork(data, { st });
+    const work = currentWork(data);
     const text = what.join(" ") || undefined;
     const part = text ? partByName(work.item, text, { short: true }) : null;
     const r = completeTask(data, st, { skill: s, source: "done", what: text, session: sid, part });
@@ -313,7 +313,7 @@ switch (cmd) {
     const minutes = Math.max(1, Math.min(240, Number(minRaw) || 30));
     if (!reason.length) exit("cli.override.noReason");
     const o = addOverride(id, minutes, reason.join(" "));
-    logEvent({ type: "override", skill: id, minutes, reason: o.reason });
+    logEvent({ type: "override", skill: id, minutes, reason: o.reason, work: workOfTask(data) });
     console.log(t("cli.override.done", { id, until: new Date(o.until).toLocaleTimeString(language() === "en" ? "en-GB" : "nl-NL") }));
     break;
   }
@@ -371,15 +371,18 @@ switch (cmd) {
         if (!val || /[\r\n<>|"]/.test(val) || val.length > 260) exit("cli.graded.usage");
         const p = clean(val);
         if (sub === "add" && !g.paths.includes(p)) g.paths.push(p);
-        if (sub === "remove") g.paths = g.paths.filter((x) => x !== p);
+        // With the path its approval goes: when it comes back, it starts on level 1 again.
+        if (sub === "remove") for (const k of ["paths", "approvedPaths"]) if (Array.isArray(g[k])) g[k] = g[k].filter((x) => x !== p);
       } else if (sub === "maxRung" && /^[0-4]$/.test(val)) g.maxRung = Number(val);
       else if (sub === "aiLevel" && /^[01]$/.test(val)) g.aiLevel = Number(val);
       else if (sub === "aiLevel" && /^2(\s|$)/.test(val)) {
         // AI level 2 (review of 24 Dec, #87): Claude may build what the learner has on L4. The rules of the course decide
-        // that, not the harness: so it asks who approved it and when, and keeps that text for the AI-use log.
+        // that, not the harness: so it asks who approved it and when, and keeps that text for the AI-use log. The approval
+        // is for the assignments of now: one that is added later needs its own.
         const approval = val.replace(/^2\s*/, "").replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
         if (approval.length < 10 || approval.length > 300 || /[<>|]/.test(approval)) exit("cli.graded.approval");
-        Object.assign(g, { aiLevel: 2, approval, approvedAt: today() });
+        if (!g.paths.length) exit("cli.graded.noPath");
+        Object.assign(g, { aiLevel: 2, approval, approvedAt: today(), approvedPaths: [...g.paths] });
       }
       else if (sub === "logDir" && val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))) g.logDir = clean(val);
       else exit("cli.graded.usage");
@@ -390,8 +393,11 @@ switch (cmd) {
       saveSkills(data);
       logEvent({ type: "setting", key, value: sub === "off" ? "off" : `${sub} ${val}`.trim() });
       const G = gradedOf(data);
-      console.log(G ? t(G.aiLevel === 2 ? "cli.graded.now2" : "cli.graded.now", { paths: G.paths.join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
+      console.log(G ? t(G.aiLevel === 2 ? "cli.graded.now2" : "cli.graded.now", { paths: G.paths.filter((p, i) => G.levels[i].aiLevel === G.aiLevel).join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
         : t("cli.graded.off"));
+      // An assignment without the approval of the others stays on level 1.
+      const others = G ? G.paths.filter((p, i) => G.levels[i].aiLevel !== G.aiLevel) : [];
+      if (others.length) console.log(t("cli.graded.others", { paths: others.join(", "), level: G.aiLevel === 2 ? 1 : 2 }));
       if (G?.aiLevel === 2 && sub === "aiLevel" && fs.existsSync(path.join(G.logDir, "README.md"))) console.log(t("cli.graded.readme2", { file: path.join(G.logDir, "README.md") }));
       break;
     }

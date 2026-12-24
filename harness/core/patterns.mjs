@@ -146,9 +146,17 @@ const PROMOTE_NO = any(
   String.raw`^\s*(no|not now|no,?\s+later|not yet|don'?t promote)[\s.!]*$`,
 );
 const SKILL_ID = /#?\b([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\b/i;
+// A doubt, a condition or a "not" behind the yes: "ja, doorzetten lijkt me nog te vroeg" (review of 24 Dec). Then it is no
+// yes ("unclear") and the harness asks again. "Ja, doorzetten maar" and "ja, doorzetten en verder met 09" are.
+const DOUBT = any(
+  String.raw`\b(niet|nog|geen|niets|behalve|liever|eerst|later|straks|morgen|vroeg|wacht|twijfel\w*|misschien|lijkt|denk|alleen|pas|tenzij|als|mits|toch|bijna)\b|\bmaar\s+\S`,
+  String.raw`\b(not|yet|but|except|rather|first|later|tomorrow|early|wait|maybe|perhaps|think|only|unless|if|almost|however)\b|n't\b`,
+);
+const yesOrDoubt = (s, re) => { const m = s.match(re); return !m ? null : DOUBT.test(s.slice(m.index + m[0].length)) ? "unclear" : "yes"; };
 export function promotionAnswer(text) {
   const s = String(text ?? "");
-  if (PROMOTE_YES.test(s)) return { answer: "yes", id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
+  const yes = yesOrDoubt(s, PROMOTE_YES);
+  if (yes) return { answer: yes, id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
   if (PROMOTE_NO.test(s)) return { answer: "no", id: null };
   return null;
 }
@@ -161,7 +169,8 @@ const MICRO_YES = any(
 );
 export function microAnswer(text) {
   const s = String(text ?? "");
-  if (MICRO_YES.test(s)) return { answer: "yes", id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
+  const yes = yesOrDoubt(s, MICRO_YES);
+  if (yes) return { answer: yes, id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
   if (PROMOTE_NO.test(s)) return { answer: "no", id: null };
   return null;
 }
@@ -173,6 +182,9 @@ const CATCHUP_YES = any(
   String.raw`^\s*yes,?\s+catch\s*(it\s+)?up\b`,
 );
 const BARE_YES = /^\s*(ja|yes|ok[eé]?|graag|sure)[\s.!]*$/i;
+// "ja", "klopt" or "that's right" as the answer to a question of the harness, without a "not" or a doubt behind it.
+const AGREES = any(String.raw`^\s*(ja,?\s+)?((dat|dit|het)\s+)?klopt\b`, String.raw`^\s*(yes,?\s+)?(that'?s\s+)?(correct|right)\b`);
+export const agrees = (text) => BARE_YES.test(String(text ?? "")) || yesOrDoubt(String(text ?? ""), AGREES) === "yes";
 export function catchUpAnswer(text, { first = false } = {}) {
   const s = String(text ?? "");
   if (CATCHUP_YES.test(s) || (first && BARE_YES.test(s))) return { answer: "yes" };
@@ -235,14 +247,18 @@ export function parsePartMark(name, body) {
   return { name: String(name).replace(/\s+/g, " ").trim(), ids: [...new Set(idsIn(rest))], drop: /(^|\s)(vervalt|dropped)(\s|$)/i.test(rest),
     files: files.split(",").map((f) => f.trim().replace(/\\/g, "/")).filter(Boolean) };
 }
-// The learner's answer to the parts the harness showed: "ja, klopt" or "yes, correct"; a bare "ja" only right after it.
+// The learner's answer to the parts the harness showed. It opens files for Claude, so a yes is a message that says nothing
+// else: "ja, klopt" or "yes, correct" (review of 24 Dec: "ja klopt, behalve Gebruikers" confirmed everything). A yes with
+// something added, or a bare "ja", is "unclear"; a yes later than the next message is "again". Then the harness asks.
 const PLAN_YES = any(
-  String.raw`^\s*ja,?\s+(dat\s+|dit\s+|het\s+|zo\s+)?klopt\b`,
-  String.raw`^\s*(yes,?\s+(that'?s\s+|this\s+is\s+)?(correct|right)|that'?s\s+right)\b`,
+  String.raw`^\s*(ja,?\s+)?((dat|dit|het|zo)\s+)?klopt(\s+(zo|helemaal|allemaal|precies))?(\W+(dank\s?je(\s?wel)?|bedankt|top|prima|mooi|super|perfect))?[^a-z0-9?]*$`,
+  String.raw`^\s*(yes,?\s+)?((that|this|it)('?s|\s+is)\s+)?(all\s+)?(correct|right)(\W+(thanks|thank\s+you|great|perfect))?[^a-z0-9?]*$`,
 );
+const PLAN_LIKE = any(String.raw`^\s*(ja\b[^?]{0,40}\bklopt\b|(dat\s+)?klopt\s*([,.!]|(maar|behalve|bijna|niet)\b))`, String.raw`^\s*(yes\b[^?]{0,40}|that'?s\s+)\b(right|correct)\b`);
 export function planAnswer(text, { fresh = false } = {}) {
   const s = String(text ?? "");
-  if (PLAN_YES.test(s) || (fresh && BARE_YES.test(s))) return { answer: "yes" };
+  if (PLAN_YES.test(s)) return { answer: fresh ? "yes" : "again" };
+  if (PLAN_LIKE.test(s) || (fresh && BARE_YES.test(s))) return { answer: "unclear" };
   if (fresh && PROMOTE_NO.test(s)) return { answer: "no" };
   return null;
 }

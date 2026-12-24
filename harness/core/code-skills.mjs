@@ -64,28 +64,54 @@ const LAG = 50;
 const unchangedSince = (f, at) => f.mtime <= at - LAG;
 
 // ---------- The baseline ----------
-export function loadBaseline() {
+// What Claude wrote since the baseline (guard.mjs): one line per write, { at, f: file, l: hashes of its lines }, or without l
+// when the lines are not known (through the shell; f can be a folder, "src/", or "/" for the whole project). This file is
+// only ever added to, because the guard runs several times at once when Claude writes several files.
+const claudeFile = () => baselineFile().replace(/\.json$/, ".claude.jsonl");
+const CLAUDE_LAG = 5000; // a write is noted just before it happens, so also one from right before the baseline
+function claudeSince(at) {
+  let text = "";
+  try { text = fs.readFileSync(claudeFile(), "utf8"); } catch { return []; }
+  return text.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x && typeof x.f === "string" && Number(x.at) >= at - CLAUDE_LAG);
+}
+function noteClaude(list) {
+  if (!list.length) return;
+  const at = Date.now();
   try {
-    const b = JSON.parse(fs.readFileSync(baselineFile(), "utf8"));
-    return b && typeof b === "object" && b.files && Number.isFinite(b.at) ? b : null;
-  } catch { return null; }
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.appendFileSync(claudeFile(), list.map((x) => JSON.stringify({ at, ...x }) + "\n").join(""));
+  } catch { /* never break a hook */ }
+}
+// The baseline with Claude's lines in it (files) and the files Claude changed through the shell (claude).
+export function loadBaseline() {
+  let b = null;
+  try { b = JSON.parse(fs.readFileSync(baselineFile(), "utf8")); } catch { return null; }
+  if (!b || typeof b !== "object" || !b.files || !Number.isFinite(b.at)) return null;
+  b.claude = [];
+  for (const x of claudeSince(b.at)) { if (typeof x.l === "string") b.files[x.f] = (b.files[x.f] ?? "") + x.l; else b.claude.push(x.f); }
+  return b;
 }
 function store(b) {
   try { fs.mkdirSync(STATE_DIR, { recursive: true }); fs.writeFileSync(baselineFile(), JSON.stringify(b) + "\n"); } catch { /* never break a hook */ }
 }
 // Everything that is there now is known. Called after every logged task, and once when there is no baseline yet.
-export function saveBaseline(data, now = Date.now()) {
+// `git`: only because other commits came in. Then lines the learner typed before that are no longer seen as new.
+export function saveBaseline(data, now = Date.now(), { git = false } = {}) {
   const old = loadBaseline(), files = {};
   for (const f of projectFiles(data)) {
     files[f.file] = old && old.files[f.file] !== undefined && unchangedSince(f, old.at) ? old.files[f.file] : pack(linesOf(read(f.file)));
   }
-  store({ at: now, files });
+  store({ at: now, files, ...(git ? { git } : {}) });
+  // The lines Claude wrote before this are in the files now, so a long list can go.
+  try {
+    if (fs.statSync(claudeFile()).size > 512 * 1024) fs.writeFileSync(claudeFile(), claudeSince(now).map((x) => JSON.stringify(x) + "\n").join(""));
+  } catch { /* no list yet */ }
 }
 // A baseline at the start of the work, and a new one after a pull, a merge or another branch: what came in with git may
 // be someone else's work, so it never counts as typed by the learner.
 export function ensureBaseline(data) {
   const b = loadBaseline();
-  if (!b || movedSince(b.at)) saveBaseline(data);
+  if (!b || movedSince(b.at)) saveBaseline(data, Date.now(), { git: Boolean(b) });
 }
 // The lines a write adds: what is in `after` and not yet in `before`.
 export function addedLines(before, after) {
@@ -93,35 +119,24 @@ export function addedLines(before, after) {
   return linesOf(after).filter((l) => !take(known, hashLine(l)));
 }
 // Lines Claude is allowed to write (guard.mjs): from now on known, so they never count as the learner's.
-export function noteClaudeLines(file, lines) {
-  const b = loadBaseline();
-  if (!b || !lines.length) return lines.length;
-  b.files[file] = (b.files[file] ?? "") + pack(lines);
-  store(b);
-  return lines.length;
-}
+export const noteClaudeLines = (file, lines) => noteClaude(lines.length ? [{ f: file, l: pack(lines) }] : []);
 
 // Files Claude changed through the shell (guard.mjs): there the lines are not known, so until the next baseline nothing in
-// them counts as typed by the learner. A name that ends in "/" is a folder ("/" alone: the whole project).
-export function noteClaudeFile(files) {
-  const b = files.length ? loadBaseline() : null;
-  if (!b) return;
-  b.claude = [...new Set([...(Array.isArray(b.claude) ? b.claude : []), ...files.map((f) => f || "/")])].slice(-200);
-  store(b);
-}
+// them counts as typed by the learner. A name that ends in "/" is a folder ("" is the whole project).
+export const noteClaudeFile = (files) => noteClaude(files.map((f) => ({ f: f || "/" })));
 
-// { known, big, files: [{ file, lines }], n }: the lines that are new since the baseline. known: false without a
-// baseline, or when git moved the files since (then nobody knows what the learner typed). Lines of a file that is gone
+// { known, sinceTask, big, files: [{ file, lines }], n }: the lines that are new since the baseline. known: false without a
+// baseline, or when git moved the files since (then nobody knows what the learner typed). sinceTask: false when git moved
+// them before, since the last task: there may have been more. Lines of a file that is gone
 // are not new when they turn up elsewhere: a file that was renamed or split is no new code.
 export function codeDelta(data) {
   const base = loadBaseline();
-  if (!base || movedSince(base.at)) return { known: false, big: false, files: [], n: 0 };
+  if (!base || movedSince(base.at)) return { known: false, sinceTask: false, big: false, files: [], n: 0 };
   const now = projectFiles(data);
   const present = new Set(now.map((f) => f.file));
   const gone = new Map();
   for (const [f, packed] of Object.entries(base.files)) if (!present.has(f)) for (const [h, n] of unpack(packed)) gone.set(h, (gone.get(h) ?? 0) + n);
-  const claude = Array.isArray(base.claude) ? base.claude : [];
-  const byClaude = (f) => claude.some((c) => c === "/" || c === f || (c.endsWith("/") && f.startsWith(c)));
+  const byClaude = (f) => base.claude.some((c) => c === "/" || c === f || (c.endsWith("/") && f.startsWith(c)));
   const files = [];
   let n = 0;
   for (const f of now) {
@@ -130,7 +145,7 @@ export function codeDelta(data) {
     const lines = linesOf(read(f.file)).filter((l) => { const h = hashLine(l); return !take(known, h) && !take(gone, h); });
     if (lines.length) { files.push({ file: f.file, lines }); n += lines.length; }
   }
-  return { known: true, big: n > MAX_DELTA, files, n };
+  return { known: true, sinceTask: !base.git, big: n > MAX_DELTA, files, n };
 }
 
 // ---------- Patterns ----------

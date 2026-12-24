@@ -47,7 +47,7 @@ test("a fresh install: code, data from the map, settings with $CLAUDE_PROJECT_DI
     assert.equal(cmds.length, 5);
     assert.match(settings.hooks.SessionEnd[0].hooks[0].command, /session-end\.mjs"$/);
     for (const c of cmds) assert.match(c, /^node "\$CLAUDE_PROJECT_DIR\/\.claude\/hooks\/[a-z-]+\.mjs"$/);
-    assert.equal(settings.hooks.PreToolUse[0].matcher, "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell");
+    assert.equal(settings.hooks.PreToolUse[0].matcher, "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor");
     assert.ok(!read(d, ".claude/settings.json").includes(d), "no absolute paths");
     assert.equal(settings.promptSuggestionEnabled, false, "prompt suggestions can give away hints (setup review §4)");
 

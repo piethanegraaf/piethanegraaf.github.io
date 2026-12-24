@@ -49,7 +49,7 @@ const HOOKS = [
   { event: "SessionStart", script: "session-start.mjs" },
   { event: "UserPromptSubmit", script: "prompt-gate.mjs" },
   { event: "Stop", script: "reflect-gate.mjs" },
-  { event: "PreToolUse", script: "guard.mjs", matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell" },
+  { event: "PreToolUse", script: "guard.mjs", matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor" },
   // The end of a session, for the catch-up diary at the next start (review of 13 Nov, night, #56).
   { event: "SessionEnd", script: "session-end.mjs" },
 ];
