@@ -83,7 +83,7 @@ They work together in a loop: **the phase decides how help comes, and the rungs 
 2. **The rungs decide the phase.** Each task is logged with the highest rung you needed. That is the evidence:
     - The first task of a new skill sets the starting phase: rung 0 → L3, 1–2 → L2, 3–4 → L1, 5 → L0.
     - **Finished** means every logged task, at any rung. **Succeeded** means at most rung 2. **Independent** means rung 0.
-    - Up: L1 → L2 after three tasks at rung 0–1. L2 → L3 after about 85% succeeded over at least 5 tasks, half of them at rung 0–1. L3 → L4 after rung 0 three times, on at least 2 days and in 2 kinds of work (or with a transfer task). Only L0 → L1 does not use rungs: it needs two worked examples that you explained and predicted correctly.
+    - Up: L1 → L2 after three tasks at rung 0–1. L2 → L3 after about 85% succeeded over at least 5 tasks, half of them at rung 0–1. L3 → L4 after rung 0 three times, on at least 2 days and in 2 situations: two parts of an assignment, or two kinds of work. Only L0 → L1 does not use rungs: it needs two worked examples that you explained and predicted correctly.
     - Down (with `autoDemote`): under 70% succeeded over at least 4 explained tasks, or the last 2 not succeeded. This also holds at L4.
     - At L4 the rung of the next task in your own work decides the review: rung 0 is a pass, 1–2 is shaky, 3–5 is a fail.
 
@@ -115,7 +115,7 @@ flowchart LR
   A2 -->|" no "| D2["Struggling? Under 70%<br/>succeeded over 4+ tasks,<br/>or last 2 not succeeded?"]
   D2 -->|" yes "| DN1((" ↓ L1 "))
   D2 -->|" no "| S2((" stay "))
-  QF -->|" L3 "| A3["Rung 0 three times, on<br/>2+ days and in other<br/>work or a transfer task?"]
+  QF -->|" L3 "| A3["Rung 0 three times, on<br/>2+ days and in<br/>2 situations?"]
   A3 -->|" yes "| U4((" ↑ L4 "))
   A3 -->|" no "| D3["Struggling? Under 70%<br/>succeeded over 4+ tasks,<br/>or last 2 not succeeded?"]
   D3 -->|" yes "| DN2((" ↓ L2 "))
@@ -167,7 +167,7 @@ flowchart LR
 
 - **Purple:** the starting phase of a new skill. **Green ↑:** promotion. **Red ↓:** demotion. **Grey:** you stay where you are.
 - **Every ↑ is a proposal:** it only happens when you type "yes, promote". **Every ↓** only happens when `autoDemote` is on.
-- **A jump:** from L2 up the evidence may carry a jump, for example L2 → L4, when the next criterion also holds on the same tasks (for L4 that means two kinds of work, or the transfer task). From L0 and L1 it goes one step at a time.
+- **A jump:** from L2 up the evidence may carry a jump, for example L2 → L4, when the next criterion also holds on the same tasks (for L4 that means in two situations). From L0 and L1 it goes one step at a time.
 - **In [graded work](#graded-work)** the hint ladder holds at every level and stops at rung 4 (`graded.maxRung`). So "rung 5 → L0" cannot happen there.
 
 ## The guard
@@ -176,7 +176,7 @@ At L1–L3, `guard.mjs` blocks Claude from writing, deleting, building or testin
 
 - the record and the state in `.learning/`, also when the record is in another folder (`--learning-dir`);
 - the paths of [graded work](#graded-work) and its AI-use log, at every level, without override, also outside the project;
-- the harness itself: the hooks, `.claude/settings.json`, the diary, mastery-check and update-dashboard skills, and the rules, also as a whole folder (`rm -rf .claude/hooks`);
+- the harness itself: the hooks, `.claude/settings.json`, the diary and update-dashboard skills, and the rules, also as a whole folder (`rm -rf .claude/hooks`);
 - the user-level files the harness installs: `~/.claude/settings.json` and `~/.claude/leerharnas/`.
 
 The guard reads a command as the shell does: quotes and escapes removed, `~` and variables such as `${HOME}` filled in, and the real path behind a link or a Windows short name. When it cannot resolve a path while graded work is set, it refuses. This came out of the [security review of 13 November](https://github.com/piethanegraaf/piethanegraaf.github.io/blob/main/research/security-review-2026-11-13.md).
@@ -209,6 +209,7 @@ A larger piece of work is divided into parts. Claude proposes them, the harness 
 - **You build** the rest, with the help that belongs to the level. If it contains a skill without a level, you try it yourself first.
 - The division only holds after your own "yes, correct": a message with nothing added, right after the division. When you say more, such as "yes, except the costs", or when your yes comes later, nothing holds yet and the harness asks again. If something no longer fits later, say so; Claude adjusts the part and the harness asks again.
 - With `done: <part>` you finish a part, with `work: done` the whole work. When you only name what you made, such as `done: refuse a late return`, the harness takes the part whose files you changed, with the skill that is in your new code. The code of a requirement works too: `done: R2: fine after 21 days`. When the harness is not sure, it asks you. `! node .claude/hooks/skill.mjs work` shows how things stand.
+- **The parts also show the harness that something works in a new situation.** When a skill works without a hint in a second part, that counts for L4 (see [Promotion](#promotion-and-reviews)). So rather divide by function (ordering, paying) than by kind of product (class diagram, tests).
 
 An exercise has no parts: there the folder decides the skill. In graded work you name the parts yourself, or Claude copies the requirements of the assignment literally. The title, the parts, the task names and your explanations of a backlog item, a design or own work stay on your computer; only the figures go to the dashboard.
 
@@ -263,7 +264,7 @@ At AI level 0 (`setting graded aiLevel 0`) Claude gives no help at all on that w
 
 **Run `check.mjs` first.** When you pick an exercise, Claude gives you `! node .claude/hooks/check.mjs <folder>`. Run it before you write code: that first run is the start. Did you write the code first, and is the first run all green at once? Then it still counts as a task, as long as you changed the code in this session.
 
-A task is logged when a test goes from red to green (`check.mjs`), when you log it yourself (`done`, or a message that starts with `done: <part>`, without a command), or when you say in the chat that the tests pass. Work without a test, such as a class diagram, is split into **parts with a name**: "the Product class", "the inheritance to the product types". Each finished part is a task of its own, with its own explanation. Small, named steps help learning and an honest view of what you can do; splitting only to get more tasks does not ([research §10.10](research/build-log.md#1010-revision-of-13-november-2026-night-the-first-sessions-on-the-final-assignment)). Without `#id` in that message the harness guesses the skill (from your words, then from the newest changed file) and asks you to confirm it first: "yes", another skill with `#id`, or "no". In graded work `done:` only counts when a file of the assignment changed since the last task of that skill. It only counts after an explanation **in your own words**, with two keys:
+A task is logged when a test goes from red to green (`check.mjs`), when you log it yourself (`done`, or a message that starts with `done: <part>`, without a command), or when you say in the chat that the tests pass. Work without a test, such as a class diagram, is split into **parts with a name**: "the Product class", "the inheritance to the product types". Each finished part is a task of its own, with its own explanation. Small, named steps help learning and an honest view of what you can do; splitting only to get more tasks does not ([research §10.10](research/build-log.md#1010-revision-of-13-november-2026-night-the-first-sessions-on-the-final-assignment)). Without `#id` in that message the harness chooses the skill itself when you name a part, or when you changed files of a part you confirmed. Otherwise it guesses (from your words, then from the newest changed file) and asks you to confirm it first: "yes", another skill with `#id`, or "no". In graded work `done:` only counts when a file of the assignment changed since the last task of that skill. It only counts after an explanation **in your own words**, with two keys:
 
 1. Claude judges the content and writes `[explain-ok <tid>]` or `[explain-no <tid>]`. With `explain-no` Claude first names what is already right, and then asks one follow-up question that points to the gap: a follow-up question, not a rejection. The requirement stays just as strict. The question depends on what happened. After help (rung 1 or higher): about the concept of the highest hint, because that is where you were stuck. After a failed attempt without a hint (red or a compile error): why does it work now, and why did the first attempt not? Green at once: one question about the principle of the exercise. Claude keeps asking until the principle is right.
 2. The Stop hook checks your own words: **all your messages since the task was logged, together**. An answer in three short messages counts as one. Together they need at least 12 words outside code, a *why* (because, so that, otherwise …, or a reasoning "if …, then/would …" in one sentence), and they must not be copied from Claude's text. A message from before the task was logged does not count.
@@ -298,10 +299,11 @@ Only your own "yes, add" (or "ja, toevoegen") adds it, at the main skill's level
   - **L0 → L1:** two examples explained and predicted correctly.
   - **L1 → L2:** three tasks at rung 1 at most (gaps filled).
   - **L2 → L3:** about 85% succeeded (at most rung 2) over at least 5 tasks, and at least half with hint 0–1.
-  - **L3 → L4:** rung 0 three times, on at least 2 days and in **2 kinds of work**: for example the exercises and your final assignment, or two backlog items. That other work often comes by itself. If you do not have it, a **transfer task** counts too: with `/mastery-check <id>` you solve a new exercise in another domain, without any hint, and then defend the design. It counts as one of the three, and its day as a day. A hint during the transfer task makes it not count.
+  - **L3 → L4:** rung 0 three times, on at least 2 days and in **2 situations**. Another situation is another part of the same work, such as first Ordering and later Paying, or another kind of work: the exercises, your final assignment, a backlog item, a design or work of your own. All exercises together are one situation.
+  - **The harness checks off a new situation by itself.** When the skill works there without a hint and Claude approves your explanation, that is enough. You make no separate exercise for it. A task without a part is no new situation next to a part of the same work, so divide an assignment first.
   - **The design goal:** whoever practises daily and masters the skill reaches L4 in about 3 sessions on 2 days. A test guards that.
-  - **When the exercise folders of a skill at L3 run out,** Claude points to an existing next exercise: another exercise of the course, or a question from a practice test. A practice-test question counts when you do it without help, check it with the answer key, explain it and log it with `done`. Claude never makes up an exercise.
-  - **Jump:** from L2 up the evidence may carry a jump when the next criterion holds too, for example L2 → L4 when you used the skill in two kinds of work. From L0 and L1 it goes one step at a time, because a worked example or a skeleton was help up front.
+  - **When the exercise folders of a skill at L3 run out and you have no other work,** Claude points to an existing next exercise: another exercise of the course, or a question from a practice test. A practice-test question counts when you do it without help, check it with the answer key, explain it and log it with `done`. If you first name the practice test as your work (`work: practice test 1`), it is a new situation too. Claude never makes up an exercise.
+  - **Jump:** from L2 up the evidence may carry a jump when the next criterion holds too, for example L2 → L4 when the skill worked without a hint in two situations. When you are close, the harness says so with the proposal for L3: after "yes, promote" the count for L4 starts again, so waiting can be faster. From L0 and L1 it goes one step at a time, because a worked example or a skeleton was help up front.
 - **The proposal** comes right after the explanation that meets the criterion. The harness shows it itself, with the evidence and what changes:
 
   ```
@@ -315,7 +317,13 @@ Only your own "yes, add" (or "ja, toevoegen") adds it, at the main skill's level
 - **How far is the next level?** After each task, at `status` and at the session start the harness shows it in steps, never as a percentage:
 
   ```
-  ↗ ood.encapsulatie L3 → L4: without a hint 3/3 ✓ · days 1/2 · other work or transfer task ○
+  ↗ ood.encapsulatie L3 → L4: without a hint 2/3 · days 2/2 ✓ · new situation ○
+  ```
+
+  When only the new situation is missing, the harness says where you find it ("once more without a hint, in another part or in other work"). When it works there, you see it right away:
+
+  ```
+  [learning harness] ✓ New situation: Encapsulation worked without a hint in Ordering (Web shop) and Paying (Web shop). That step to L4 is checked off.
   ```
 
 - **Down** follows the evidence, when `autoDemote` is on: with at least 4 explained tasks and under 70% succeeded, or the last 2 not succeeded. "Succeeded" counts the help within the skill's own family: help about another concept (`[rung N #id]`) is no failure of this skill. Down waits until no explanation of that family is open, and it is checked again on the evidence of that moment. A microskill goes down one level right away. For a main skill the **demotion analyst** decides first: an agent that only reads, looks at the test output, your code and the transcript, and decides whether the problem is one sub-pattern (then only that microskill goes down or is created) or broad (then the main skill goes down). When the help was really about an existing microskill of another family, the analyst may choose that one. The harness reads the verdict from the analyst's report itself: no JSON in the chat. If two microskills of the same parent go down within 14 days, the parent goes down too. You get one quiet line, "extra support for …", and can revert it with `set`.

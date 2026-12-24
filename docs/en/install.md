@@ -30,7 +30,6 @@ What the installer creates:
 | `.claude/hooks/` | the hooks, the CLI and the messages (`i18n/`) | harness |
 | `.claude/core/` | the shared core of the harness (the rules the hooks apply) | harness |
 | `.claude/skills/diary/SKILL.md` | the diary skill for the end of a session | harness |
-| `.claude/skills/mastery-check/SKILL.md` | the transfer task for the step to L4 (`/mastery-check`) | harness |
 | `.claude/skills/update-dashboard/SKILL.md` | updating the dashboard after `/diary` (`/update-dashboard`) | harness |
 | `.claude/agents/demotie-analist.md` | the read-only agent that decides what goes down (`autoDemote`) | harness |
 | `.claude/leerharnas.md` | the rules for Claude, plus the map's notes | harness |
@@ -56,7 +55,7 @@ git pull
 node harness/install.mjs ../my-practice-folder --update --yes
 ```
 
-`--update` only replaces the harness files. Exercises in `oefeningen/` are yours: an exercise that is already there stays as it is, and a new exercise does arrive. Your data in `.learning/` and your own `CLAUDE.md` stay as they are. If you changed a hook yourself, the installer says so ("lokaal aangepast") and keeps your version in the backup folder.
+`--update` only replaces the harness files, and takes away what no longer belongs to it (such as the `/mastery-check` skill of before 24 December 2026), with a backup. Exercises in `oefeningen/` are yours: an exercise that is already there stays as it is, and a new exercise does arrive. Your data in `.learning/` and your own `CLAUDE.md` stay as they are. If you changed a hook yourself, the installer says so ("lokaal aangepast") and keeps your version in the backup folder.
 
 **Not during a practice session.** An update replaces the rules and hooks under a running session. So if a session in the practice folder was active in the last `idleMinutes` (default 20), `--update` warns you. In a terminal it asks "Continue anyway?". With `--yes`, or without a terminal (for example when another Claude session runs it), it stops and changes nothing. Add `--force` only when you are sure, for example when that session is already over. The rules tell Claude never to add `--force` without your yes. `--dry-run` only shows the warning.
 
@@ -88,7 +87,6 @@ At work you install the harness in a repository that your team shares. The harne
     ```text
     .claude/hooks/
     .claude/skills/diary/
-    .claude/skills/mastery-check/
     .claude/skills/update-dashboard/
     .claude/agents/demotie-analist.md
     .claude/leerharnas.md
@@ -144,4 +142,4 @@ Turn off AI help outside Claude Code. Otherwise your IDE completes the code you 
 
 ## Uninstall
 
-Remove `.claude/hooks/`, `.claude/core/`, `.claude/skills/diary/`, `.claude/skills/mastery-check/`, `.claude/skills/update-dashboard/`, `.claude/agents/demotie-analist.md`, `.claude/leerharnas.md`, `.claude/leerharnas.json`, `.claude/leerharnas.local.json` (if there is one) and the five hooks of the harness from `.claude/settings.json` (`session-start`, `prompt-gate`, `guard`, `reflect-gate` and `session-end`; leave your own hooks). Did you install the gate for graded work? Remove it with `node harness/install.mjs <folder> --user-guard --remove`. Did you use `--shared`? Then the folder has no `.claude/core/`, and the shared code is in `~/.claude/leerharnas/harness/`: remove it, with `~/.claude/leerharnas/folders.json`, when no folder uses it any more. Your data in `.learning/` and your exercises in `oefeningen/` stay yours.
+Remove `.claude/hooks/`, `.claude/core/`, `.claude/skills/diary/`, `.claude/skills/update-dashboard/`, `.claude/agents/demotie-analist.md`, `.claude/leerharnas.md`, `.claude/leerharnas.json`, `.claude/leerharnas.local.json` (if there is one) and the five hooks of the harness from `.claude/settings.json` (`session-start`, `prompt-gate`, `guard`, `reflect-gate` and `session-end`; leave your own hooks). Did you install the gate for graded work? Remove it with `node harness/install.mjs <folder> --user-guard --remove`. Did you use `--shared`? Then the folder has no `.claude/core/`, and the shared code is in `~/.claude/leerharnas/harness/`: remove it, with `~/.claude/leerharnas/folders.json`, when no folder uses it any more. Your data in `.learning/` and your exercises in `oefeningen/` stay yours.

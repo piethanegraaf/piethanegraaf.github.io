@@ -68,7 +68,7 @@ Junior developers face the same trap: the agent gets the work done, but the skil
 
 - **Dashboard**
 
-    What you learned, what is finished and what Claude can build for you, with a view of its own for teachers. With real data and a demo.
+    What you learned, what is finished and what Claude can build for you, with a view of its own for teachers. Filled with my own progress.
 
     [Go to the dashboard](/dashboard/?lang=en)
 
@@ -99,11 +99,11 @@ Each part follows a principle with empirical support from learning science and f
 
 ### Is using Claude Code for practice cheating?
 
-Whether you may use AI is up to your course, not to the harness. The harness makes sure the AI does not do the practice for you: at L1–L3 a hook blocks it from writing, deleting, building or testing your code, and every exception you allow is logged. Check your course's AI policy. For graded work, such as a final assignment, you can name its repo as [graded work](how-it-works.md#graded-work): then Claude writes no content there (only fixed tooling, such as `dotnet new` or the official arc42 template, and changes of form you choose, such as renaming), gives hints up to rung 4 (no worked solution), and every answer goes into an AI-use log for your statement of AI use. The harness does not recognise graded work by itself: you name it once with `setting graded add`.
+Whether you may use AI is up to your course, not to the harness. The harness makes sure the AI does not do the practice for you: at L1–L3 a hook blocks it from writing, deleting, building or testing your code, and every exception you allow is logged. Check your course's AI policy. For graded work, such as a final assignment, you can name its repo as [graded work](how-it-works.md#graded-work): then Claude writes no content there (only fixed tooling, such as `dotnet new` or the official arc42 template, and changes of form you choose, such as renaming), gives hints up to rung 4 (no worked solution), and every answer goes into an AI-use log for your statement of AI use. Claude may only build there for a skill you first showed there yourself, and only once your teacher approves it ([Delegate](settings-page.md#delegate-the-approval-of-the-teacher), off by default). The harness does not recognise graded work by itself: you name it once with `setting graded add`.
 
 ### Can I stop Claude Code from writing my code?
 
-Yes. That is what the guard hook does: per skill, at levels L1–L3, it blocks Claude from writing, deleting, building or testing your code. You can still allow it for a while with an override that you set yourself, and that is logged. In the paths of graded work it blocks this at every level, and there is no override. See [How it works](how-it-works.md#the-guard).
+Yes. That is what the guard hook does: per skill, at levels L1–L3, it blocks Claude from writing, deleting, building or testing your code. You can still allow it for a while with an override that you set yourself, and that is logged. In the paths of graded work it blocks this at every level, and there is no override: Claude may only build there what your teacher approved. See [How it works](how-it-works.md#the-guard).
 
 ### Does it work for courses other than C#?
 

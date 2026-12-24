@@ -520,10 +520,11 @@ The student chose to have everything built in one go. That sets aside the rule o
 |---|---|---|---|
 | 83 | **Going up only looks at help about the skill itself.** Going down and the placement already did (#34). A message that only explains a finished task no longer unlocks a hint. | When a step needs several skills, a simple model lowers the estimate of all of them, "even though just one may be to blame", and that leads to needless practice ([Koedinger et al., 2011](https://digitalcommons.memphis.edu/facpubs/7461)). | **Supported in principle.** It depends on the id in `[rung N #id]`; the Stop hook warns when that is missing (#80). |
 | 84 | **A task counts for every skill in it.** The harness looks at the lines the learner added (patterns per skill, for C#), at hints with an id, and at the part. The explanation has to cover the other skill, about one sentence each. With help at rung 3 or higher the task always counts there, as not succeeded. | In a conjunctive model a right answer shows that all the skills were applied, but a wrong one does not show which of them failed ([van de Sande, 2016](https://www.educationaldatamining.org/EDM2016/proceedings/paper_84.pdf)). So a success needs the code and the explanation, and a failure needs a hint with an id. | **Supported in principle**; the recognition is a heuristic. No study of exactly this rule was found. |
-| 85 | **Other work counts as transfer.** L3 → L4 is three times without a hint, on two days and in two kinds of work: the exercises, an assignment, a backlog item, a design or own work. The transfer task stays, for who has no other work. | Transfer has many dimensions, and for many conditions the evidence is missing ([Barnett & Ceci, 2002](https://doi.org/10.1037/0033-2909.128.4.612)). | **Plausible, not tested.** It is a weaker check than the transfer task: the other work can be close to the first, and the three why-questions are gone. At L3 Claude therefore asks about the design, and reviews at L4 and automatic demotion are the safety net. |
+| 85 | **Other work counts as transfer.** L3 → L4 is three times without a hint, on two days and in two kinds of work: the exercises, an assignment, a backlog item, a design or own work. The transfer task stays, for who has no other work. *Revised the same day in #89.* | Transfer has many dimensions, and for many conditions the evidence is missing ([Barnett & Ceci, 2002](https://doi.org/10.1037/0033-2909.128.4.612)). | **Plausible, not tested.** It is a weaker check than the transfer task: the other work can be close to the first, and the three why-questions are gone. At L3 Claude therefore asks about the design, and reviews at L4 and automatic demotion are the safety net. |
 | 86 | **The harness recognises the work and divides it into parts.** An exercise by its folder, graded work by its path, a backlog item by the number in the branch, a design by the path the learner names; otherwise it asks once. Claude proposes at most 7 parts with their skills and files, the harness works out who builds each part, and only the learner's "yes, correct" makes it hold. The guard follows the parts. | Near sub-goals beat a distant goal ([Bandura & Schunk, 1981](https://doi.org/10.1037/0022-3514.41.3.586)), as in #57. Azure Boards links a commit through [`AB#` and a number](https://learn.microsoft.com/en-us/azure/devops/boards/github/link-to-from-github) and says nothing about branch names, so the number in a branch is a guess the learner can correct. | **Built.** In graded work the learner names the parts. |
 | 87 | **Building in graded work goes through Delegate, also per part.** At first this was built as a setting of its own: AI level 2, with a recorded approval. On the same day the student chose Delegate ([§10.12](#1012-revision-of-24-december-2026-the-gray-zone-of-graded-work)): the teacher approves per skill, with a pull request. That is stricter and easier to check, so that setting was taken out before it went online. Claude builds a part when every skill in it is delegated. | OER art. 7.11 has three AI levels, and AI content that was not allowed is fraud (art. 1.41(3c)). The text of the assignment allows levels 0 and 1. | **Policy, built, off by default.** Whether it is allowed is for the teacher to decide, per skill and visible in the repo. |
 | 88 | **A dashboard that opens on the last update**, with three views: for me (what went up, what is finished, what Claude can do now), for teachers (the parts, the help they took and the learner's own words), and all data. | The student's own use, and comparing only with yourself (#45). | **Built.** |
+| 89 | **Another part counts as a new situation too, and the harness checks it off by itself.** L3 → L4 stays three times without a hint on two days, now in two situations: another part of the same work, or another kind of work (#85). The separate transfer task and the `/mastery-check` skill are gone ([§10.13.7](#10137-a-new-situation-seen-in-ordinary-work)). | Learners who practised a concept with different examples later applied it better to new ones than learners who got the same example each time ([Butler et al., 2017](https://doi.org/10.1037/xap0000142), four experiments). Assessing in the ordinary work, without interrupting the learner, is called *stealth assessment* ([Shute & Rahimi, n.d.](https://myweb.fsu.edu/vshute/pdf/saecdpreprint.pdf)). | **Plausible, not tested.** Two parts of one assignment lie close together, so this is a lighter check than other work, and much lighter than a task in a new domain. The safety nets are in §10.13.7. |
 
 #### 10.13.2 A part from start to finish, as built
 
@@ -539,7 +540,7 @@ flowchart TD
     W -->|"no"| L["the learner builds,<br/>with the help of the level"]
     B --> D["no task: logged as delegated,<br/>in graded work also in the log"]
     L --> T["a task, for every skill<br/>the explanation covers"]
-    T --> U{"3 times without a hint,<br/>2 days, 2 kinds of work?"}
+    T --> U{"3 times without a hint,<br/>2 days, 2 situations?"}
     U -->|"yes, and the learner confirms"| F["L4: Claude may build<br/>the next one"]
     U -->|"not yet"| N["the next part"]
 ```
@@ -553,7 +554,7 @@ flowchart TD
 - **Commit and push stay with the learner**, also in a part of Claude. In graded work git is only possible through the skill Git.
 - **The names in a backlog item, a design or own work stay at home:** the title, the parts, the task names and the explanations are not exported. The diary is exported, so the diary skill asks not to name a customer, a product or a colleague.
 - **The time before today was filled in afterwards.** `data/history.json` holds readable names, the earlier update moments and a division of the assignment into 12 parts. Claude made that division from the tasks and the diary; the student still has to check it.
-- **Not tested:** on the real code of the assignment, in a live session with opencode, and whether a skill that reaches L4 faster is just as strong. That last question fits the [experiment for researchers](../researchers.md): compare a later test without AI after L4 through other work and after L4 through the transfer task.
+- **Not tested:** on the real code of the assignment, in a live session with opencode, and whether a skill that reaches L4 faster is just as strong. That last question fits the [experiment for researchers](../researchers.md): compare a later test without AI after L4 through two parts of one assignment and after L4 through other work.
 
 #### 10.13.4 A check before it went online
 
@@ -603,6 +604,39 @@ Open: whether teachers accept a request through a pull request.
 - **With `graded.no-write` off**, only code was in the log. Now every file and every command is.
 
 What remains: the guard does not see a script that Claude writes elsewhere and then runs, and in another language than C# it does not see which skill is in the code. A test from a template (`dotnet new nunit`) that Claude put there can still count as the first green test of the learner; the explanation stays necessary. Not done yet: a real session with Claude in that assignment.
+
+#### 10.13.7 A new situation, seen in ordinary work
+
+That same evening the pilot student asked whether the transfer task was a separate exercise, outside the work that comes by. It was, and that was not what he meant: the harness should recognise transfer in the work and check it off, as part of mastery. He decided four things:
+
+1. **Another part counts as a new situation.** When a skill works without a hint in *Ordering* and later in *Paying*, those are two. Another kind of work still counts too. All exercises together are one situation.
+2. **The harness checks it off by itself.** A task without a hint and an approved explanation are enough; no question is added.
+3. **The separate transfer task is gone**, with `/mastery-check` and the markers and events that belonged to it.
+4. **Only new work counts.** An old task without a part does not say where in the assignment it was. So next to a part of the same work it is no second situation.
+
+```mermaid
+flowchart TD
+    T["a task without a hint at L3,<br/>explanation approved"] --> W{"in another part,<br/>or in other work?"}
+    W -->|"yes"| N["the harness checks off<br/>the new situation"]
+    W -->|"no, or the part<br/>is not known"| H["counts for the 3 times;<br/>the harness says where a<br/>new situation comes by"]
+    N --> L{"3 times without a hint,<br/>on 2 days?"}
+    L -->|"yes"| V["proposal for L4:<br/>the learner confirms"]
+    L -->|"not yet"| M["the harness names<br/>what is missing"]
+```
+
+**What it costs.** Two parts of one assignment share the domain, the code and often the week. That is near transfer, and it says little about a very different project. On the other hand, this check really happens: in six weeks the transfer task was never started. And there are safety nets:
+
+- the explanation in the learner's own words, at L3 with a question about the design: why this solution, and what goes wrong if you do it another way?
+- the reviews at L4 in real work, and automatic demotion;
+- in graded work the approval of the teacher, before Claude builds anything (#87).
+
+**What stood out while building.**
+
+- **An assignment without parts hides a new situation.** So the harness first asks for a division, rather by function (ordering, paying) than by kind of product (class diagram, tests).
+- **The step to L3 can delay L4.** After every step the count starts again, so the same tasks never carry two steps. Whoever is almost there for L4 from L2 is therefore done sooner by waiting a little. The harness now says so with the proposal for L3. Whether earlier tasks should keep counting after L3 is an open question.
+- **A part that later leaves the division** still counts as a situation.
+
+**Not tested:** in a live session with Claude, and whether L4 through two parts is as strong as L4 through other work.
 
 ---
 
@@ -741,16 +775,18 @@ These parts of the design were replaced. They used to sit on the [design page](d
 
 ### 24 December 2026: getting through faster, delegating per part, and a dashboard that opens on your update
 
-The pilot student reviewed the dashboard and the way up, and had points 83–88 built ([§10.13](#1013-revision-of-24-december-2026-getting-through-faster-and-delegating-what-you-can-do)).
+The pilot student reviewed the dashboard and the way up, and had points 83–89 built ([§10.13](#1013-revision-of-24-december-2026-getting-through-faster-and-delegating-what-you-can-do)).
 
-- **#83–#85 Going up on fair evidence.** Only help about the skill itself counts, a task counts for every skill in it that the explanation covers, and other work counts as transfer. The transfer task stays as an alternative.
+- **#83–#85 Going up on fair evidence.** Only help about the skill itself counts, a task counts for every skill in it that the explanation covers, and other work counts as transfer.
+- **#89 A new situation in your ordinary work.** Another part of the same assignment now counts too, and the harness checks it off by itself. The separate transfer task and the `/mastery-check` skill are gone; `--update` takes the skill out of your folder, with a backup ([§10.13.7](#10137-a-new-situation-seen-in-ordinary-work)).
 - **#86 Work and parts.** The harness recognises an exercise, graded work, a backlog item or a design. Claude proposes the parts, the harness works out who builds what, and the learner confirms.
 - **#87 Delegate per part in graded work.** Claude builds a part when the teacher approved every skill in it. The guard refuses lines with another skill. An earlier version with an AI level 2 was never online.
-- **#88 The dashboard** has the views For me, For teachers and All data. Two mistakes are fixed: a transfer signal was labelled as a relapse, and an unanswered question about confidence could become a number in the chart.
-- **Sources added:** Koedinger et al. (2011) and van de Sande (2016) on tasks with several skills, and Barnett & Ceci (2002) on transfer.
+- **#88 The dashboard** has the views For me, For teachers and All data. Two mistakes are fixed: a transfer signal was labelled as a relapse, and an unanswered question about confidence could become a number in the chart. The demo is gone: the dashboard only shows the learner's own data, and says so when there is none yet.
+- **Sources added:** Koedinger et al. (2011) and van de Sande (2016) on tasks with several skills, Barnett & Ceci (2002) and Butler et al. (2017) on transfer, and Shute & Rahimi on assessing without interrupting.
 - **Checked beforehand:** twice another agent tried to get around the rules. What it found is fixed (§10.13.4 and §10.13.6).
 - **Merged with the gray zone** of the same day (§10.13.5), and tried on a copy of a real assignment (§10.13.6).
 - **Changed in the design:** §5.2 (the criterion for L4) and the mitigations of R2 and R11.
+- **Documentation checked.** Every page about the harness was compared with the code, and the Dutch and English versions with each other. §5 and the mitigations of §4 still had items from the proposal that were never built that way, such as `/learn`, `/review-due`, `/diary --week` and the intervals 3 → 7 → 21; they now say what the harness does. The reference missed 21 events.
 
 ### 24 December 2026: the gray zone of graded work
 

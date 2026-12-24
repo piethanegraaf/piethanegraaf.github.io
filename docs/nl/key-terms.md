@@ -59,6 +59,6 @@ De hoogste trede van hulp bij een taak bepaalt hoe hij telt. Een taak is **afger
 
 **Gespreide herhaling** is een beheerste vaardigheid herhalen met groeiende tussenpozen, zodat hij niet wegzakt. Gespreid oefenen werkt beter dan alles in één keer (Cepeda et al., 2006), en cognitieve vaardigheden zoals correcte code uit je hoofd schrijven zakken sneller weg dan fysieke (Arthur et al., 1998). In de harnas is een herhaling op L4 het volgende moment dat de vaardigheid in je eigen werk langskomt. Zie [§2.5](research/literature.md#25-onthouden-na-beheersing-gespreid-oefenen-ophalen-en-verval-van-vaardigheden) en [§5.7](research/design.md#57-gespreide-herhaling-na-beheersing).
 
-## Transfertaak
+## Transfer en een nieuwe situatie
 
-Een **transfertaak** is een nieuwe oefening in een ander domein, zelfstandig gemaakt (zonder enige hint), die laat zien dat een vaardigheid ook buiten de oefeningen werkt waarop je oefende. In de harnas gaat een vaardigheid pas van L3 naar L4 als ze in twee soorten werk zonder hint lukte; een transfertaak telt als ander werk, voor wie dat andere werk niet heeft. Zie [Hoe het werkt](how-it-works.md#doorstromen-en-herhalingen).
+**Transfer** is een vaardigheid gebruiken in een andere situatie dan die waarin je haar oefende; hoe ver die twee uit elkaar liggen, hangt van veel dingen af (Barnett & Ceci, 2002). In de harnas gaat een vaardigheid pas van L3 naar L4 als ze in twee **situaties** zonder hint lukte: in twee onderdelen van een opdracht, of in twee soorten werk. De harnas ziet dat in je gewone werk en vinkt het zelf af; er is geen aparte oefening voor. Zie [Hoe het werkt](how-it-works.md#doorstromen-en-herhalingen).

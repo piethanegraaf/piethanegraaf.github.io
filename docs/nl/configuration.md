@@ -25,7 +25,8 @@ De instellingen staan in `.learning/skills.json`, onder `settings`. Je wijzigt z
 | `codeFiles` | (leeg) | Bestanden zonder sprekende extensie die ook werk van de student zijn, op naam. `*` staat voor alles behalve `/`. De OOD-kaart zet `Dockerfile, appsettings*.json`. |
 | `buildCommands` | `dotnet build/test/run …`, `msbuild` | Reguliere expressies voor commando's die bouwen of testen. `check.mjs` telt altijd mee. |
 | `toolingTerms` | `rider, sdk, nuget …` | Woorden over tooling: "het werkt" daarover is geen afgeronde taak. |
-
+| `allowedMcp` | geen | Alleen voor opencode: de MCP-tools die de guard doorlaat, als namen met komma's, een server of `*`. Zie [opencode](opencode.md#wat-anders-werkt). |
+| `sessionGapMinutes` | zoals `idleMinutes` | Vooral voor opencode: na hoeveel stille minuten een sessie als gesloten telt voor het inhaaldagboek. |
 | `configRepo` | geen | Je privé-instellingenrepo als `eigenaar/naam`, voor `skill.mjs sync`. Zet het met `setting configRepo <eigenaar>/<naam>`, of `off`. Zie [Instellingenpagina](settings-page.md). |
 
 Een ongeldige waarde valt terug op de standaard. De guard laat dan dus nooit alles door.

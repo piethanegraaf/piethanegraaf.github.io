@@ -10,21 +10,21 @@ Het [dashboard](/dashboard/?lang=nl) heeft drie weergaven, met dezelfde data.
 
 ### Voor mij
 
-![De weergave Voor mij met verzonnen demodata: twee vaardigheden zijn klaar om door te schuiven, de taken per dag, en een bord van opbouwen naar uitbesteden](../assets/images/dashboard-demo-nl.png)
+![De weergave Voor mij met verzonnen data: twee vaardigheden zijn klaar om door te schuiven, de taken per dag, en een bord van opbouwen naar uitbesteden](../assets/images/dashboard-demo-nl.png)
 
-*Voor mij, met verzonnen demodata.*
+*Voor mij, met verzonnen data.*
 
 Hier opent het dashboard, op je laatste update. Hij beantwoordt drie vragen: wat heb ik geleerd, wat is er af, en wat kan Claude nu voor me doen?
 
 - **De update:** welke vaardigheid omhoog ging of klaarstaat om door te schuiven, met de taken die dat laten zien. Staat er iets klaar, dan kopieer je de bevestiging ("ja, doorzetten") en plak je haar in je volgende sessie. Ernaast de onderdelen die af zijn. Met *Vorige update* blader je terug.
 - **Taken per dag:** elk blokje is een taak, donker zonder hint, lichter met hulp. Kies een dag om te zien wat je deed. Je laatste 10 taken staan naast de 10 daarvoor, binnen hetzelfde werk: je vergelijkt alleen met jezelf.
-- **Op weg naar uitbesteden:** elke vaardigheid staat in een van drie vakken. **Opbouwen** (L0–L2, met hints), **Zelfstandig** (L3, jij bouwt) en **Uitbesteden** (L4, Claude bouwt en jij controleert). Bij elke vaardigheid staat wat er nog nodig is voor het volgende vak.
+- **Op weg naar uitbesteden:** elke vaardigheid staat in een van drie vakken. **Opbouwen** (L0–L2, met hints), **Zelfstandig** (L3, jij bouwt) en **Uitbesteden** (L4, Claude bouwt en jij controleert). Bij elke vaardigheid staat wat er nog nodig is voor het volgende vak. Voor Uitbesteden is dat ook een [nieuwe situatie](how-it-works.md#doorstromen-en-herhalingen); het dashboard noemt een onderdeel van je opdracht waar de vaardigheid nog langskomt, en waar ze al zonder hint lukte.
 
 ### Voor docenten
 
-![De weergave Voor docenten met verzonnen demodata: de onderdelen van een opdracht met de hulp per taak, de vaardigheden en een zin uitleg in eigen woorden](../assets/images/dashboard-demo-teacher-nl.png)
+![De weergave Voor docenten met verzonnen data: de onderdelen van een opdracht met de hulp per taak, de vaardigheden en een zin uitleg in eigen woorden](../assets/images/dashboard-demo-teacher-nl.png)
 
-*Voor docenten, met verzonnen demodata.*
+*Voor docenten, met verzonnen data.*
 
 Deze weergave stuur je naar je docent: `…/dashboard/?lang=nl&view=teacher`. Per onderdeel van een beoordeelde opdracht zie je wanneer het gebouwd is, hoeveel hulp elke taak kostte, welke vaardigheden erin zitten en één zin uitleg van de student zelf. Wat Claude bouwde, staat er als zodanig bij. Daaronder de taken per week, de vaardigheden per vak en een korte leeswijzer.
 
@@ -36,7 +36,7 @@ Het hele dossier, per vaardigheid en microvaardigheid:
 - de **leerfasen**: per vaardigheid één band over de dagen, in de kleur van het niveau, met "start" gestippeld zolang de plaatsing openstond. Microvaardigheden staan dunner onder hun ouder. Je taken zijn stippen boven de band, in de kleur van de trede: de hulp die die ene taak kostte. De fase en de trede zijn [twee verschillende schalen](how-it-works.md#leerfasen-en-de-hintladder). Elke wijziging heeft een markering (▲ een fase hoger, ▼ extra steun, ● een start of een nieuwe microvaardigheid); wijs hem aan om te zien hoe hij besloten is: een voorstel dat jij bevestigde, een plaatsing, met de hand, een teruggedraaide verlaging, of de analist. Eén zin bovenaan vergelijkt je alleen met jezelf, nooit met anderen;
 - je **niveau** en de geschiedenis daarvan;
 - wat elk **niveau betekent**: wijs een niveau aan in de legenda of de balk (of ga er met Tab naartoe) voor wat het inhoudt en de stap naar het volgende niveau. Esc sluit de uitleg. Het waarom, het bewijs en de route van de start (plaatsing open) naar L4 staan onder *Wat betekenen de niveaus?*: de criteria per stap, en hoe je omhoog en omlaag gaat;
-- wat je nog nodig hebt **voor het volgende niveau**, in de vorm van dat criterium. Op L2 is dat een balk met het doel van 85% en de drie voorwaarden. Op L0, L1 en L3 zijn het stippen, en bij L3 ook de dagen en het andere werk (of de transfertaak). Op L4 zie je het onderhoud. Er staat één regel bij met wat er nog moet gebeuren. Dit telt alleen de taken sinds je laatste niveauwijziging, net als de harnas, dus na een stap omhoog begin je opnieuw;
+- wat je nog nodig hebt **voor het volgende niveau**, in de vorm van dat criterium. Op L2 is dat een balk met het doel van 85% en de drie voorwaarden. Op L0, L1 en L3 zijn het stippen, en bij L3 ook de dagen en de nieuwe situatie. Op L4 zie je het onderhoud. Er staat één regel bij met wat er nog moet gebeuren. Dit telt alleen de taken sinds je laatste niveauwijziging, net als de harnas, dus na een stap omhoog begin je opnieuw;
 - hoe de **laatste 10** uitgelegde taken gingen: gelukt is afgerond met hooguit trede 2;
 - per taak: de trede, de bron (test, zelf afgemeld, chat), je **uitleg**, en wanneer die werd **afgewezen** of **gecorrigeerd**;
 - de **herhalingen** (alleen L4, Fibonacci), neutraal: wanneer de volgende klaarstaat, en wanneer je de vaardigheid **laatst** in je werk zag. Niets is "te laat": een herhaling wacht tot de vaardigheid langskomt;
@@ -47,7 +47,7 @@ Het hele dossier, per vaardigheid en microvaardigheid:
 - **doorstroom- en terugvalsignalen**, **regressies** en **overrides**;
 - een **dagboektijdlijn** met je reflecties en de **kalibratie**: je zelfvertrouwen vooraf en achteraf.
 
-Elke grafiek heeft een tabelweergave. Je kunt wisselen tussen Nederlands en Engels, en tussen de echte data en de [demo met verzonnen data](/dashboard/?lang=nl&data=demo).
+Elke grafiek heeft een tabelweergave. Je kunt wisselen tussen Nederlands en Engels.
 
 ## Je eigen data publiceren
 

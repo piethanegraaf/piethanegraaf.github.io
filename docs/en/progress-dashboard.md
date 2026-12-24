@@ -10,21 +10,21 @@ The [dashboard](/dashboard/?lang=en) has three views of the same data.
 
 ### For me
 
-![The view For me with made-up demo data: two skills are ready to move up, the tasks per day, and a board from building up to delegating](../assets/images/dashboard-demo-en.png)
+![The view For me with made-up data: two skills are ready to move up, the tasks per day, and a board from building up to delegating](../assets/images/dashboard-demo-en.png)
 
-*For me, with made-up demo data.*
+*For me, with made-up data.*
 
 The dashboard opens here, on your latest update. It answers three questions: what did I learn, what is finished, and what can Claude do for me now?
 
 - **The update:** which skill went up or is ready to move up, with the tasks that show it. When something is ready, you copy the confirmation ("yes, promote") and paste it in your next session. Next to it are the parts that are finished. *Previous update* takes you back in time.
 - **Tasks per day:** every block is a task, dark without a hint, lighter with help. Pick a day to see what you did. Your last 10 tasks are next to the 10 before them, within the same work: you only compare with yourself.
-- **On the way to delegating:** every skill is in one of three columns. **Building up** (L0–L2, with hints), **On your own** (L3, you build) and **Delegate** (L4, Claude builds and you check). With each skill you see what it still needs for the next column.
+- **On the way to delegating:** every skill is in one of three columns. **Building up** (L0–L2, with hints), **On your own** (L3, you build) and **Delegate** (L4, Claude builds and you check). With each skill you see what it still needs for the next column. For Delegate that includes a [new situation](how-it-works.md#promotion-and-reviews); the dashboard names a part of your assignment where the skill still comes by, and where it already worked without a hint.
 
 ### For teachers
 
-![The view For teachers with made-up demo data: the parts of an assignment with the help per task, the skills and one sentence of explanation in the student's own words](../assets/images/dashboard-demo-teacher-en.png)
+![The view For teachers with made-up data: the parts of an assignment with the help per task, the skills and one sentence of explanation in the student's own words](../assets/images/dashboard-demo-teacher-en.png)
 
-*For teachers, with made-up demo data.*
+*For teachers, with made-up data.*
 
 This is the view you send to your teacher: `…/dashboard/?lang=en&view=teacher`. For each part of a graded assignment it shows when it was built, how much help each task took, which skills are in it and one sentence of the student's own explanation. What Claude built is marked as such. Below that are the tasks per week, the skills per column and a short reading guide.
 
@@ -36,7 +36,7 @@ The whole record, per skill and microskill:
 - the **learning phases**: per skill one band over the days, in the colour of the level, with "start" dashed while the placement was open. Microskills are thinner, under their parent. Your tasks are dots above the band, in the colour of the rung: the help that one task took. The phase and the rung are [two different scales](how-it-works.md#learning-phases-and-the-hint-ladder). Each change has a mark (▲ a phase up, ▼ extra support, ● a start or a new microskill); point at it to see how it was decided: a proposal you confirmed, a placement, by hand, a reverted demotion, or the analyst. One sentence on top compares you only with yourself, never with others;
 - your **level** and its history;
 - what each **level means**: point at a level in the legend or the bar (or Tab to it) for what it is and the step to the next level. Esc closes the explanation. Why, the evidence and the route from the start (placement open) to L4 are under *What do the levels mean?*: the criteria per step, and how you go up and down;
-- what you still need **for the next level**, in the shape of that criterion. At L2 that is a bar with the 85% target and the three conditions. At L0, L1 and L3 it is pips, and at L3 also the days and the other work (or the transfer task). At L4 you see the maintenance. One line says what still has to happen. This only counts the tasks since your last level change, just like the harness, so after a step up you start again;
+- what you still need **for the next level**, in the shape of that criterion. At L2 that is a bar with the 85% target and the three conditions. At L0, L1 and L3 it is pips, and at L3 also the days and the new situation. At L4 you see the maintenance. One line says what still has to happen. This only counts the tasks since your last level change, just like the harness, so after a step up you start again;
 - how the **last 10** explained tasks went: succeeded means with at most rung 2;
 - per task: the rung, the source (test, logged yourself, chat), your **explanation**, and when it was **rejected** or **corrected**;
 - the **reviews** (only L4, Fibonacci), neutral: when the next one is ready, and when you **last** saw the skill in your work. Nothing is "overdue": a review waits until the skill comes by;
@@ -47,7 +47,7 @@ The whole record, per skill and microskill:
 - **promotion and relapse signals**, **regressions** and **overrides**;
 - a **diary timeline** with your reflections and the **calibration**: your confidence before and after.
 
-Every chart has a table view. You can switch between Dutch and English, and between the real data and the [demo with made-up data](/dashboard/?lang=en&data=demo).
+Every chart has a table view. You can switch between Dutch and English.
 
 ## Publishing your own data
 

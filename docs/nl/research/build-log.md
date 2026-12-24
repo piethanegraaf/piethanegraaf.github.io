@@ -523,10 +523,11 @@ De student koos ervoor om alles in één keer te laten bouwen. Dat zet de regel 
 |---|---|---|---|
 | 83 | **Omhoog kijkt alleen naar hulp over de vaardigheid zelf.** Omlaag en de plaatsing deden dat al (#34). Een bericht dat alleen een afgeronde taak uitlegt, ontgrendelt geen hint meer. | Heeft een stap meerdere vaardigheden nodig, dan verlaagt een simpel model de schatting van allemaal, "even though just one may be to blame", en dat leidt tot onnodig oefenen ([Koedinger et al., 2011](https://digitalcommons.memphis.edu/facpubs/7461)). | **In principe ondersteund.** Het hangt af van het id in `[trede N #id]`; de Stop-hook waarschuwt als dat ontbreekt (#80). |
 | 84 | **Een taak telt voor elke vaardigheid die erin zit.** De harnas kijkt naar de regels die de lerende toevoegde (patronen per vaardigheid, voor C#), naar hints met een id en naar het onderdeel. De uitleg moet de andere vaardigheid dekken, ongeveer één zin per stuk. Met hulp op trede 3 of hoger telt de taak daar altijd mee, als niet gelukt. | In een conjunctief model laat een goed antwoord zien dat alle vaardigheden zijn toegepast, maar een fout antwoord niet welke faalde ([van de Sande, 2016](https://www.educationaldatamining.org/EDM2016/proceedings/paper_84.pdf)). Een succes vraagt dus de code én de uitleg, en een mislukking een hint met een id. | **In principe ondersteund**; de herkenning is een vuistregel. Een studie van precies deze regel is niet gevonden. |
-| 85 | **Ander werk telt als transfer.** L3 → L4 is drie keer zonder hint, op twee dagen en in twee soorten werk: de oefeningen, een opdracht, een PBI, een ontwerp of eigen werk. De transfertaak blijft, voor wie geen ander werk heeft. | Transfer heeft veel dimensies, en voor veel omstandigheden ontbreekt het bewijs ([Barnett & Ceci, 2002](https://doi.org/10.1037/0033-2909.128.4.612)). | **Aannemelijk, niet getest.** Het is een zwakkere controle dan de transfertaak: het andere werk kan dicht bij het eerste liggen, en de drie waarom-vragen vervallen. Daarom vraagt Claude op L3 naar het ontwerp, en zijn de herhalingen op L4 en automatisch omlaag het vangnet. |
+| 85 | **Ander werk telt als transfer.** L3 → L4 is drie keer zonder hint, op twee dagen en in twee soorten werk: de oefeningen, een opdracht, een PBI, een ontwerp of eigen werk. De transfertaak blijft, voor wie geen ander werk heeft. *Dezelfde dag herzien in #89.* | Transfer heeft veel dimensies, en voor veel omstandigheden ontbreekt het bewijs ([Barnett & Ceci, 2002](https://doi.org/10.1037/0033-2909.128.4.612)). | **Aannemelijk, niet getest.** Het is een zwakkere controle dan de transfertaak: het andere werk kan dicht bij het eerste liggen, en de drie waarom-vragen vervallen. Daarom vraagt Claude op L3 naar het ontwerp, en zijn de herhalingen op L4 en automatisch omlaag het vangnet. |
 | 86 | **De harnas herkent het werk en verdeelt het in onderdelen.** Een oefening aan haar map, beoordeeld werk aan het pad, een PBI aan het nummer in de branch, een ontwerp aan het pad dat de lerende noemt; anders vraagt hij het één keer. Claude stelt hooguit 7 onderdelen voor met hun vaardigheden en bestanden, de harnas rekent uit wie elk onderdeel bouwt, en alleen "ja, klopt" van de lerende laat het gelden. De guard volgt de onderdelen. | Nabije subdoelen winnen het van een ver doel ([Bandura & Schunk, 1981](https://doi.org/10.1037/0022-3514.41.3.586)), zoals in #57. Azure Boards koppelt een commit via [`AB#` en een nummer](https://learn.microsoft.com/en-us/azure/devops/boards/github/link-to-from-github) en zegt niets over branchnamen, dus het nummer in een branch is een gok die de lerende kan verbeteren. | **Gebouwd.** In beoordeeld werk noemt de lerende de onderdelen. |
 | 87 | **Bouwen in beoordeeld werk gaat via Uitbesteden, ook per onderdeel.** Eerst was dit gebouwd als een eigen instelling: AI-niveau 2, met een vastgelegd akkoord. Dezelfde dag koos de student voor Uitbesteden ([§10.12](#1012-herziening-van-24-december-2026-de-grijze-zone-van-beoordeeld-werk)): de docent keurt per vaardigheid goed, met een pull request. Dat is strenger en beter na te gaan, dus die instelling is eruit gehaald voordat ze online ging. Claude bouwt een onderdeel als élke vaardigheid erin is uitbesteed. | OER art. 7.11 kent drie AI-niveaus, en AI-inhoud die niet is toegestaan is fraude (art. 1.41 lid 3c). De tekst van de opdracht staat niveau 0 en 1 toe. | **Beleid, gebouwd, standaard uit.** Of het mag, beslist de docent, per vaardigheid en zichtbaar in de repo. |
 | 88 | **Een dashboard dat opent op de laatste update**, met drie weergaven: voor mij (wat omhoog ging, wat af is, wat Claude nu kan doen), voor docenten (de onderdelen, de hulp die ze kostten en de eigen woorden van de lerende), en alle gegevens. | Het eigen gebruik van de student, en alleen met jezelf vergelijken (#45). | **Gebouwd.** |
+| 89 | **Een ander onderdeel telt ook als nieuwe situatie, en de harnas vinkt het zelf af.** L3 → L4 blijft drie keer zonder hint op twee dagen, nu in twee situaties: een ander onderdeel van hetzelfde werk, of een ander soort werk (#85). De aparte transfertaak en de skill `/mastery-check` zijn weg ([§10.13.7](#10137-een-nieuwe-situatie-gezien-in-het-gewone-werk)). | Wie een begrip met verschillende voorbeelden oefende, paste het later beter toe op nieuwe dan wie steeds hetzelfde voorbeeld kreeg ([Butler et al., 2017](https://doi.org/10.1037/xap0000142), vier experimenten). Toetsen in het gewone werk, zonder de lerende te onderbreken, heet *stealth assessment* ([Shute & Rahimi, z.d.](https://myweb.fsu.edu/vshute/pdf/saecdpreprint.pdf)). | **Aannemelijk, niet getest.** Twee onderdelen van één opdracht liggen dicht bij elkaar, dus dit is een lichtere controle dan ander werk, en veel lichter dan een taak in een nieuw domein. De vangnetten staan in §10.13.7. |
 
 #### 10.13.2 Een onderdeel van begin tot eind, zoals gebouwd
 
@@ -542,7 +543,7 @@ flowchart TD
     W -->|"nee"| L["de lerende bouwt,<br/>met de hulp van het niveau"]
     B --> D["geen taak: gelogd als uitbesteed,<br/>in beoordeeld werk ook in het logboek"]
     L --> T["een taak, voor elke vaardigheid<br/>die de uitleg dekt"]
-    T --> U{"3 keer zonder hint, 2 dagen,<br/>2 soorten werk?"}
+    T --> U{"3 keer zonder hint, 2 dagen,<br/>2 situaties?"}
     U -->|"ja, en de lerende bevestigt"| F["L4: het volgende<br/>mag Claude bouwen"]
     U -->|"nog niet"| N["het volgende onderdeel"]
 ```
@@ -556,7 +557,7 @@ flowchart TD
 - **Commit en push blijven van de lerende**, ook in een onderdeel van Claude. In beoordeeld werk kan git alleen via de vaardigheid Git.
 - **De namen in een PBI, een ontwerp of eigen werk blijven thuis:** de titel, de onderdelen, de taaknamen en de uitleg gaan niet mee in de export. Het dagboek wel, dus vraagt de dagboekskill om geen klant, product of collega te noemen.
 - **De tijd vóór vandaag is achteraf ingevuld.** `data/history.json` bevat leesbare namen, de eerdere updatemomenten en een verdeling van de opdracht in 12 onderdelen. Claude maakte die verdeling uit de taken en het dagboek; de student moet haar nog nakijken.
-- **Niet getest:** op de echte code van de opdracht, in een echte sessie met opencode, en of een vaardigheid die sneller op L4 komt net zo sterk is. Die laatste vraag past bij het [experiment voor onderzoekers](../researchers.md): vergelijk een latere toets zonder AI na L4 via ander werk en na L4 via de transfertaak.
+- **Niet getest:** op de echte code van de opdracht, in een echte sessie met opencode, en of een vaardigheid die sneller op L4 komt net zo sterk is. Die laatste vraag past bij het [experiment voor onderzoekers](../researchers.md): vergelijk een latere toets zonder AI na L4 via twee onderdelen van één opdracht en na L4 via ander werk.
 
 #### 10.13.4 Een controle voordat het online ging
 
@@ -606,6 +607,39 @@ Open: of docenten een verzoek via een pull request accepteren.
 - **Staat `graded.no-write` uit**, dan stond alleen code in het logboek. Nu staat elk bestand en elk commando erin.
 
 Wat blijft: een script dat Claude elders schrijft en dan draait, ziet de guard niet, en van een andere taal dan C# ziet hij niet welke vaardigheid erin zit. Een test uit een sjabloon (`dotnet new nunit`) die Claude neerzette, kan nog als eerste groene test van de lerende tellen; de uitleg blijft nodig. Nog niet gedaan: een echte sessie met Claude in die opdracht.
+
+#### 10.13.7 Een nieuwe situatie, gezien in het gewone werk
+
+Diezelfde avond vroeg de pilotstudent of de transfertaak een aparte oefening was, buiten het werk dat langskomt. Dat was zo, en dat was niet zijn bedoeling: de harnas moet transfer in het werk herkennen en afvinken, als deel van de beheersing. Hij besliste vier dingen:
+
+1. **Een ander onderdeel telt als een nieuwe situatie.** Lukt een vaardigheid zonder hint in *Bestellen* en later in *Betalen*, dan zijn dat er twee. Een ander soort werk blijft ook tellen. Alle oefeningen samen zijn één situatie.
+2. **De harnas vinkt het zelf af.** Een taak zonder hint en een goedgekeurde uitleg zijn genoeg; er komt geen vraag bij.
+3. **De aparte transfertaak is weg**, met `/mastery-check`, de markeringen en de events die erbij hoorden.
+4. **Alleen nieuw werk telt.** Een oude taak zonder onderdeel zegt niet waar in de opdracht hij was. Naast een onderdeel van hetzelfde werk is hij dus geen tweede situatie.
+
+```mermaid
+flowchart TD
+    T["een taak zonder hint op L3,<br/>uitleg goedgekeurd"] --> W{"in een ander onderdeel,<br/>of in ander werk?"}
+    W -->|"ja"| N["de harnas vinkt<br/>de nieuwe situatie af"]
+    W -->|"nee, of het onderdeel<br/>is niet bekend"| H["telt voor de 3 keer;<br/>de harnas noemt waar een<br/>nieuwe situatie langskomt"]
+    N --> L{"3 keer zonder hint,<br/>op 2 dagen?"}
+    L -->|"ja"| V["voorstel voor L4:<br/>de lerende bevestigt"]
+    L -->|"nog niet"| M["de harnas noemt<br/>wat er ontbreekt"]
+```
+
+**Wat het kost.** Twee onderdelen van één opdracht delen het domein, de code en vaak de week. Dat is nabije transfer, en die zegt weinig over een heel ander project. Daar staat tegenover dat deze controle ook echt gebeurt: de transfertaak was in zes weken nooit begonnen. En er zijn vangnetten:
+
+- de uitleg in eigen woorden, op L3 met een vraag naar het ontwerp: waarom deze oplossing, en wat gaat er mis als je het anders doet?
+- de herhalingen op L4 in echt werk, en automatisch omlaag;
+- in beoordeeld werk de goedkeuring van de docent, voordat Claude iets bouwt (#87).
+
+**Wat opviel bij het bouwen.**
+
+- **Een opdracht zonder onderdelen verbergt een nieuwe situatie.** Daarom vraagt de harnas eerst om een verdeling, liever per functie (bestellen, betalen) dan per soort product (klassendiagram, tests).
+- **De stap naar L3 kan L4 uitstellen.** Na elke stap begint het tellen opnieuw, zodat dezelfde taken nooit twee stappen dragen. Wie vanaf L2 bijna genoeg heeft voor L4, is dus sneller klaar door nog even te wachten. De harnas zegt dat nu bij het voorstel voor L3. Of eerdere taken na L3 moeten blijven tellen, is een open vraag.
+- **Een onderdeel dat later uit de verdeling gaat,** blijft tellen als situatie.
+
+**Niet getest:** in een echte sessie met Claude, en of L4 via twee onderdelen net zo sterk is als L4 via ander werk.
 
 ---
 
@@ -744,16 +778,18 @@ Deze delen van het ontwerp zijn vervangen. Ze stonden op de [ontwerppagina](desi
 
 ### 24 december 2026: sneller door, uitbesteden per onderdeel, en een dashboard dat op je update opent
 
-De pilotstudent bekeek het dashboard en de weg omhoog, en liet punt 83–88 bouwen ([§10.13](#1013-herziening-van-24-december-2026-sneller-door-en-uitbesteden-wat-je-kunt)).
+De pilotstudent bekeek het dashboard en de weg omhoog, en liet punt 83–89 bouwen ([§10.13](#1013-herziening-van-24-december-2026-sneller-door-en-uitbesteden-wat-je-kunt)).
 
-- **#83–#85 Omhoog op eerlijk bewijs.** Alleen hulp over de vaardigheid zelf telt, een taak telt voor elke vaardigheid erin die de uitleg dekt, en ander werk telt als transfer. De transfertaak blijft als alternatief.
+- **#83–#85 Omhoog op eerlijk bewijs.** Alleen hulp over de vaardigheid zelf telt, een taak telt voor elke vaardigheid erin die de uitleg dekt, en ander werk telt als transfer.
+- **#89 Een nieuwe situatie in je gewone werk.** Ook een ander onderdeel van dezelfde opdracht telt nu, en de harnas vinkt het zelf af. De aparte transfertaak en de skill `/mastery-check` zijn weg; `--update` haalt de skill uit je map, met een backup ([§10.13.7](#10137-een-nieuwe-situatie-gezien-in-het-gewone-werk)).
 - **#86 Werk en onderdelen.** De harnas herkent een oefening, beoordeeld werk, een PBI of een ontwerp. Claude stelt de onderdelen voor, de harnas rekent uit wie wat bouwt, en de lerende bevestigt.
 - **#87 Uitbesteden per onderdeel in beoordeeld werk.** Claude bouwt een onderdeel als de docent elke vaardigheid erin goedkeurde. Regels met een andere vaardigheid weigert de guard. Een eerdere versie met een AI-niveau 2 is niet online geweest.
-- **#88 Het dashboard** heeft de weergaven Voor mij, Voor docenten en Alle gegevens. Twee fouten zijn hersteld: een transfersignaal heette een terugval, en een onbeantwoorde vraag naar het zelfvertrouwen kon als getal in de grafiek komen.
-- **Bronnen erbij:** Koedinger et al. (2011) en van de Sande (2016) over taken met meerdere vaardigheden, en Barnett & Ceci (2002) over transfer.
+- **#88 Het dashboard** heeft de weergaven Voor mij, Voor docenten en Alle gegevens. Twee fouten zijn hersteld: een transfersignaal heette een terugval, en een onbeantwoorde vraag naar het zelfvertrouwen kon als getal in de grafiek komen. De demo is eruit: het dashboard toont alleen de eigen data van de lerende, en zegt het als die er nog niet is.
+- **Bronnen erbij:** Koedinger et al. (2011) en van de Sande (2016) over taken met meerdere vaardigheden, Barnett & Ceci (2002) en Butler et al. (2017) over transfer, en Shute & Rahimi over toetsen zonder te onderbreken.
 - **Vooraf gecontroleerd:** twee keer probeerde een andere agent om de regels heen te komen. Wat die vond, is opgelost (§10.13.4 en §10.13.6).
 - **Samengevoegd met de grijze zone** van dezelfde dag (§10.13.5), en geprobeerd op een kopie van een echte opdracht (§10.13.6).
 - **Gewijzigd in het ontwerp:** §5.2 (het criterium voor L4) en de maatregelen bij R2 en R11.
+- **Documentatie nagelopen.** Elke pagina over de harnas is naast de code gelegd, en de Nederlandse en Engelse versie naast elkaar. In §5 en in de maatregelen van §4 stonden nog onderdelen uit het voorstel die nooit zo zijn gebouwd, zoals `/learn`, `/review-due`, `/diary --week` en de intervallen 3 → 7 → 21; daar staat nu wat de harnas doet. In de naslag stonden 21 events nog niet.
 
 ### 24 december 2026: de grijze zone van beoordeeld werk
 

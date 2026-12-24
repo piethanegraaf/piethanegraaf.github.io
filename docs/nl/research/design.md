@@ -10,7 +10,7 @@ description: "Ontwerpprincipes P1–P14 van de leerharnas en de inrichting van C
 Deze pagina beschrijft het ontwerp van de leerharnas: de principes die ik uit [de literatuur](literature.md) haalde (§2.11) en de inrichting van Claude Code die ze in de praktijk brengt (§5). Bij elke keuze zeg ik hoe sterk het bewijs erachter is, met een van drie labels: **Sterk bewijs**, **Beperkt bewijs** of **Pragmatische keuze**. Een pragmatische keuze is een regel die de harnas nodig heeft waar het onderzoek geen uitsluitsel geeft; ik zeg waarom ik die keuze maakte.
 
 !!! note "Waar de bouw afwijkt van dit ontwerp"
-    Ik schreef §5 als voorstel, en de harnas zoals gebouwd wijkt er op zeven punten van af:
+    Ik schreef §5 als voorstel, en de harnas zoals gebouwd wijkt er op negen punten van af:
 
     - **Microvaardigheden.** Een vaardigheid kan onderdelen hebben met een eigen niveau en een eigen hintladder.
     - **Een testrunner in plaats van een bewijs-hook.** De lerende draait de tests met `check.mjs`. Er is geen PostToolUse-hook die bewijs logt.
@@ -18,9 +18,11 @@ Deze pagina beschrijft het ontwerp van de leerharnas: de principes die ik uit [d
     - **Plaatsing door een eerste poging.** Een nieuwe vaardigheid begint met een poging van de lerende, en de eerste taak bepaalt haar niveau.
     - **Automatisch omlaag op basis van bewijs.** Met `autoDemote` aan gaat een vaardigheid omlaag als het bewijs dat laat zien. Omhoog blijft de beslissing van de lerende.
     - **Fibonacci-herhalingen op L4, via echt werk.** Er zijn geen losse herhaaloefeningen.
-    - **Een toolingzone.** De ontwikkelomgeving, SDK-versies, IDE-instellingen, `.gitignore` en lockbestanden tellen als L4. In beoordeeld werk laat de guard alleen een korte lijst vaste tooling-commando's toe.
+    - **Een toolingzone.** De ontwikkelomgeving, SDK-versies, IDE-instellingen, `.gitignore` en lockbestanden tellen als L4. In beoordeeld werk laat de guard alleen een korte lijst vaste tooling-commando's toe, en wijzigingen van de vorm die de lerende kiest.
+    - **Werk en onderdelen.** De harnas herkent aan welk werk de lerende bezig is, en verdeelt een opdracht, een PBI of een ontwerp in onderdelen. Wat op L4 staat, bouwt Claude ([§10.13](build-log.md#1013-herziening-van-24-december-2026-sneller-door-en-uitbesteden-wat-je-kunt)).
+    - **Geen aparte transfertaak.** Dat een vaardigheid ook in een nieuwe situatie lukt, ziet de harnas in het gewone werk. De skill `/mastery-check` uit het voorstel is er niet meer ([§10.13.7](build-log.md#10137-een-nieuwe-situatie-gezien-in-het-gewone-werk)).
 
-    [Hoe het werkt](../how-it-works.md) en de [Naslag](../reference.md) beschrijven de harnas zoals gebouwd. Het [bouwlog](build-log.md#first-sessions) legt elke wijziging uit. Voor de dagelijkse regels is de eigen `CLAUDE.md` van de harnas leidend.
+    [Hoe het werkt](../how-it-works.md) en de [Naslag](../reference.md) beschrijven de harnas zoals gebouwd. Het [bouwlog](build-log.md#first-sessions) legt elke wijziging uit. Voor de dagelijkse regels is `.claude/leerharnas.md` leidend; `CLAUDE.md` laadt dat bestand in.
 
 ## 2.11 Synthese: ontwerpprincipes
 
@@ -114,7 +116,7 @@ flowchart LR
 
 In het voorstel staan vijf deterministische hooks rond de Claude-agent, en staan het vaardighedenregister, het dagboek en de sessietoestand van de lerende in een lokale map `.learning/`. CLAUDE.md, de output style en de skills bepalen het didactische gedrag van de agent, maar alleen de hooks dwingen regels af.
 
-**Zoals gebouwd:** de installer zet vijf hooks in het project. Het diagram hieronder toont de vier die een sessie sturen, twee commando's die alleen de lerende draait, drie skills en één agent. De tabel in §5.4 voegt de vijfde toe (`session-end`, die alleen aantekeningen maakt) en de optionele poort op gebruikersniveau voor beoordeeld werk (`graded-gate.mjs`). Het voorstel had een vijfde hook (PostToolUse), een vaardighedenkaart in YAML en meer skills. Ik verving de vijfde hook door `check.mjs`, dat de lerende zelf draait, en de kaart door `skills.json`.
+**Zoals gebouwd:** de installer zet vijf hooks in het project. Het diagram hieronder toont de vier die een sessie sturen, twee commando's die alleen de lerende draait, twee skills en één agent. De tabel in §5.4 voegt de vijfde toe (`session-end`, die alleen aantekeningen maakt) en de optionele poort op gebruikersniveau voor beoordeeld werk (`graded-gate.mjs`). Het voorstel had een vijfde hook (PostToolUse), een vaardighedenkaart in YAML en meer skills. Ik verving de vijfde hook door `check.mjs`, dat de lerende zelf draait, en de kaart door `skills.json`.
 
 ```mermaid
 flowchart LR
@@ -130,7 +132,7 @@ flowchart LR
     end
     subgraph Agent["Claude"]
         C[Claude]
-        SK["skills: /diary,<br/>/mastery-check, /update-dashboard"]
+        SK["skills: /diary,<br/>/update-dashboard"]
         DA[demotion analyst<br/>read only]
     end
     subgraph Store[".learning/ (local, git-ignored)"]
@@ -157,7 +159,7 @@ flowchart LR
     RG -- session about graded work --> LOG
 ```
 
-Zoals gebouwd zijn de hooks deterministisch. De guard blokkeert code op L1–L3, en elke schrijfactie in [beoordeeld werk](../how-it-works.md#beoordeeld-werk). De reflect-gate controleert markers en uitleg, plaatst een nieuwe vaardigheid en toont voorstellen. De demotie-analist leest alleen, en zijn rapport gaat naar de reflect-gate, niet de chat in.
+Zoals gebouwd zijn de hooks deterministisch. De guard blokkeert code op L1–L3, en in [beoordeeld werk](../how-it-works.md#beoordeeld-werk) elke schrijfactie die meer verandert dan de vorm, tenzij de docent goedkeurde dat Claude daar die vaardigheid bouwt. De reflect-gate controleert markers en uitleg, plaatst een nieuwe vaardigheid en toont voorstellen. De demotie-analist leest alleen, en zijn rapport gaat naar de reflect-gate, niet de chat in.
 
 **Ontwerpkeuzes.** Ik verdeelde het werk zo:
 
@@ -197,10 +199,7 @@ stateDiagram-v2
     L1_Complete --> L2_Guided : 3 gaps filled, tests pass, max 1 hint per gap
     L2_Guided --> L3_Independent : about 85% solved over 5+ tasks, at least half at rung 0-1 (learner confirms the proposal)
     L2_Guided --> L4_Automated : jump - the same tasks also meet the L4 criterion (learner confirms)
-    L3_Independent --> L4_Automated : 3x rung 0, on 2+ days and in 2 kinds of work (learner confirms)
-    L3_Independent --> MasteryCheck : 2x rung 0 and no other work
-    MasteryCheck --> L4_Automated : transfer task via /mastery-check is the 3rd time, 2+ days in total (learner confirms)
-    MasteryCheck --> L3_Independent : failed - targeted practice
+    L3_Independent --> L4_Automated : 3x rung 0, on 2+ days and in 2 situations - two parts or two kinds of work (learner confirms)
 
     L1_Complete --> L0_Demonstrate : auto-demote
     L2_Guided --> L1_Complete : auto-demote
@@ -214,10 +213,10 @@ stateDiagram-v2
 ```
 
 - **Plaatsing.** Een vaardigheid onder L4 zonder geschiedenis en zonder eigen uitgelegde taken heeft een open plaatsing. Tot dan telt ze als L2, voor de hintladder en voor de guard. Een nieuwe vaardigheid begint dus niet op L0: L0 en L1 zijn vormen van hulp die pas *na* een poging komen (P1). De hoogste trede van de eerste taak bepaalt het niveau (§5.3), bij de goedgekeurde uitleg van die taak; hulp over een ander concept telt niet mee. *Pragmatische keuze:* één taak is een onnauwkeurige meting, dus vangt automatisch omlaag een te hoge plaatsing op, en corrigeert de lerende een te lage plaatsing met `set`.
-- **Drempels om door te stromen.** De criteria in het diagram (2 keer een juiste zelfuitleg, 3 ingevulde gaten, ongeveer 85% gelukt over 5 of meer taken, en 3 keer zonder hint op minstens 2 dagen en in 2 soorten werk, of met de transfertaak) zijn een *pragmatische keuze*. De 85% is een vuistregel (P4), geen bevinding; het tweede soort werk en de transfertaak volgen P6. Dat ander werk een goede genoeg controle op transfer is, is aannemelijk maar niet getest ([§10.13](build-log.md#1013-herziening-van-24-december-2026-sneller-door-en-uitbesteden-wat-je-kunt)).
+- **Drempels om door te stromen.** De criteria in het diagram (2 keer een juiste zelfuitleg, 3 ingevulde gaten, ongeveer 85% gelukt over 5 of meer taken, en 3 keer zonder hint op minstens 2 dagen en in 2 situaties) zijn een *pragmatische keuze*. De 85% is een vuistregel (P4), geen bevinding; de tweede situatie volgt P6. Een situatie is een onderdeel van een opdracht, of een ander soort werk. Dat dit een goede genoeg controle op transfer is, is aannemelijk maar niet getest ([§10.13.7](build-log.md#10137-een-nieuwe-situatie-gezien-in-het-gewone-werk)).
 - **Automatisch omlaag** gebeurt alleen als `settings.autoDemote` aan staat; standaard staat het uit. De regel kijkt naar de eigen uitgelegde taken van de vaardigheid sinds haar laatste niveauwijziging, hooguit de laatste 10. Bij minstens 4 daarvan geldt hij als minder dan 70% gelukt is (op trede ≤ 2 binnen de eigen familie) of als de laatste 2 niet gelukt zijn. Hij geldt ook na 2 mislukte herhalingen op rij. Hij wacht zolang er een uitleg van die familie openstaat, en een verlaging die openstaat wordt opnieuw gecontroleerd op het bewijs van het moment waarop hij wordt uitgevoerd. Een microvaardigheid gaat dan één niveau omlaag. Bij een hoofdvaardigheid beslist eerst de demotie-analist of een microvaardigheid of de hoofdvaardigheid omlaag gaat (zie [Hoe het werkt](../how-it-works.md#doorstromen-en-herhalingen)). *Pragmatische keuze:* de drempels (4 taken, 70%, 2 op rij) zijn van mij, en de regel zit achter een instelling die standaard uit staat, omdat hij alleen op betrouwbare gegevens mag draaien.
 - **Omhoog** gaat nooit automatisch. De lerende kan elke automatische wijziging terugdraaien met `set`.
-- **L3 → L4:** de taak die de vaardigheid plaatste telt mee, en ook taken van een andere vaardigheid waarin deze is gebruikt en uitgelegd. Is er geen ander werk, dan is de transfertaak één van de drie keer zonder hint; haar dag telt als een dag.
+- **L3 → L4:** de taak die de vaardigheid plaatste telt mee, en ook taken van een andere vaardigheid waarin deze is gebruikt en uitgelegd. De harnas ziet zelf wanneer een taak in een nieuwe situatie was, en vinkt die stap af; een aparte transfertaak is er niet.
 - **Alleen hulp over de vaardigheid zelf telt**, bij omhoog net als bij omlaag en bij de plaatsing.
 
 > **"Alleen tekstinvoer geven"** is L0. De lerende beschrijft bedoeling en eisen in gewone tekst, en de AI schrijft een volledig toegelicht voorbeeld. Ook hier is de lerende nooit helemaal passief: op L0 geeft die een korte zelfuitleg of voorspelling voordat de sessie als vooruitgang telt ([Chi et al., 1989](https://doi.org/10.1207/s15516709cog1302_1); [Kazemitabaar et al., 2025](https://doi.org/10.1145/3708359.3712104)). Zoals gebouwd komt L0 alleen na een poging.
@@ -349,10 +348,10 @@ De tabel geeft de taak van elke hook in het voorstel en, waar die afwijkt, in de
 | Hook | Gebeurtenis | Taak | Kan hij blokkeren? |
 |---|---|---|---|
 | `session-start.mjs` | `SessionStart` | *Voorstel:* geeft Claude een samenvatting van het vaardighedenregister van de lerende, de herhalingen die vandaag aan de beurt zijn, en de instructie om de lerende naar een plan te vragen (*vooruitdenken*). *Zoals gebouwd:* geen herhalingen bij de start; hij toont wat de laatste 7 dagen omhoog ging, de voortgang naar het volgende niveau in stappen, en één keer dat moeite het doel is | Nee (alleen context) |
-| `prompt-gate.mjs` | `UserPromptSubmit` | Koppelt de prompt van de lerende aan een vaardigheid met trefwoorden uit `skill-map.yaml`, voegt het beleid voor dat niveau en de huidige hinttrede toe, start de vastloop-timer of werkt die bij, en handelt `/override` af. *Zoals gebouwd* negeert hij ook agentrapporten, taakmeldingen en systeemherinneringen, en logt hij `prompt-ignored` | Kan context toevoegen. Kan alleen blokkeren bij patronen van misbruik (optioneel) |
+| `prompt-gate.mjs` | `UserPromptSubmit` | Koppelt de prompt van de lerende aan een vaardigheid met trefwoorden uit `skill-map.yaml`, voegt het beleid voor dat niveau en de huidige hinttrede toe, start de vastloop-timer of werkt die bij, en handelt `/override` af. *Zoals gebouwd* negeert hij ook agentrapporten, taakmeldingen en systeemherinneringen, en logt hij `prompt-ignored`. Hij onthoudt ook aan welk werk de lerende bezig is en welke verdeling in onderdelen die bevestigde. Een override zet de lerende met `skill.mjs override`, niet in de chat | Kan context toevoegen. Kan alleen blokkeren bij patronen van misbruik (optioneel) |
 | `ownership-guard.mjs` | `PreToolUse` (matcher `Edit\|Write\|MultiEdit\|NotebookEdit`) | Blokkeert bewerkingen door de AI in bestanden, of delen van bestanden, die horen bij een vaardigheid op L1–L3. Op L1 laat hij een schrijfactie alleen toe als er `TODO(human)`-gaten in staan. *Zoals gebouwd:* `guard.mjs`, die ook bouwen en testen op L1–L3 blokkeert | **Ja** (`permissionDecision: deny`) |
 | `check.mjs` (gebouwd in plaats van het voorgestelde `evidence-log.mjs`) | CLI, die de lerende start met `!` (het voorstel gebruikte `PostToolUse`) | De lerende draait de tests, dus een PostToolUse-hook zou ze nooit zien. `check.mjs` draait `dotnet test` met een trx-logger, toont een leesbare samenvatting, onthoudt per testmethode of die groen was, en logt een overgang van rood naar groen als taak, samen met de huidige hinttrede. Het werkt voor elk .NET-testproject (oefenopgaven en projectwerk) | Nee |
-| `reflect-gate.mjs` | `Stop` | Als de lerende aan een vaardigheid heeft gewerkt en er nog geen dagboeknotitie is, blokkeert hij **één keer** en zegt hij tegen Claude dat de reflectie moet gebeuren. Hij gebruikt `stop_hook_active` om lussen te voorkomen. *Zoals gebouwd* leest hij ook het laatste antwoord van Claude uit het transcript en verwerkt hij de markers `[trede N]` en `[uitleg-ok <tid>]`. Die tweede marker telt alleen als het eigen bericht van de lerende door de deterministische uitlegcontrole komt. Bij een goedgekeurde uitleg plaatst hij een nieuwe vaardigheid; hij controleert een verlaging die openstaat opnieuw; en hij leest het oordeel van de demotie-analist uit het rapport van de agent. Hij logt controlevragen, noteert wanneer Claude naar het zelfvertrouwen vroeg, en schrijft de eigen woorden van de lerende in het AI-logboek | Ja, één keer |
+| `reflect-gate.mjs` | `Stop` | Als de lerende aan een vaardigheid heeft gewerkt en er nog geen dagboeknotitie is, blokkeert hij **één keer** en zegt hij tegen Claude dat de reflectie moet gebeuren. Hij gebruikt `stop_hook_active` om lussen te voorkomen. *Zoals gebouwd* leest hij ook het laatste antwoord van Claude uit het transcript en verwerkt hij de markers `[trede N]` en `[uitleg-ok <tid>]`. Die tweede marker telt alleen als het eigen bericht van de lerende door de deterministische uitlegcontrole komt. Bij een goedgekeurde uitleg plaatst hij een nieuwe vaardigheid; hij controleert een verlaging die openstaat opnieuw; en hij leest het oordeel van de demotie-analist uit het rapport van de agent. Hij logt controlevragen, noteert wanneer Claude naar het zelfvertrouwen vroeg, vinkt een nieuwe situatie af voor de stap naar L4, controleert de onderdelen die Claude voorstelt, en schrijft de eigen woorden van de lerende in het AI-logboek | Ja, één keer |
 | `session-end.mjs` | `SessionEnd` | *Alleen in de bouw:* noteert hoe een sessie eindigde en of er werk was zonder dagboek, zodat de volgende start een inhaaldagboek kan aanbieden | Nee |
 | `graded-gate.mjs` (gebruikersniveau, optioneel) | `UserPromptSubmit` en `PreToolUse`, in elk project buiten de beoordeelde map | *Alleen in de bouw:* houdt een prompt tegen die de beoordeelde opdracht noemt en weigert elke tool op de paden ervan, ook lezen; de setup (`.claude/`, `CLAUDE.md`) blijft open | **Ja** |
 
@@ -458,7 +457,7 @@ Zoals ontworpen geeft het vaardighedenregister elke vaardigheid een niveau (L0�
 }
 ```
 
-**Zoals gebouwd:** het register is platter dan het klassendiagram hierboven. Elk item heeft `id`, `title`, `level`, `paths`, `nextReview`, `intervalIndex`, `failStreak` en `history`. De harnas slaat bewijs niet op in de vaardigheid zelf. Het bewijs komt in een log dat alleen groeit (append-only), `.learning/state/events.jsonl`, met gebeurtenissen zoals `task`, `task-explained`, `test-green`, `hint-unlock` en `review`. **Microvaardigheden** zijn onderdelen van een vaardigheid: items met een `parent` en hun eigen `keywords`:
+**Zoals gebouwd:** het register is platter dan het klassendiagram hierboven. Elk item heeft `id`, `title`, `level`, `paths`, `nextReview`, `intervalIndex`, `failStreak` en `history`. De harnas slaat bewijs niet op in de vaardigheid zelf. Het bewijs komt in een log dat alleen groeit (append-only), `.learning/state/events.jsonl`, met gebeurtenissen zoals `task`, `task-explained`, `test-green`, `hint-unlock` en `review`. Aan welk werk de lerende bezig is, en in welke onderdelen, staat in `.learning/state/work.json`; elke taak noemt haar werk en onderdeel. **Microvaardigheden** zijn onderdelen van een vaardigheid: items met een `parent` en hun eigen `keywords`:
 
 ```json
 { "id": "cs.basis.void-chaining", "parent": "cs.basis", "title": "void-methoden en chainen",
@@ -513,7 +512,7 @@ De dagboek- en reflectielus loopt van vooruitdenken (doel en vertrouwen) via uit
 **Calibration:** predicted 2 → performed at rung ≤2 → under-confident ✅ (good sign)
 ```
 
-**Wekelijkse terugblik op het dagboek** (15 minuten, `/diary --week`): Claude vat de trends van de week samen: het succespercentage per vaardigheid, het aantal overrides, de verschillen in kalibratie en de vaardigheden die het dichtst bij het volgende niveau zitten. *De lerende* bepaalt waar de focus volgende week ligt. Zo helpt de terugblik de lerende om het eigen leren in de gaten te houden, zonder dat de terugblik dat overneemt. *Pragmatische keuze:* het wekelijkse ritme en de 15 minuten zijn van mij.
+**Wekelijkse terugblik op het dagboek** (15 minuten; in het voorstel `/diary --week`): Claude vat de trends van de week samen: het succespercentage per vaardigheid, het aantal overrides, de verschillen in kalibratie en de vaardigheden die het dichtst bij het volgende niveau zitten. *De lerende* bepaalt waar de focus volgende week ligt. Zo helpt de terugblik de lerende om het eigen leren in de gaten te houden, zonder dat de terugblik dat overneemt. *Pragmatische keuze:* het wekelijkse ritme en de 15 minuten zijn van mij. *Zoals gebouwd* is er geen apart commando voor: de lerende kijkt terug op het [dashboard](../progress-dashboard.md), dat per update toont wat er veranderde en wat er nog nodig is voor het volgende niveau.
 
 ### 5.7 Gespreide herhaling na beheersing
 
@@ -843,6 +842,8 @@ if (state.activeSkill && !diaryHasEntry(input.session_id)) {
 ```
 
 ### G. Protocol van de skill `/mastery-check` (samenvatting)
+
+*Vervallen op 24 december 2026:* de harnas ziet nu in het gewone werk dat een vaardigheid in een nieuwe situatie lukt ([§10.13.7](build-log.md#10137-een-nieuwe-situatie-gezien-in-het-gewone-werk)). De schets staat hier nog als deel van het voorstel.
 
 1. Genereer een **nieuwe transfertaak** voor de vaardigheid, in een onbekend domein (bijv. Strategy voor belastingregels in plaats van verzending).
 2. De lerende lost die op **zonder hints**. De `prompt-gate` behandelt trede = 0 als vergrendeld.

@@ -41,7 +41,7 @@ Wat er in de map komt:
 | `.opencode/plugins/leerharnas/` | De plugin |
 | `.opencode/hooks/`, `.opencode/core/` | De controles en je commando's (`skill.mjs`, `check.mjs`), dezelfde code als in `.claude/` |
 | `.opencode/leerharnas.md` | De regels, in de woorden van opencode |
-| `.opencode/skills/`, `.opencode/agents/demotie-analist.md` | `/diary`, `/mastery-check`, `/update-dashboard` en de analist die alleen leest |
+| `.opencode/skills/`, `.opencode/agents/demotie-analist.md` | `/diary`, `/update-dashboard` en de analist die alleen leest |
 | `.opencode/opencode.jsonc` | De regels als instructies, Code Mode uit, en policies die het model uit je record en de harnas houden |
 | `AGENTS.md` | Van jou; alleen het blok tussen de markeringen is van de harnas |
 
@@ -49,7 +49,7 @@ Je commando's beginnen met `! node .opencode/hooks/` in plaats van `! node .clau
 
 ## Wat hetzelfde werkt
 
-De guard, de hintladder, niveaus en microskills, de uitlegcheck, herhalingen, de transfertaak, het dagboek en de export naar het dashboard draaien allemaal dezelfde code als in Claude Code. Een testsuite stuurt beide versies met dezelfde stappen aan en controleert dat ze dezelfde beslissingen nemen en dezelfde gegevens in `.learning/` schrijven.
+De guard, de hintladder, niveaus en microskills, de uitlegcheck, werk en onderdelen, herhalingen, het dagboek en de export naar het dashboard draaien allemaal dezelfde code als in Claude Code. Een testsuite stuurt beide versies met dezelfde stappen aan en controleert dat ze dezelfde beslissingen nemen en dezelfde gegevens in `.learning/` schrijven.
 
 ## Wat anders werkt
 

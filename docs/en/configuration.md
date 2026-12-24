@@ -25,7 +25,8 @@ The settings live in `.learning/skills.json`, under `settings`. Change them with
 | `codeFiles` | (empty) | Files without a telling extension that are also the learner's work, by name. `*` stands for anything but `/`. The OOD map sets `Dockerfile, appsettings*.json`. |
 | `buildCommands` | `dotnet build/test/run …`, `msbuild` | Regular expressions for commands that build or test. `check.mjs` always counts. |
 | `toolingTerms` | `rider, sdk, nuget …` | Tooling words: "it works" about these is not a finished task. |
-
+| `allowedMcp` | none | For opencode only: the MCP tools the guard lets through, as names with commas, a server or `*`. See [opencode](opencode.md#what-works-differently). |
+| `sessionGapMinutes` | same as `idleMinutes` | Mainly for opencode: after how many quiet minutes a session counts as closed for the catch-up diary. |
 | `configRepo` | none | Your private settings repository as `owner/name`, for `skill.mjs sync`. Set it with `setting configRepo <owner>/<name>`, or `off`. See [Settings page](settings-page.md). |
 
 An invalid value falls back to the default, so the guard never lets everything through.

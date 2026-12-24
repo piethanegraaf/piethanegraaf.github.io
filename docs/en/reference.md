@@ -9,9 +9,9 @@ description: "The five Claude Code hooks of the learning harness, every skill.mj
 | Event | Script | What it does |
 |---|---|---|
 | `SessionStart` | `session-start.mjs` | Puts the record, open explanations and promotion proposals in the context, and asks for your goal. You also see an open proposal yourself, in the message at the start. Open explanations of earlier sessions lapse here. It does not mention reviews. After a first export to the dashboard, its message also says what is new since then (see `since-export`), unless `dashboardRepo` is `off`. It offers a catch-up diary, once, for an earlier session with work that closed without a diary entry. In the graded project it lists the files changed since the previous session, with their skill (through `paths` or through the content). With the shared install it says when the rules of the folder lag behind the shared code. |
-| `UserPromptSubmit` | `prompt-gate.mjs` | Recognises the skill, decides whether a new rung may unlock, logs finished tasks and asks for explanations. Sets the level when you confirm a proposal with "yes, promote", and adds a microskill when you confirm a proposal with "yes, add". During a transfer task no rung unlocks. Agent messages, notifications and system reminders do not count as your words. Logs your first message as the plan (`plan`) and a number after Claude's "(1–5)" as your confidence (`confidence`). A message that starts with `done: <part>` (or `af: <onderdeel>`) logs a task like `done`. It recognises a stop request at the start of a message ("done", "klaar") and, in a short message, at its end ("I want to stop", "laten we afronden"). |
-| `PreToolUse` | `guard.mjs` | Blocks writing, deleting, building and testing code at L1–L3 (at L1 it lets through a write that keeps the `TODO(human)` gaps), and every change to the record, the state and the harness itself. It judges a shell command per simple command, by the program that runs. It always refuses `eval`, `iex` and `Invoke-Expression`. One program is allowed on purpose: the dashboard export `node <repo>/harness/export.mjs <practice folder>`, which in the practice folder only writes `last-export.json` (not with `--out` into the practice folder). In graded work it allows fixed tooling only (`dotnet new` with sln/console/classlib/nunit/xunit/gitignore, `dotnet sln add`, `dotnet add reference\|package`, `git init`, `git remote add`, `git branch -m`, `mkdir`, `scaffold.mjs arc42`) and logs it; git commands that only read (`status`, `log`, `remote -v`, `branch --show-current` …) are always allowed. It reads the subcommand of `skill.mjs` from the parsed words (only `list`, `status` and `since-export`), and Claude may not run another hook script itself. With `configRepo` set, it also refuses commands that write, clone or delete your settings repository, and `gh auth token`. Whole folders of the harness and the record, folders of protected code, links and the user-level files (`~/.claude/settings.json`, `~/.claude/leerharnas/`) are covered too. See the [security review of 13 November](https://github.com/piethanegraaf/piethanegraaf.github.io/blob/main/research/security-review-2026-11-13.md). It refuses a command that names `LEERHARNAS_ROOT`, `LEERHARNAS_DATA` or `LEERHARNAS_HOST` (a line that only reads may), and running the shared code of `--shared` directly. |
-| `Stop` | `reflect-gate.mjs` | Processes the markers in Claude's answer, checks your explanation, the transfer task and the verdict of the demotion analyst, and asks for the diary when you want to stop. When an explanation meets a promotion criterion, it shows you the proposal right away. It also shows a proposal for a microskill when Claude asks for one and this session has the evidence. After the diary, what is still open lapses. In graded work it writes the AI-use log, with a row per allowed tooling command, and puts your own words in the last column (`[log "…"]`). |
+| `UserPromptSubmit` | `prompt-gate.mjs` | Recognises the skill, decides whether a new rung may unlock, logs finished tasks and asks for explanations. Sets the level when you confirm a proposal with "yes, promote", and adds a microskill when you confirm a proposal with "yes, add". Remembers what you are working on (`work: …`) and keeps the division into parts once you type "yes, correct". Agent messages, notifications and system reminders do not count as your words. Logs your first message as the plan (`plan`) and a number after Claude's "(1–5)" as your confidence (`confidence`). A message that starts with `done: <part>` (or `af: <onderdeel>`) logs a task like `done`. It recognises a stop request at the start of a message ("done", "klaar") and, in a short message, at its end ("I want to stop", "laten we afronden"). |
+| `PreToolUse` | `guard.mjs` | Blocks writing, deleting, building and testing code at L1–L3 (at L1 it lets through a write that keeps the `TODO(human)` gaps), and every change to the record, the state and the harness itself. It judges a shell command per simple command, by the program that runs. It always refuses `eval`, `iex` and `Invoke-Expression`. One program is allowed on purpose: the dashboard export `node <repo>/harness/export.mjs <practice folder>`, which in the practice folder only writes `last-export.json` (not with `--out` into the practice folder). In graded work it only allows fixed tooling (`dotnet new` with sln/console/classlib/nunit/xunit/gitignore, `dotnet sln add`, `dotnet add reference\|package`, `git init`, `git remote add`, `git branch -m`, `mkdir`, `scaffold.mjs arc42`), changes of form you chose (the gray zone) and what your teacher approved (Delegate), and logs them; git commands that only read (`status`, `log`, `remote -v`, `branch --show-current` …) are always allowed. It reads the subcommand of `skill.mjs` from the parsed words (only `list`, `status`, `work` and `since-export`), and Claude may not run another hook script itself. With `configRepo` set, it also refuses commands that write, clone or delete your settings repository, and `gh auth token`. Whole folders of the harness and the record, folders of protected code, links and the user-level files (`~/.claude/settings.json`, `~/.claude/leerharnas/`) are covered too. See the [security review of 13 November](https://github.com/piethanegraaf/piethanegraaf.github.io/blob/main/research/security-review-2026-11-13.md). It refuses a command that names `LEERHARNAS_ROOT`, `LEERHARNAS_DATA` or `LEERHARNAS_HOST` (a line that only reads may), and running the shared code of `--shared` directly. In a part that Claude builds, it refuses lines with a skill that is not at L4 yet. |
+| `Stop` | `reflect-gate.mjs` | Processes the markers in Claude's answer, checks your explanation and the verdict of the demotion analyst, and asks for the diary when you want to stop. When a skill at L3 works in a new situation, it checks off that step to L4. When an explanation meets a promotion criterion, it shows you the proposal right away. It shows you the division into parts that Claude proposes. It also shows a proposal for a microskill when Claude asks for one and this session has the evidence. After the diary, what is still open lapses. In graded work it writes the AI-use log, with a row per allowed tooling command, and puts your own words in the last column (`[log "…"]`). |
 | `SessionEnd` | `session-end.mjs` | Notes when the session ended and whether there was work without a diary entry, for the catch-up diary at the next start. Asks and blocks nothing. |
 
 ### In opencode
@@ -79,8 +79,6 @@ Runs `dotnet test` with a trx logger and shows a short summary. A test that goes
 | `[explain-no <tid>]` / `[uitleg-nee <tid>]` | The explanation is incomplete; the task stays open. |
 | `[part "name" #id #id "path, path"]` / `[onderdeel …]` | A part of your work, with its skills and files. A path may hold a choice: `src/{Member,Book}.cs`. The harness works out who builds it and shows it to you; it only holds after your "yes, correct". `[part "name" dropped]` (`vervalt`) removes one. |
 | `[demotie {...}]` / `[demotion {...}]` | Only a fallback: the Stop hook reads the analyst's verdict from the agent's own report, so Claude does not put the JSON in the chat. The marker is applied only when the agent really ran in that turn. |
-| `[transfer-start <id>]` | Start of the transfer task (`/mastery-check`), only at L2 or L3. From then on every `[rung N]` counts against the transfer task. |
-| `[transfer-ok <id>]` / `[transfer-no <id>]` (`[transfer-nee <id>]`) | The transfer task passed or not. `ok` only counts without help since the start, and when your last message passes the same check as an explanation. |
 | `[check-question <id> right\|half\|open]` / `[controlevraag <id> goed\|half\|open]` | The outcome of a check question at the end of the session, about the skill `id`. Logged as `check-question`: evidence for a proposal for a microskill, never for a level. |
 | `[log "<text>"]` / `[logboek "<text>"]` | Graded work: your own words for the last column of the AI-use log. The Stop hook writes them only when they are, word for word, part of your message, and only in the empty rows of this session (`[log <8 characters of a session id> "<text>"]` for a catch-up diary). |
 | `[gray <id>]` / `[grijs <id>]` | Graded work: help of the gray zone that stays in the chat, such as `[gray hand.translate]`. The Stop hook adds a row to the AI-use log; when the choice is off on the settings page, the row says so. Only ids of Organise and Manual work. |
@@ -91,7 +89,6 @@ Runs `dotnet test` with a trx logger and shows a short summary. A test that goes
 | Skill | What |
 |---|---|
 | `/diary` | Closes the session: the facts from Claude, the reflection from you. |
-| `/mastery-check <id>` | The transfer task for the step to L4: a new exercise in another domain, without help, followed by three why-questions. |
 | `/update-dashboard` | Updates the dashboard, up to a pull request: in its own worktree of the repo, with the export, the translations and the security check. `/diary` asks for it; you can also start it yourself. Merging is up to you. See [Updating the dashboard](progress-dashboard.md). |
 
 ## Events
@@ -114,11 +111,10 @@ And of the addition of 11 November 2026 (promotion):
 | Event | Meaning |
 |---|---|
 | `task` with `level` | The level of the skill when the task was logged. A task at L0 or L1 does not carry a jump. |
-| `promotion-offered` | The harness showed a proposal to promote (`from`, `to`), or the hint that only other work or the transfer task is missing (`to: transfer`). |
+| `promotion-offered` | The harness showed a proposal to promote (`from`, `to`). |
 | `promotion-confirmed`, `promotion-refused` | You typed "yes, promote"; promoted, or refused because a task still waits for its explanation. |
 | `level` with `by: learner`, `via: voorstel` | The level, set after your confirmation. |
 | `promotion-declined` | You said "no" or "later" to a proposal. It comes back after a new task that meets the criterion. |
-| `transfer-start`, `transfer-passed`, `transfer-failed`, `transfer-rejected` | The transfer task: started, passed, not passed (`why: help` or `claude`), or a marker the Stop hook refused. |
 
 And of the setup review of 11 November 2026 (the start of a task, reviews and paths):
 
@@ -211,6 +207,25 @@ And from the review of 24 December 2026 (work, parts and delegating):
 | `part-done` | A part is finished. |
 | `claude-write` | Claude wrote a file (`file`, `lines`), and in which part of which work (`part`, `work`). For a part that Claude builds itself it has `built: true`, and in graded work `graded` (the delegated skills and the pull request). |
 | `delegated` | Since the last task only Claude changed the code (`skills`, `lines`, `files`). Not a task, and no explanation is needed. |
+| `new-situation` | A skill at L3 worked without a hint in a second situation (`skill`): that step to L4 is checked off. Which situations those are, is with the tasks. |
+
+The other events:
+
+| Event | Meaning |
+|---|---|
+| `hint-unlock`, `hint-unused` | A rung was released (`rung`, with the reason), or Claude gave less than was released (`given`) and the harness took the rung back. |
+| `concept-id-missing` | A hint at rung 2 or higher seemed to be about a microskill in the record but had no `#id`. The Stop hook then asks for it. |
+| `explain-rejected` | An explanation that does not count yet: `by: claude` (`[explain-no]`), or `by: hook` with the reasons (`reasons`). |
+| `regression`, `regression-fixed` | A test that was green before turned red, or turned green again. |
+| `task-correct`, `task-void` | You raised the rung of a task with `correct`, or removed a task with `correct … void` or `untask`. |
+| `override`, `override-used` | You set an override (`minutes`, `reason`), or Claude made use of it. |
+| `af-asked`, `af-dropped` | At `done: …` the harness asked which skill it was, or you did not confirm its guess: then no task was logged. |
+| `prompt-ignored` | A message of an agent, a notification or a system reminder: it does not count as your words (`why`). |
+| `end-request`, `diary-asked`, `reflect-block` | You wanted to stop, Claude asked the diary questions, or the Stop hook kept the session open until the diary was there. |
+| `confidence-after` | The number 1–5 you gave at the end. Does not go to the dashboard. |
+| `check-marks-missing` | Claude gave feedback on your answers without an outcome per check question. The Stop hook asks for it once. |
+| `catchup-accepted`, `catchup-declined` | You said yes or no to a catch-up diary. |
+| `opencode-warning` | A warning of the plugin for opencode. |
 
 ## Files
 
@@ -278,5 +293,7 @@ With the shared install (`install.mjs <folder> --shared`):
 | `harness/export.mjs` | Export progress for the dashboard, with privacy filters. Also writes `.learning/state/last-export.json` in the practice folder. From a practice session the guard allows it on purpose. See [Configuration and privacy](configuration.md). |
 | `harness/security-check.mjs` | The check before anything goes online. |
 | `harness/settings-copy.mjs` | Writes the copies of the rule catalog for the settings page (`site-src/settings/ruleset.js`) and the JSON Schema. Run it after a change to `harness/core/ruleset.mjs`; `--check` only reports. |
-| `harness/demo.mjs` | Rebuild the dashboard's demo data. |
+| `harness/demo.mjs` | Makes the made-up learner again (`harness/test/data/`) for the tests of the dashboard and the pictures in this documentation. |
+| `harness/site-redirects.mjs`, `site-anchors.mjs`, `site-jsonld.mjs`, `site-csp.mjs` | Steps of the build of the site: send old addresses and anchors on, the frequently asked questions and the key terms as structured data, and a Content Security Policy on every page. |
+| `harness/tools/compliance/compliance.mjs` | The compliance suite: tests whether a model follows the rules of the harness. See [opencode](opencode.md#models). |
 | `node --test "test/*.test.mjs"` (in `harness/`) | The tests. |

@@ -9,9 +9,9 @@ description: "De vijf Claude Code-hooks van de leerharnas, elk commando van skil
 | Event | Script | Wat het doet |
 |---|---|---|
 | `SessionStart` | `session-start.mjs` | Zet het register, open uitleg en doorstroomvoorstellen in de context, en vraagt naar je doel. Een open voorstel zie je ook zelf, in de melding bij de start. Open uitleg van eerdere sessies vervalt hier. Herhalingen noemt hij niet. Na een eerste export naar het dashboard meldt hij ook wat er sindsdien nieuw is (zie `since-export`), behalve als `dashboardRepo` op `off` staat. Voor een eerdere sessie met werk die zonder dagboek sloot, biedt hij één keer een inhaaldagboek aan. In het beoordeelde project noemt hij de bestanden die sinds de vorige sessie zijn gewijzigd, met hun vaardigheid (via `paths` of via de inhoud). Met de gedeelde installatie zegt hij wanneer de regels van de map achterlopen op de gedeelde code. |
-| `UserPromptSubmit` | `prompt-gate.mjs` | Herkent de vaardigheid, bepaalt of er een nieuwe trede bij mag, logt afgeronde taken en vraagt om uitleg. Zet het niveau als jij een voorstel bevestigt met "ja, doorzetten", en voegt een microvaardigheid toe als jij een voorstel bevestigt met "ja, toevoegen". Tijdens een transfertaak ontgrendelt geen trede. Berichten van agents, notificaties en systeemherinneringen tellen niet als jouw woorden. Logt je eerste bericht als het plan (`plan`) en een getal na Claude's "(1–5)" als je zelfvertrouwen (`confidence`). Een bericht dat begint met `af: <onderdeel>` (of `done: <part>`) logt een taak, net als `done`. Een stopverzoek herkent hij aan het begin van een bericht ("klaar", "stoppen") en, in een kort bericht, aan het eind ("ik wil stoppen", "laten we afronden"). |
-| `PreToolUse` | `guard.mjs` | Blokkeert schrijven, verwijderen, bouwen en testen van code op L1–L3 (op L1 laat hij een schrijfactie door die de `TODO(human)`-gaten houdt), en elke wijziging aan het register, de state en de harnas zelf. Een shell-commando beoordeelt hij per los commando, op het programma dat draait. `eval`, `iex` en `Invoke-Expression` weigert hij altijd. Eén programma laat hij bewust toe: de dashboardexport `node <repo>/harness/export.mjs <oefenmap>`, die in de oefenmap alleen `last-export.json` schrijft (niet met `--out` in de oefenmap). In beoordeeld werk laat hij alleen vaste tooling toe (`dotnet new` met sln/console/classlib/nunit/xunit/gitignore, `dotnet sln add`, `dotnet add reference\|package`, `git init`, `git remote add`, `git branch -m`, `mkdir`, `scaffold.mjs arc42`), en die logt hij; git-commando's die alleen lezen (`status`, `log`, `remote -v`, `branch --show-current` …) mogen altijd. Een subcommando van `skill.mjs` beoordeelt hij op de geparseerde woorden (alleen `list`, `status` en `since-export`), en een ander hookscript mag Claude niet zelf draaien. Staat `configRepo` ingesteld, dan weigert hij ook commando's die je instellingenrepo schrijven, klonen of verwijderen, en `gh auth token`. Hele mappen van de harnas en het register, mappen van beschermde code, links en de bestanden op gebruikersniveau (`~/.claude/settings.json`, `~/.claude/leerharnas/`) vallen er ook onder. Zie de [securityreview van 13 november](https://github.com/piethanegraaf/piethanegraaf.github.io/blob/main/research/security-review-2026-11-13.md). Hij weigert een commando dat `LEERHARNAS_ROOT`, `LEERHARNAS_DATA` of `LEERHARNAS_HOST` noemt (een regel die alleen leest mag), en het direct starten van de gedeelde code van `--shared`. |
-| `Stop` | `reflect-gate.mjs` | Verwerkt de markers in Claude's antwoord, controleert je uitleg, de transfertaak en het oordeel van de demotie-analist, en vraagt om het dagboek als je wilt stoppen. Haalt een uitleg een doorstroomcriterium, dan laat hij je meteen het voorstel zien. Hij toont ook een voorstel voor een microvaardigheid, als Claude erom vraagt en deze sessie het bewijs heeft. Na het dagboek vervalt wat nog open staat. Bij beoordeeld werk schrijft hij het AI-logboek, met een regel per toegestaan tooling-commando, en zet hij jouw eigen woorden in de laatste kolom (`[logboek "…"]`). |
+| `UserPromptSubmit` | `prompt-gate.mjs` | Herkent de vaardigheid, bepaalt of er een nieuwe trede bij mag, logt afgeronde taken en vraagt om uitleg. Zet het niveau als jij een voorstel bevestigt met "ja, doorzetten", en voegt een microvaardigheid toe als jij een voorstel bevestigt met "ja, toevoegen". Onthoudt waar je aan werkt (`werk: …`) en legt de verdeling in onderdelen vast als jij "ja, klopt" typt. Berichten van agents, notificaties en systeemherinneringen tellen niet als jouw woorden. Logt je eerste bericht als het plan (`plan`) en een getal na Claude's "(1–5)" als je zelfvertrouwen (`confidence`). Een bericht dat begint met `af: <onderdeel>` (of `done: <part>`) logt een taak, net als `done`. Een stopverzoek herkent hij aan het begin van een bericht ("klaar", "stoppen") en, in een kort bericht, aan het eind ("ik wil stoppen", "laten we afronden"). |
+| `PreToolUse` | `guard.mjs` | Blokkeert schrijven, verwijderen, bouwen en testen van code op L1–L3 (op L1 laat hij een schrijfactie door die de `TODO(human)`-gaten houdt), en elke wijziging aan het register, de state en de harnas zelf. Een shell-commando beoordeelt hij per los commando, op het programma dat draait. `eval`, `iex` en `Invoke-Expression` weigert hij altijd. Eén programma laat hij bewust toe: de dashboardexport `node <repo>/harness/export.mjs <oefenmap>`, die in de oefenmap alleen `last-export.json` schrijft (niet met `--out` in de oefenmap). In beoordeeld werk laat hij alleen vaste tooling toe (`dotnet new` met sln/console/classlib/nunit/xunit/gitignore, `dotnet sln add`, `dotnet add reference\|package`, `git init`, `git remote add`, `git branch -m`, `mkdir`, `scaffold.mjs arc42`), wijzigingen van de vorm die jij koos (de grijze zone) en wat je docent goedkeurde (Uitbesteden), en die logt hij; git-commando's die alleen lezen (`status`, `log`, `remote -v`, `branch --show-current` …) mogen altijd. Een subcommando van `skill.mjs` beoordeelt hij op de geparseerde woorden (alleen `list`, `status`, `work` en `since-export`), en een ander hookscript mag Claude niet zelf draaien. Staat `configRepo` ingesteld, dan weigert hij ook commando's die je instellingenrepo schrijven, klonen of verwijderen, en `gh auth token`. Hele mappen van de harnas en het register, mappen van beschermde code, links en de bestanden op gebruikersniveau (`~/.claude/settings.json`, `~/.claude/leerharnas/`) vallen er ook onder. Zie de [securityreview van 13 november](https://github.com/piethanegraaf/piethanegraaf.github.io/blob/main/research/security-review-2026-11-13.md). Hij weigert een commando dat `LEERHARNAS_ROOT`, `LEERHARNAS_DATA` of `LEERHARNAS_HOST` noemt (een regel die alleen leest mag), en het direct starten van de gedeelde code van `--shared`. In een onderdeel dat Claude bouwt, weigert hij regels met een vaardigheid die nog niet op L4 staat. |
+| `Stop` | `reflect-gate.mjs` | Verwerkt de markers in Claude's antwoord, controleert je uitleg en het oordeel van de demotie-analist, en vraagt om het dagboek als je wilt stoppen. Lukt een vaardigheid op L3 in een nieuwe situatie, dan vinkt hij die stap naar L4 af. Haalt een uitleg een doorstroomcriterium, dan laat hij je meteen het voorstel zien. Hij toont je de verdeling in onderdelen die Claude voorstelt. Hij toont ook een voorstel voor een microvaardigheid, als Claude erom vraagt en deze sessie het bewijs heeft. Na het dagboek vervalt wat nog open staat. Bij beoordeeld werk schrijft hij het AI-logboek, met een regel per toegestaan tooling-commando, en zet hij jouw eigen woorden in de laatste kolom (`[logboek "…"]`). |
 | `SessionEnd` | `session-end.mjs` | Noteert wanneer de sessie eindigde en of er werk was zonder dagboek, voor het inhaaldagboek bij de volgende start. Vraagt en blokkeert niets. |
 
 ### In opencode
@@ -79,8 +79,6 @@ Draait `dotnet test` met een trx-logger en toont een korte samenvatting. Een tes
 | `[uitleg-nee <tid>]` / `[explain-no <tid>]` | De uitleg is onvolledig; de taak blijft open. |
 | `[onderdeel "naam" #id #id "pad, pad"]` / `[part …]` | Een onderdeel van je werk, met de vaardigheden en de bestanden. Een pad mag een keuze bevatten: `src/{Lid,Boek}.cs`. De harnas rekent uit wie het bouwt en laat het je zien; pas na jouw "ja, klopt" geldt het. `[onderdeel "naam" vervalt]` (`dropped`) haalt er een weg. |
 | `[demotie {...}]` / `[demotion {...}]` | Alleen een terugval: de Stop-hook leest het oordeel van de analist uit het rapport van de agent zelf, dus Claude zet de JSON niet in de chat. De marker wordt alleen uitgevoerd als de agent in die beurt echt gedraaid heeft. |
-| `[transfer-start <id>]` | Begin van de transfertaak (`/mastery-check`), alleen op L2 of L3. Vanaf dan telt elke `[trede N]` tegen de transfertaak. |
-| `[transfer-ok <id>]` / `[transfer-nee <id>]` (`[transfer-no <id>]`) | De transfertaak is gehaald of niet. `ok` telt alleen zonder hulp sinds de start, en als jouw laatste bericht dezelfde check haalt als een uitleg. |
 | `[controlevraag <id> goed\|half\|open]` / `[check-question <id> right\|half\|open]` | De uitkomst van een controlevraag aan het eind van de sessie, over de vaardigheid `id`. Gelogd als `check-question`: bewijs voor een voorstel voor een microvaardigheid, nooit voor een niveau. |
 | `[logboek "<tekst>"]` / `[log "<text>"]` | Beoordeeld werk: jouw eigen woorden voor de laatste kolom van het AI-logboek. De Stop-hook schrijft ze alleen als ze letterlijk deel zijn van jouw bericht, en alleen in de lege regels van deze sessie (`[logboek <8 tekens van een sessie-id> "<tekst>"]` bij een inhaaldagboek). |
 | `[grijs <id>]` / `[gray <id>]` | Beoordeeld werk: hulp van de grijze zone die in de chat blijft, zoals `[grijs hand.translate]`. De Stop-hook zet een regel in het AI-logboek; staat de keuze uit op de instellingenpagina, dan staat dat in de regel. Alleen ids van Ordenen en Handwerk. |
@@ -91,7 +89,6 @@ Draait `dotnet test` met een trx-logger en toont een korte samenvatting. Een tes
 | Skill | Wat |
 |---|---|
 | `/diary` | Sluit de sessie af: de feiten van Claude, de reflectie van jou. |
-| `/mastery-check <id>` | De transfertaak voor de stap naar L4: een nieuwe opdracht in een ander domein, zonder hulp, en daarna drie waarom-vragen. |
 | `/update-dashboard` | Werkt het dashboard bij, tot en met een pull request: in een eigen worktree van de repo, met de export, de vertalingen en de securitycheck. `/diary` vraagt erom; je kunt hem ook zelf starten. Mergen doe je zelf. Zie [Dashboard bijwerken](progress-dashboard.md). |
 
 ## Events
@@ -114,11 +111,10 @@ En van de aanvulling van 11 november 2026 (doorstromen):
 | Event | Betekenis |
 |---|---|
 | `task` met `level` | Het niveau van de vaardigheid toen de taak gelogd werd. Een taak op L0 of L1 draagt geen sprong. |
-| `promotion-offered` | De harnas toonde een voorstel om door te zetten (`from`, `to`), of de hint dat alleen ander werk of de transfertaak nog ontbreekt (`to: transfer`). |
+| `promotion-offered` | De harnas toonde een voorstel om door te zetten (`from`, `to`). |
 | `promotion-confirmed`, `promotion-refused` | Je typte "ja, doorzetten"; doorgezet, of geweigerd omdat er nog een taak op uitleg wacht. |
 | `level` met `by: learner`, `via: voorstel` | Het niveau, gezet na jouw bevestiging. |
 | `promotion-declined` | Je zei "nee" of "later" op een voorstel. Het komt terug na een nieuwe taak die het criterium haalt. |
-| `transfer-start`, `transfer-passed`, `transfer-failed`, `transfer-rejected` | De transfertaak: begonnen, gehaald, niet gehaald (`why: help` of `claude`), of een marker die de Stop-hook weigerde. |
 
 En van de setup review van 11 november 2026 (het begin van een taak, reviews en paden):
 
@@ -211,6 +207,25 @@ En van de review van 24 december 2026 (werk, onderdelen en uitbesteden):
 | `part-done` | Een onderdeel is af. |
 | `claude-write` | Claude schreef een bestand (`file`, `lines`), en in welk onderdeel van welk werk (`part`, `work`). Bij een onderdeel dat Claude zelf bouwt staat `built: true`, en in beoordeeld werk `graded` (de uitbestede vaardigheden en de pull request). |
 | `delegated` | Sinds de vorige taak veranderde alleen Claude de code (`skills`, `lines`, `files`). Geen taak, en er is geen uitleg nodig. |
+| `new-situation` | Een vaardigheid op L3 lukte zonder hint in een tweede situatie (`skill`): die stap naar L4 is afgevinkt. Welke situaties dat zijn, staat bij de taken. |
+
+De overige events:
+
+| Event | Betekenis |
+|---|---|
+| `hint-unlock`, `hint-unused` | Er kwam een trede vrij (`rung`, met de reden), of Claude gaf minder dan er vrijkwam (`given`) en de harnas nam de trede terug. |
+| `concept-id-missing` | Een hint van trede 2 of hoger leek over een microvaardigheid uit het register te gaan, maar had geen `#id`. De Stop-hook vraagt er dan om. |
+| `explain-rejected` | Een uitleg die nog niet telt: `by: claude` (`[uitleg-nee]`), of `by: hook` met de redenen (`reasons`). |
+| `regression`, `regression-fixed` | Een test die al eens groen was, werd rood, of werd weer groen. |
+| `task-correct`, `task-void` | Je zette de trede van een taak hoger met `correct`, of schrapte een taak met `correct … schrap` of `untask`. |
+| `override`, `override-used` | Je zette een override (`minutes`, `reason`), of Claude maakte er gebruik van. |
+| `af-asked`, `af-dropped` | Bij `af: …` vroeg de harnas welke vaardigheid het was, of je bevestigde de gok niet: dan is er geen taak gelogd. |
+| `prompt-ignored` | Een bericht van een agent, een melding of een systeemherinnering: die telt niet als jouw woorden (`why`). |
+| `end-request`, `diary-asked`, `reflect-block` | Je wilde stoppen, Claude stelde de vragen van het dagboek, of de Stop-hook hield het afsluiten tegen tot het dagboek er was. |
+| `confidence-after` | Het getal 1–5 dat je aan het eind gaf. Gaat niet naar het dashboard. |
+| `check-marks-missing` | Claude gaf feedback op je antwoorden zonder een uitkomst per controlevraag. De Stop-hook vraagt er één keer om. |
+| `catchup-accepted`, `catchup-declined` | Je zei ja of nee tegen een inhaaldagboek. |
+| `opencode-warning` | Een waarschuwing van de plugin voor opencode. |
 
 ## Bestanden
 
@@ -278,5 +293,7 @@ Met de gedeelde installatie (`install.mjs <map> --shared`):
 | `harness/export.mjs` | Voortgang exporteren voor het dashboard, met privacyfilters. Schrijft ook `.learning/state/last-export.json` in de oefenmap. Vanuit een oefensessie laat de guard hem bewust toe. Zie [Configuratie en privacy](configuration.md). |
 | `harness/security-check.mjs` | De controle vóór alles wat online gaat. |
 | `harness/settings-copy.mjs` | Schrijft de kopieën van de regelcatalogus voor de instellingenpagina (`site-src/settings/ruleset.js`) en het JSON Schema. Draai het na een wijziging in `harness/core/ruleset.mjs`; `--check` meldt alleen. |
-| `harness/demo.mjs` | De demo-data voor het dashboard opnieuw maken. |
+| `harness/demo.mjs` | Maakt de verzonnen student opnieuw (`harness/test/data/`) voor de tests van het dashboard en de afbeeldingen in deze documentatie. |
+| `harness/site-redirects.mjs`, `site-anchors.mjs`, `site-jsonld.mjs`, `site-csp.mjs` | Stappen van de build van de site: oude adressen en ankers doorsturen, de veelgestelde vragen en de begrippen als gestructureerde data, en een Content Security Policy op elke pagina. |
+| `harness/tools/compliance/compliance.mjs` | De nalevingssuite: toetst of een model de regels van de harnas volgt. Zie [opencode](opencode.md#modellen). |
 | `node --test "test/*.test.mjs"` (in `harness/`) | De tests. |

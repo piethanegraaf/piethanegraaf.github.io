@@ -22,7 +22,7 @@ description: "Claude Code's Learning output style asks Claude to leave some code
 | **When you are stuck** | The solution | An explanation | What the rule says | A hint ladder of five rungs: a question, a pointer, a sketch, a small example, and a worked solution only if you confirm; the next rung only after a visible attempt |
 | **Checks that you understand** | No | No | No | Your explanation in your own words, judged by Claude and checked by a hook (at least 12 words, a reason, not copied) |
 | **Keeps a mastered skill alive** | No | No | No | Short reviews at growing intervals, in your own work |
-| **Graded work** | No | No | No | In the paths you name, Claude writes no content, and every answer goes into an AI-use log |
+| **Graded work** | No | No | No | In the paths you name, Claude writes no content unless your teacher approves that per skill, and every answer goes into an AI-use log |
 | **Setup** | None | `/output-style learning` | One line | `node harness/install.mjs` ([install](install.md)) |
 
 ## Which one fits

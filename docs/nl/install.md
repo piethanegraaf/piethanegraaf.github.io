@@ -30,7 +30,6 @@ Wat de installer aanmaakt:
 | `.claude/hooks/` | de hooks, de CLI en de meldingen (`i18n/`) | harnas |
 | `.claude/core/` | de gedeelde kern van de harnas (de regels die de hooks toepassen) | harnas |
 | `.claude/skills/diary/SKILL.md` | de diary-skill voor het einde van een sessie | harnas |
-| `.claude/skills/mastery-check/SKILL.md` | de transfertaak voor de stap naar L4 (`/mastery-check`) | harnas |
 | `.claude/skills/update-dashboard/SKILL.md` | het dashboard bijwerken na `/diary` (`/update-dashboard`) | harnas |
 | `.claude/agents/demotie-analist.md` | de agent die alleen leest en beslist wat zakt (`autoDemote`) | harnas |
 | `.claude/leerharnas.md` | de regels voor Claude, plus de notities van de kaart | harnas |
@@ -56,7 +55,7 @@ git pull
 node harness/install.mjs ../mijn-oefenmap --update --yes
 ```
 
-`--update` vervangt alleen de bestanden van de harnas. Oefeningen in `oefeningen/` zijn van jou: een oefening die er al staat, blijft zoals hij is, en een nieuwe oefening komt erbij. Je data in `.learning/` en je eigen `CLAUDE.md` blijven staan. Heb je een hook zelf aangepast, dan zegt de installer dat ("lokaal aangepast") en bewaart hij je versie in de backupmap.
+`--update` vervangt alleen de bestanden van de harnas, en haalt weg wat er niet meer bij hoort (zoals de skill `/mastery-check` van vóór 24 december 2026), met een backup. Oefeningen in `oefeningen/` zijn van jou: een oefening die er al staat, blijft zoals hij is, en een nieuwe oefening komt erbij. Je data in `.learning/` en je eigen `CLAUDE.md` blijven staan. Heb je een hook zelf aangepast, dan zegt de installer dat ("lokaal aangepast") en bewaart hij je versie in de backupmap.
 
 **Niet tijdens een oefensessie.** Een update vervangt de regels en hooks onder een lopende sessie. Was er in de laatste `idleMinutes` (standaard 20) een sessie actief in de oefenmap, dan waarschuwt `--update` je daarom. In een terminal vraagt hij "Toch doorgaan?". Met `--yes`, of zonder terminal (bijvoorbeeld als een andere Claude-sessie hem draait), stopt hij en verandert hij niets. Zet `--force` erbij als je het zeker weet, bijvoorbeeld als die sessie al klaar is. De regels zeggen dat Claude `--force` nooit zonder jouw ja gebruikt. `--dry-run` toont alleen de waarschuwing.
 
@@ -88,7 +87,6 @@ Op het werk installeer je de harnas in een repository die je met je team deelt. 
     ```text
     .claude/hooks/
     .claude/skills/diary/
-    .claude/skills/mastery-check/
     .claude/skills/update-dashboard/
     .claude/agents/demotie-analist.md
     .claude/leerharnas.md
@@ -144,4 +142,4 @@ Zet de AI-hulp buiten Claude Code uit. Anders vult je IDE de code aan die je zel
 
 ## Verwijderen
 
-Verwijder `.claude/hooks/`, `.claude/core/`, `.claude/skills/diary/`, `.claude/skills/mastery-check/`, `.claude/skills/update-dashboard/`, `.claude/agents/demotie-analist.md`, `.claude/leerharnas.md`, `.claude/leerharnas.json`, `.claude/leerharnas.local.json` (als die er is) en de vijf hooks van de harnas uit `.claude/settings.json` (`session-start`, `prompt-gate`, `guard`, `reflect-gate` en `session-end`; laat je eigen hooks staan). Heb je de poort voor beoordeeld werk geïnstalleerd? Haal die weg met `node harness/install.mjs <map> --user-guard --remove`. Gebruikte je `--shared`? Dan heeft de map geen `.claude/core/`, en de gedeelde code staat in `~/.claude/leerharnas/harness/`: verwijder die, met `~/.claude/leerharnas/folders.json`, als geen map haar meer gebruikt. Je data in `.learning/` en je oefeningen in `oefeningen/` blijven van jou.
+Verwijder `.claude/hooks/`, `.claude/core/`, `.claude/skills/diary/`, `.claude/skills/update-dashboard/`, `.claude/agents/demotie-analist.md`, `.claude/leerharnas.md`, `.claude/leerharnas.json`, `.claude/leerharnas.local.json` (als die er is) en de vijf hooks van de harnas uit `.claude/settings.json` (`session-start`, `prompt-gate`, `guard`, `reflect-gate` en `session-end`; laat je eigen hooks staan). Heb je de poort voor beoordeeld werk geïnstalleerd? Haal die weg met `node harness/install.mjs <map> --user-guard --remove`. Gebruikte je `--shared`? Dan heeft de map geen `.claude/core/`, en de gedeelde code staat in `~/.claude/leerharnas/harness/`: verwijder die, met `~/.claude/leerharnas/folders.json`, als geen map haar meer gebruikt. Je data in `.learning/` en je oefeningen in `oefeningen/` blijven van jou.
