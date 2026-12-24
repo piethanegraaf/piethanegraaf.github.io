@@ -42,7 +42,7 @@ In [opencode](opencode.md) (experimental) the same scripts run through a plugin,
 | `correct <task-id> void "reason"` | Void one task. |
 | `override <id\|*> <minutes> "reason"` | Temporarily allow Claude to write code (at most 240 minutes, logged). |
 | `setting <key> <value>` | `examDate`, `stuckTimerMinutes`, `idleMinutes`, `defaultLevel`, `course`, `language`, `autoDemote`, `securityAnalyzer`, `dashboardRepo` (the absolute path of your clone of the repo with the dashboard, or `off`), and `codeExtensions` and `codeFiles` as a comma-separated list. For opencode also `allowedMcp` (MCP tools the guard lets through: names, a server or `*`) and `sessionGapMinutes` (after how long a quiet session counts as closed for the catch-up diary; default `idleMinutes`). See [Configuration](configuration.md). |
-| `setting graded add\|remove "<path>"` | Graded work: the paths (absolute, or relative to the project) where Claude writes nothing and the hint ladder goes up to rung 4. Also `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<path>"` and `off`. See [Graded work](how-it-works.md#graded-work). Logged as the event `setting`. |
+| `setting graded add\|remove "<path>"` | Graded work: the paths (absolute, or relative to the project) where Claude writes nothing and the hint ladder goes up to rung 4. Also `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<path>"` and `off`, and for the gray zone `teacher <GitHub account>\|off`, `plan add\|remove "<path>"` and `approvals "<absolute path>"\|off`. `status` shows the approvals of Delegate and the entries that do not count. See [Graded work](how-it-works.md#graded-work). Logged as the event `setting`. |
 | `paths <id> add|remove "<glob>"` | Which exercise folders belong to a skill, for example `paths ood.associaties add "ood-opdrachten-01/09-*/**"`. The folder decides the skill of a task and the level the guard uses. Not for a microskill: it uses the level of its parent. If another skill has the same path, it warns you. Logged as the event `paths`. |
 | `setting configRepo <owner>/<name>\|off` | Your private settings repository of the [settings page](settings-page.md). A GitHub URL works too. The event `setting` does not name it. |
 | `sync`, `sync --from <file>\|- [--yes]` | The rules per mode of the [settings page](settings-page.md). Without `--from`: the settings in use and the command that fetches new ones. With `--from`: checks a `config.json` (a file, or `-` for stdin from `gh api …`) and shows every change; `--yes` takes it over (the local copy `state/config.json`, the event `config-sync`, rows in the AI-use log for changes of graded work, the section in `.claude/leerharnas.md`). The harness never goes online itself. Claude may not run it. |
@@ -81,6 +81,7 @@ Runs `dotnet test` with a trx logger and shows a short summary. A test that goes
 | `[transfer-ok <id>]` / `[transfer-no <id>]` (`[transfer-nee <id>]`) | The transfer task passed or not. `ok` only counts without help since the start, and when your last message passes the same check as an explanation. |
 | `[check-question <id> right\|half\|open]` / `[controlevraag <id> goed\|half\|open]` | The outcome of a check question at the end of the session, about the skill `id`. Logged as `check-question`: evidence for a proposal for a microskill, never for a level. |
 | `[log "<text>"]` / `[logboek "<text>"]` | Graded work: your own words for the last column of the AI-use log. The Stop hook writes them only when they are, word for word, part of your message, and only in the empty rows of this session (`[log <8 characters of a session id> "<text>"]` for a catch-up diary). |
+| `[gray <id>]` / `[grijs <id>]` | Graded work: help of the gray zone that stays in the chat, such as `[gray hand.translate]`. The Stop hook adds a row to the AI-use log; when the choice is off on the settings page, the row says so. Only ids of Organise and Manual work. |
 | `<!-- session: <id> -->` / `<!-- sessie: <id> -->` | In the diary: the entry of this session. |
 
 ## Skills
@@ -183,6 +184,16 @@ And of the settings page of 23 December 2026:
 | `config-sync` | `skill.mjs sync --yes` took over new settings: the `changes` (rule, mode, from, to), the `hash` of the settings and the `source` (`file` or `stdin`). |
 | `diary-optional` | The session closed without waiting for the diary, because the rule `session.diary` is off. |
 
+And of the gray zone of graded work (24 December 2026):
+
+| Event | Meaning |
+|---|---|
+| `graded-gray` | The guard allowed an act of the gray zone: the `rule` (such as `graded.order.rename`), `what` (the file or command, with `~` for the home folder) and the kind. It gets a row in the AI-use log. |
+| `graded-delegate` | The guard allowed a change for a delegated skill: `skill`, `pr` (the approving pull request) and `what`; `ask: true` for an action in the cloud that asked you first. |
+| `graded-delegate-asked` | You asked for Delegate in a prompt: the skills that count (`skills`) and the files you named. |
+
+How the guard checks the gray zone: a rename may only change names (the same everywhere, no keyword, into a name that was not yet in the file); formatting only whitespace and the order of the usings; removing only whole, balanced lines; a move only the namespace, or whole members in another order; a new file only code that already stands in a file of the assignment; a test ID only `Category`, `Property` or `Trait` with a text; a csproj only fixed properties; a text only its layout (the same words, plus a table of contents) or typos. For Delegate the kind of the skill decides which files count: code, tests, diagrams, a pipeline or git; report text never.
+
 ## Files
 
 ```text
@@ -211,6 +222,7 @@ ai-verantwoording/   (ai-use/ in English)
   README.md          AI level, the ladder, APA reference, how the export is made (written once)
   logboek.md         one row per answer; you fill in the last column (log.md in English)
   sessies/<date>-<session>.md   your prompts and Claude's text, without tool output (sessions/ in English)
+  goedkeuringen.json   the approvals of Delegate, through a pull request your teacher merged (approvals.json in English; you write it, never Claude)
 .claude/leerharnas.local.json   the record of another folder (install.mjs --learning-dir); not in git
 ```
 

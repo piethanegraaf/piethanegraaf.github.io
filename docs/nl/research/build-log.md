@@ -479,6 +479,37 @@ flowchart TD
 
 ---
 
+### 10.12 Herziening van 24 december 2026: de grijze zone van beoordeeld werk
+
+De pilotstudent vroeg welk werk in beoordeeld werk op AI-niveau 1 alleen vorm is en zou mogen, zoals tests of methodes hernoemen en bestanden ordenen, en wilde dat als keuzes op de [instellingenpagina](../settings-page.md#de-grijze-zone-besluiten-van-24-december-2026). Er kwam een inventaris van 40 items, gewogen tegen de OER (art. 7.11 en 1.41), de opdracht en het beoordelingsformulier, en de student besliste per item. Het setupdocument blijft privé, omdat het over de eigen opdracht van de student gaat.
+
+Elk item is gewogen met vier vragen:
+
+1. Maakt de AI inhoud die wordt ingeleverd, zoals code, tekst, een diagram, een test of de pipeline? Dan nee (art. 1.41 lid 3c).
+2. Is het mechanisch werk zonder nieuwe inhoud, of ideeën en structuur buiten wat de student bij het assessment verdedigt? Dan ja, als keuze (art. 7.11: "structuur aan te brengen").
+3. Wordt de handeling zelf beoordeeld, zoals de commitgeschiedenis of de pipeline? Dan alleen met de eigen tekst van de student, of nee.
+4. Kan de guard het controleren, of blijft het een afspraak met Claude?
+
+#### 10.12.1 Besluiten: drie categorieën
+
+| Categorie | Wat Claude doet | Wie zet het aan | Standaard |
+|---|---|---|---|
+| Ordenen | Brengt orde in het werk van de student, zonder nieuwe inhoud: namen, bestanden, opmaak, vaste tools, projectinstellingen, de opmaak van een tekst, een planningsbestand. | De student | Aan |
+| Handwerk | Werk dat de student zelf kan, maar dat veel tijd kost, zonder nieuwe inhoud: test-ID's, tikfouten, APA, bronnen, vertalen, feedback, het eigen diagram in code, overzichten. | De student, want die weet zelf of het lukt | Aan |
+| Uitbesteden | Bouwt werk van een vaardigheid die de student in dit project zelfstandig liet zien (een uitgelegde taak zonder hint, op L4, of op L3 als keuze), in de bestanden die de student noemt; de student controleert het. | De student vraagt; de docent keurt goed met een pull request in de repo van de opdracht | Uit |
+
+Voor elke keuze geldt: alleen op AI-niveau 1, alleen als de student erom vraagt, en elke handeling wordt een regel in het AI-logboek. Niet in de grijze zone: verslagtekst, het testplan en de laatste kolom van het logboek, ontwerpideeën en de indeling van het project (die blijven op de hintladder), een README, en geheimen.
+
+#### 10.12.2 Zoals gebouwd
+
+De guard vergelijkt elke wijziging van Ordenen en Handwerk met het bestand op schijf: een hernoeming verandert alleen namen, overal hetzelfde, in namen die nog niet in het bestand stonden; opmaken alleen witruimte en de volgorde van de usings; weghalen alleen hele, gebalanceerde regels; verplaatsen alleen de namespace, of hele members in een andere volgorde; een nieuw bestand alleen code die al in de opdracht staat; een tekst alleen de opmaak of tikfouten. Hulp die in de chat blijft, krijgt de markering `[grijs <id>]` en de Stop-hook logt hem. Uitbesteden leest de goedkeuringen offline, uit een bestand naast het logboek. Het controleert het account van de docent, de datum, het niveau en de eigen taak van de student, en logt bij elke wijziging de link naar de pull request. Een actie in de cloud vraagt de student elke keer om een ja.
+
+#### 10.12.3 Open punten
+
+- **Voor deze herziening is geen literatuurtoets gedaan.** De keuzes rusten op de woorden van de OER en het oordeel van de pilotstudent. Te evalueren: nemen Ordenen en Handwerk oefening weg die de student nodig heeft voor de uitbreiding bij het assessment, die zonder AI gaat (niveau 0)?
+- **De harnas kan een goedkeuring niet op GitHub nagaan.** De docent controleert de link in het logboek.
+- **Of docenten een verzoek via een pull request accepteren,** is nog niet getest.
+
 ## Eerdere versies van het ontwerp {#earlier-versions}
 
 Deze delen van het ontwerp zijn vervangen. Ze stonden op de [ontwerppagina](design.md), in de sectie die boven elk deel staat.
@@ -611,6 +642,13 @@ Deze delen van het ontwerp zijn vervangen. Ze stonden op de [ontwerppagina](desi
 <a id="11-wijzigingslog"></a>
 
 ## 11. Wijzigingslog {#changelog}
+
+### 24 december 2026: de grijze zone van beoordeeld werk
+
+De pilotstudent besliste welk werk in beoordeeld werk op AI-niveau 1 alleen vorm is (40 items van een privé setupdocument).
+
+- **§10.12 (nieuw):** de vier vragen, de drie categorieën (Ordenen, Handwerk, Uitbesteden), hoe de guard ze controleert, en de open punten.
+- **Niet veranderd:** de conclusies van §2.
 
 ### 18 november 2026: een echte oefentaak in opencode 2, op Windows
 

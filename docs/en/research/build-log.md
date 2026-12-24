@@ -476,6 +476,37 @@ flowchart TD
 
 ---
 
+### 10.12 Revision of 24 December 2026: the gray zone of graded work
+
+The pilot student asked which work in graded work at AI level 1 is only form and could be allowed, such as renaming tests or methods and organising files, and wanted those as choices on the [settings page](../settings-page.md#the-gray-zone-decisions-of-24-december-2026). An inventory of 40 items was made against the exam rules (art. 7.11 and 1.41), the assignment and its grading form, and the student decided each item. The setup document stays private, because it is about the student's own assignment.
+
+Each item was weighed with four questions:
+
+1. Does the AI make content that is handed in, such as code, text, a diagram, a test or the pipeline? Then no (art. 1.41(3c)).
+2. Is it mechanical work without new content, or ideas and structure outside what the student defends at the assessment? Then yes, as a choice (art. 7.11: "bring structure").
+3. Is the act itself graded, such as the commit history or the pipeline? Then only with the student's own text, or no.
+4. Can the guard check it, or does it stay an agreement with Claude?
+
+#### 10.12.1 Decisions: three categories
+
+| Category | What Claude does | Who switches it on | Default |
+|---|---|---|---|
+| Organise | Puts the student's work in order without new content: names, files, formatting, fixed tools, project settings, the layout of a text, a planning file. | The student | On |
+| Manual work | Work the student can do, but which takes a lot of time, without new content: test IDs, typos, APA, sources, translating, feedback, the student's own diagram in code, overviews. | The student, who knows whether they can do it | On |
+| Delegate | Builds work of a skill the student showed on their own in this project (an explained task without a hint, at L4, or at L3 as a choice), in the files the student names; the student checks it. | The student asks; the teacher approves with a pull request in the repo of the assignment | Off |
+
+For every choice: only at AI level 1, only when the student asks, and every act becomes a row in the AI-use log. Not in the gray zone: report text, the test plan and the last column of the log, design ideas and the layout of the project (they stay on the hint ladder), a README, and secrets.
+
+#### 10.12.2 As built
+
+The guard checks every change of Organise and Manual work against the file on disk: a rename may only change names, consistently, into names that were not yet in the file; formatting only whitespace and the order of the usings; removing only whole, balanced lines; a move only the namespace, or whole members in another order; a new file only code that already stands in the assignment; a text only its layout or its typos. Help that stays in the chat is marked `[gray <id>]` and logged by the Stop hook. Delegate reads the approvals offline, from a file next to the log. It checks the teacher's account, the date, the level and the student's own task, and logs the link to the pull request with every change. An action in the cloud asks the student every time.
+
+#### 10.12.3 Open points
+
+- **No literature check was done for this revision.** The choices rest on the words of the exam rules and the judgement of the pilot student. To evaluate: do Organise and Manual work take away practice the student needs for the extension at the assessment, which is done without AI (level 0)?
+- **The harness cannot verify an approval on GitHub.** The teacher checks the link in the log.
+- **Whether teachers accept a request through a pull request** has not been tested yet.
+
 ## Earlier versions of the design {#earlier-versions}
 
 These parts of the design were replaced. They used to sit on the [design page](design.md), in the section named above each one.
@@ -608,6 +639,13 @@ These parts of the design were replaced. They used to sit on the [design page](d
 <a id="11-change-log"></a>
 
 ## 11. Change log {#changelog}
+
+### 24 December 2026: the gray zone of graded work
+
+The pilot student decided which work in graded work at AI level 1 is only form (40 items of a private setup document).
+
+- **§10.12 (new):** the four questions, the three categories (Organise, Manual work, Delegate), how the guard checks them, and the open points.
+- **Not changed:** the conclusions of §2.
 
 ### 18 November 2026: a real practice task in opencode 2, on Windows
 

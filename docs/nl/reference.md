@@ -42,7 +42,7 @@ In [opencode](opencode.md) (experimenteel) draaien dezelfde scripts via een plug
 | `correct <taak-id> schrap "reden"` | Eén taak schrappen. |
 | `override <id\|*> <minuten> "reden"` | Tijdelijk toestaan dat Claude code schrijft (hooguit 240 minuten, gelogd). |
 | `setting <sleutel> <waarde>` | `examDate`, `stuckTimerMinutes`, `idleMinutes`, `defaultLevel`, `course`, `language`, `autoDemote`, `securityAnalyzer`, `dashboardRepo` (het absolute pad van je clone van de repo met het dashboard, of `off`), en `codeExtensions` en `codeFiles` als lijst met komma's. Voor opencode ook `allowedMcp` (MCP-tools die de guard doorlaat: namen, een server of `*`) en `sessionGapMinutes` (na hoe lang een stille sessie als gesloten telt voor het inhaaldagboek; standaard `idleMinutes`). Zie [Configuratie](configuration.md). |
-| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude niets schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
+| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude niets schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`, en voor de grijze zone `teacher <GitHub-account>\|off`, `plan add\|remove "<pad>"` en `approvals "<absoluut pad>"\|off`. `status` toont de goedkeuringen van Uitbesteden en de regels die niet tellen. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
 | `paths <id> add|remove "<glob>"` | Welke opdrachtmappen bij een vaardigheid horen, bijvoorbeeld `paths ood.associaties add "ood-opdrachten-01/09-*/**"`. De map bepaalt de vaardigheid van een taak en het niveau dat de guard gebruikt. Niet voor een microvaardigheid: die gebruikt het niveau van de hoofdvaardigheid. Heeft een andere vaardigheid hetzelfde pad, dan waarschuwt hij. Gelogd als event `paths`. |
 | `setting configRepo <eigenaar>/<naam>\|off` | Je privé-instellingenrepo van de [instellingenpagina](settings-page.md). Een GitHub-URL werkt ook. Het event `setting` noemt hem niet. |
 | `sync`, `sync --from <bestand>\|- [--yes]` | De regels per modus van de [instellingenpagina](settings-page.md). Zonder `--from`: de instellingen die gelden, en het commando dat nieuwe ophaalt. Met `--from`: controleert een `config.json` (een bestand, of `-` voor stdin van `gh api …`) en toont elke wijziging; `--yes` neemt het over (de lokale kopie `state/config.json`, het event `config-sync`, regels in het AI-logboek voor wijzigingen van beoordeeld werk, het blok in `.claude/leerharnas.md`). De harnas zelf gaat nooit online. Claude mag het niet draaien. |
@@ -81,6 +81,7 @@ Draait `dotnet test` met een trx-logger en toont een korte samenvatting. Een tes
 | `[transfer-ok <id>]` / `[transfer-nee <id>]` (`[transfer-no <id>]`) | De transfertaak is gehaald of niet. `ok` telt alleen zonder hulp sinds de start, en als jouw laatste bericht dezelfde check haalt als een uitleg. |
 | `[controlevraag <id> goed\|half\|open]` / `[check-question <id> right\|half\|open]` | De uitkomst van een controlevraag aan het eind van de sessie, over de vaardigheid `id`. Gelogd als `check-question`: bewijs voor een voorstel voor een microvaardigheid, nooit voor een niveau. |
 | `[logboek "<tekst>"]` / `[log "<text>"]` | Beoordeeld werk: jouw eigen woorden voor de laatste kolom van het AI-logboek. De Stop-hook schrijft ze alleen als ze letterlijk deel zijn van jouw bericht, en alleen in de lege regels van deze sessie (`[logboek <8 tekens van een sessie-id> "<tekst>"]` bij een inhaaldagboek). |
+| `[grijs <id>]` / `[gray <id>]` | Beoordeeld werk: hulp van de grijze zone die in de chat blijft, zoals `[grijs hand.translate]`. De Stop-hook zet een regel in het AI-logboek; staat de keuze uit op de instellingenpagina, dan staat dat in de regel. Alleen ids van Ordenen en Handwerk. |
 | `<!-- sessie: <id> -->` / `<!-- session: <id> -->` | In het dagboek: de entry van deze sessie. |
 
 ## Skills
@@ -183,6 +184,16 @@ En van de instellingenpagina van 23 december 2026:
 | `config-sync` | `skill.mjs sync --yes` nam nieuwe instellingen over: de `changes` (regel, modus, van, naar), de `hash` van de instellingen en de `source` (`file` of `stdin`). |
 | `diary-optional` | De sessie sloot zonder op het dagboek te wachten, omdat de regel `session.diary` uit staat. |
 
+En van de grijze zone van beoordeeld werk (24 december 2026):
+
+| Event | Betekenis |
+|---|---|
+| `graded-gray` | De guard liet een handeling van de grijze zone door: de `rule` (zoals `graded.order.rename`), `what` (het bestand of commando, met `~` voor de thuismap) en de soort. Het krijgt een regel in het AI-logboek. |
+| `graded-delegate` | De guard liet een wijziging door voor een uitbestede vaardigheid: `skill`, `pr` (de goedkeurende pull request) en `what`; `ask: true` voor een actie in de cloud die jou eerst vroeg. |
+| `graded-delegate-asked` | Je vroeg om Uitbesteden in een prompt: de vaardigheden die tellen (`skills`) en de bestanden die je noemde. |
+
+Hoe de guard de grijze zone controleert: een hernoeming verandert alleen namen (overal hetzelfde, geen sleutelwoord, in een naam die nog niet in het bestand stond); opmaken alleen witruimte en de volgorde van de usings; weghalen alleen hele, gebalanceerde regels; verplaatsen alleen de namespace, of hele members in een andere volgorde; een nieuw bestand alleen code die al in een bestand van de opdracht staat; een test-ID alleen `Category`, `Property` of `Trait` met een tekst; een csproj alleen vaste eigenschappen; een tekst alleen de opmaak (dezelfde woorden, plus een inhoudsopgave) of tikfouten. Bij Uitbesteden bepaalt de soort vaardigheid welke bestanden tellen: code, tests, diagrammen, een pipeline of git; verslagtekst nooit.
+
 ## Bestanden
 
 ```text
@@ -211,6 +222,7 @@ ai-verantwoording/
   README.md          AI-niveau, de ladder, APA-verwijzing, hoe de export tot stand komt (één keer geschreven)
   logboek.md         een regel per antwoord; de laatste kolom vul je zelf in
   sessies/<datum>-<sessie>.md   je prompts en de tekst van Claude, zonder tooluitvoer
+  goedkeuringen.json   de goedkeuringen van Uitbesteden, via een pull request die je docent mergede (jij schrijft het, nooit Claude)
 .claude/leerharnas.local.json   het register van een andere map (install.mjs --learning-dir); niet in git
 ```
 
