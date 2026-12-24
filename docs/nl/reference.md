@@ -31,6 +31,7 @@ In [opencode](opencode.md) (experimenteel) draaien dezelfde scripts via een plug
 | Commando | Wat |
 |---|---|
 | `list` / `status` | Overzicht; herhalingen (L4) die klaarstaan, open en overgeslagen uitleg, en signalen. `status` toont ook hulp over een vaardigheid tijdens taken van een andere vaardigheid (`concept-help`), alleen ter info. Deze twee mag Claude ook draaien. |
+| `work` | Waar je aan werkt, en wie welk onderdeel bouwt. Leest alleen, dus Claude mag het ook draaien. Zie [Werk en onderdelen](how-it-works.md#werk-en-onderdelen). |
 | `since-export` | Wat er nieuw is sinds de laatste export naar het dashboard, in één regel: taken, dagboeksessies en niveauwijzigingen. Zonder export: dat er nog geen export bekend is. Daarna, als er iets nieuw is of niets bekend, de vraag "Dashboard nu bijwerken? (ja / later)" die `/diary` stelt. Niets als `dashboardRepo` op `off` staat. Het leest alleen, dus Claude mag het ook draaien: `/diary` sluit ermee af. Zie [Sinds de laatste export](progress-dashboard.md#sinds-de-laatste-export). |
 | `set <id> <L0..L4> "notitie"` | Niveau zetten. Omhoog kan pas als er geen taken meer op uitleg wachten. Een voorstel van de harnas bevestig je makkelijker in de chat: typ "ja, doorzetten" (eventueel met de id). |
 | `review <id> pass\|shaky\|fail` | De uitkomst van een herhaling zelf opgeven. Meestal niet nodig: de eerstvolgende taak van een L4-vaardigheid bepaalt hem. |
@@ -42,7 +43,7 @@ In [opencode](opencode.md) (experimenteel) draaien dezelfde scripts via een plug
 | `correct <taak-id> schrap "reden"` | Eén taak schrappen. |
 | `override <id\|*> <minuten> "reden"` | Tijdelijk toestaan dat Claude code schrijft (hooguit 240 minuten, gelogd). |
 | `setting <sleutel> <waarde>` | `examDate`, `stuckTimerMinutes`, `idleMinutes`, `defaultLevel`, `course`, `language`, `autoDemote`, `securityAnalyzer`, `dashboardRepo` (het absolute pad van je clone van de repo met het dashboard, of `off`), en `codeExtensions` en `codeFiles` als lijst met komma's. Voor opencode ook `allowedMcp` (MCP-tools die de guard doorlaat: namen, een server of `*`) en `sessionGapMinutes` (na hoe lang een stille sessie als gesloten telt voor het inhaaldagboek; standaard `idleMinutes`). Zie [Configuratie](configuration.md). |
-| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude niets schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
+| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude niets schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`. Met `aiLevel 2 "<wie, wanneer, hoe>"` mag Claude onderdelen bouwen waarvan je elke vaardigheid op L4 hebt; dat kan alleen met een ingevuld akkoord. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
 | `paths <id> add|remove "<glob>"` | Welke opdrachtmappen bij een vaardigheid horen, bijvoorbeeld `paths ood.associaties add "ood-opdrachten-01/09-*/**"`. De map bepaalt de vaardigheid van een taak en het niveau dat de guard gebruikt. Niet voor een microvaardigheid: die gebruikt het niveau van de hoofdvaardigheid. Heeft een andere vaardigheid hetzelfde pad, dan waarschuwt hij. Gelogd als event `paths`. |
 | `replay <transcript.jsonl> [--dry-run]`, `replay --opencode <export.json>` | Herstelt uitleggen die in de chat zijn goedgekeurd maar niet gelogd. Bewaar voor opencode de sessie eerst met `opencode session export <id>`. Hij zoekt de markers `[uitleg-ok <tid>]` en controleert jouw bericht met dezelfde check als de Stop-hook. Alleen wat beide sleutels haalt, telt, met bron `replay`. |
 
@@ -69,11 +70,12 @@ Draait `dotnet test` met een trx-logger en toont een korte samenvatting. Een tes
 | Marker | Betekenis |
 |---|---|
 | `[trede N]` / `[rung N]` | Er is inhoudelijke hulp gegeven op trede N. |
-| `[trede N #id]` / `[rung N #id]` | Hetzelfde, en de hulp ging over het concept `id` uit `skills.json`. De taak houdt de trede. Een concept van een andere familie krijgt daarnaast een event `concept-help`; een concept van dezelfde familie, of een id dat niet bestaat, maakt er een gewone `[trede N]` van. |
+| `[trede N #id]` / `[rung N #id]` | Hetzelfde, en de hulp ging over het concept `id` uit `skills.json`. De taak houdt de trede, maar voor een niveau telt die hulp bij dat concept en niet bij de vaardigheid van de taak. Een concept van een andere familie krijgt daarnaast een event `concept-help`; een concept van dezelfde familie, of een id dat niet bestaat, maakt er een gewone `[trede N]` van. |
 | `[micro-voorstel <id> "titel" "trefwoorden"]` / `[micro-proposal …]` | Claude vraagt de harnas een microvaardigheid voor te stellen. De harnas toont dat alleen met een geldig id onder een hoofdvaardigheid, 1–6 trefwoorden, en bewijs uit deze sessie: hulp op trede 2 of hoger in een review of over een ander concept, of een taak van die familie op trede 2 of hoger. Anders zegt de Stop-hook waarom hij het weigert. |
 | `[review-trede N #id]` / `[review-rung N #id]` | Hulp op trede N in een review na een taak, over het concept `id` uit `skills.json`. Die verhoogt de trede van de volgende taak niet, behalve als die taak over hetzelfde concept gaat (dezelfde familie). Zonder geldig id, zonder gelogde taak ervoor, of na een signaal van nieuw werk telt hij als een gewone `[trede N]`. |
-| `[uitleg-ok <tid>]` / `[explain-ok <tid>]` | De uitleg klopt; de Stop-hook controleert hem nog. |
+| `[uitleg-ok <tid>]` / `[explain-ok <tid>]` | De uitleg klopt; de Stop-hook controleert hem nog. Met id's erachter (`[uitleg-ok <tid> #id #id]`) dekte de uitleg ook die andere vaardigheden in de taak, en dan telt de taak daar ook voor. |
 | `[uitleg-nee <tid>]` / `[explain-no <tid>]` | De uitleg is onvolledig; de taak blijft open. |
+| `[onderdeel "naam" #id #id "pad, pad"]` / `[part …]` | Een onderdeel van je werk, met de vaardigheden en de bestanden. De harnas rekent uit wie het bouwt en laat het je zien; pas na jouw "ja, klopt" geldt het. `[onderdeel "naam" vervalt]` (`dropped`) haalt er een weg. |
 | `[demotie {...}]` / `[demotion {...}]` | Alleen een terugval: de Stop-hook leest het oordeel van de analist uit het rapport van de agent zelf, dus Claude zet de JSON niet in de chat. De marker wordt alleen uitgevoerd als de agent in die beurt echt gedraaid heeft. |
 | `[transfer-start <id>]` | Begin van de transfertaak (`/mastery-check`), alleen op L2 of L3. Vanaf dan telt elke `[trede N]` tegen de transfertaak. |
 | `[transfer-ok <id>]` / `[transfer-nee <id>]` (`[transfer-no <id>]`) | De transfertaak is gehaald of niet. `ok` telt alleen zonder hulp sinds de start, en als jouw laatste bericht dezelfde check haalt als een uitleg. |
@@ -109,7 +111,7 @@ En van de aanvulling van 11 november 2026 (doorstromen):
 | Event | Betekenis |
 |---|---|
 | `task` met `level` | Het niveau van de vaardigheid toen de taak gelogd werd. Een taak op L0 of L1 draagt geen sprong. |
-| `promotion-offered` | De harnas toonde een voorstel om door te zetten (`from`, `to`), of de hint dat alleen de transfertaak nog ontbreekt (`to: transfer`). |
+| `promotion-offered` | De harnas toonde een voorstel om door te zetten (`from`, `to`), of de hint dat alleen ander werk of de transfertaak nog ontbreekt (`to: transfer`). |
 | `promotion-confirmed`, `promotion-refused` | Je typte "ja, doorzetten"; doorgezet, of geweigerd omdat er nog een taak op uitleg wacht. |
 | `level` met `by: learner`, `via: voorstel` | Het niveau, gezet na jouw bevestiging. |
 | `promotion-declined` | Je zei "nee" of "later" op een voorstel. Het komt terug na een nieuwe taak die het criterium haalt. |
@@ -142,7 +144,7 @@ En van de setupreview van 12 november 2026 (positieve feedback, demoties en de f
 
 | Event | Betekenis |
 |---|---|
-| `task` met `familyRung` | De trede zonder hulp over een concept van een andere familie, als die lager is dan `maxRung`. Automatisch omlaag en de plaatsing gebruiken hem; de taak houdt zijn `maxRung`. |
+| `task` met `familyRung` | De trede zonder hulp over een concept van een andere familie, als die lager is dan `maxRung`. Omhoog (sinds 24 december), automatisch omlaag en de plaatsing gebruiken hem; de taak houdt zijn `maxRung`. |
 | `rung-mark` met `concept` | Een trede over een concept van een andere familie: die verhoogde de trede van de taak, niet de familietrede. |
 | `demotion-cancelled` | Een verlaging die openstond, maar waarvan het criterium op het bewijs van nu niet meer klopte (`why: criterion`). Er ging niets omlaag. |
 | `demotion-rejected` met `source: agent-report` | Een oordeel in het rapport van de analist dat de harnas weigerde. De verlaging blijft openstaan. |
@@ -174,6 +176,19 @@ En van de review van 13 november 2026, 's avonds (de eerste sessies aan de eindo
 | `check-question` | De uitkomst van een controlevraag: `right`, `half` of `open`. |
 | `log-filled`, `log-fill-refused` | Je eigen woorden kwamen in de laatste kolom van het AI-logboek (`rows`), of de tekst was niet letterlijk van jou. |
 
+En van de review van 24 december 2026 (werk, onderdelen en uitbesteden):
+
+| Event | Betekenis |
+|---|---|
+| `task` met `uses` | De andere vaardigheden in dezelfde taak (`skill`, `rung`, en `by`: `hint`, `code` of `part`). |
+| `task` met `work`, `part` | Bij welk werk de taak hoorde (`exercises`, `graded:…`, `pbi:…`, `design:…`, `own:…` of `repo:…`), en welk onderdeel. |
+| `use-explained`, `use-not-counted` | De uitleg dekte ook deze vaardigheden, of Claude noemde er een die de harnas niet in de taak of niet in je uitleg zag. |
+| `work-set`, `work-closed` | Je zei waar je aan werkt (`werk: …`), of dat het klaar is. |
+| `parts-offered`, `parts-confirmed`, `parts-rejected` | De harnas toonde een verdeling, jij bevestigde haar met "ja, klopt", of de Stop-hook weigerde een marker (met de reden). |
+| `part-done` | Een onderdeel is af. |
+| `claude-write` | Claude schreef een bestand in een bevestigd onderdeel (`file`, `lines`, `part`). |
+| `delegated` | Een onderdeel dat Claude bouwde, met vaardigheden op L4 (`skills`, `lines`, `files`). Geen taak, en er is geen uitleg nodig. |
+
 ## Bestanden
 
 ```text
@@ -183,7 +198,9 @@ En van de review van 13 november 2026, 's avonds (de eerste sessies aan de eindo
   private.json       termen die nooit in een export mogen (zelf aanmaken)
   diary/JJJJ-MM-DD.md
   state/             events.jsonl, tests.json, session-*.json, overrides.json,
-                     last-export.json (moment en totalen van de laatste dashboardexport)
+                     last-export.json (moment en totalen van de laatste dashboardexport),
+                     work.json (je werk en de onderdelen; gaat nooit met namen naar het dashboard),
+                     code-*.json (vingerafdrukken van coderegels, om te zien wat er in een taak zat)
 ```
 
 Met `--map security-dotnet` (één keer neergezet door de installer, daarna van jou):
@@ -201,6 +218,7 @@ ai-verantwoording/
   README.md          AI-niveau, de ladder, APA-verwijzing, hoe de export tot stand komt (één keer geschreven)
   logboek.md         een regel per antwoord; de laatste kolom vul je zelf in
   sessies/<datum>-<sessie>.md   je prompts en de tekst van Claude, zonder tooluitvoer
+  niveau-2.md        alleen op AI-niveau 2: het akkoord, en wat Claude mag bouwen
 .claude/leerharnas.local.json   het register van een andere map (install.mjs --learning-dir); niet in git
 ```
 

@@ -68,7 +68,7 @@ Junior developers face the same trap: the agent gets the work done, but the skil
 
 - **Dashboard**
 
-    Progress per (micro)skill, with real data and a demo.
+    What you learned, what is finished and what Claude can build for you, with a view of its own for teachers. With real data and a demo.
 
     [Go to the dashboard](/dashboard/?lang=en)
 
@@ -83,7 +83,7 @@ Junior developers face the same trap: the agent gets the work done, but the skil
 ## The idea: build first, then delegate, and maintain
 
 1. **Build a skill yourself first.** Every skill has a level from L0 (*demonstrate*) to L4 (*automated*). At L1–L3 a hook blocks the AI from writing, deleting, building or testing your code; at L1 it may only write a skeleton with gaps for you. Help comes in five rungs: first a question, then where to look, then a sketch, then a small example on another topic, and only if you confirm, a worked solution (the task then counts as not succeeded). Each next rung comes only after a visible attempt by you. In graded work the ladder stops at rung 4. A task only counts once you explain in your own words *why* it works.
-2. **Then delegate it.** Once a skill is at L4, the AI may do it straight away, and you supervise. Your own time goes to what you are still learning.
+2. **Then delegate it.** Once a skill is at L4, the AI may do it straight away, and you supervise. Your own time goes to what you are still learning. When you work on a backlog item or a larger design, the harness divides it into [parts](how-it-works.md#work-and-parts): what you master, Claude builds; the rest you build.
 3. **Maintain it now and then.** At growing intervals, the next time an L4 skill comes by in your work, you do that part yourself. If that goes wrong, the skill goes down a level.
 
 Each part follows a principle with empirical support from learning science and from research on automation: see the [research](research/index.md), with the sources in the [research notes](notes/index.md). Whether the combination works has not been tested. That is why researchers are invited to test it in a randomized trial ([For researchers](researchers.md)).

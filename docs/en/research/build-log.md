@@ -473,6 +473,53 @@ flowchart TD
 - **The security check** of the repository allows C# files only in the exercises of a map, and checks their content like any other text file.
 - **Not built:** the dashboard reads one practice folder, so a second one is not on it yet. The map has not been used in a real practice session yet.
 
+### 10.12 Revision of 24 December 2026: getting through faster, and delegating what you can do
+
+After six weeks the pilot student looked at his own dashboard. He always scrolled to the tasks per day, did not understand the signals, did not use the calibration, and the learning phases did not make him want to move on. He named his goal again: enough skill, as soon as possible, so that the work can be done agentically. His work had changed too. Instead of exercises in a fixed order there was one large assignment, and at work there will be backlog items and functional designs, where you do not know in advance which skills come by.
+
+The data showed why going up was slow. After 47 days and 71 explained tasks, 9 of the 37 main skills had a level, and none was at L4. A task counted for one skill, while a test in the assignment often uses several. Help about one concept held another one back: on 2 December the first test that refused an overlapping reservation counted as not succeeded for unit tests, because of help at rung 3 with date and time. And the transfer task, needed for L4, had never been started.
+
+The student chose to have everything built in one go. That sets aside the rule of at most one fix per session (R12), four weeks before the assessment. The changes are on a separate branch, so he decides when they go live.
+
+#### 10.12.1 Decisions
+
+| # | Decision | Tested against | Verdict |
+|---|---|---|---|
+| 83 | **Going up only looks at help about the skill itself.** Going down and the placement already did (#34). A message that only explains a finished task no longer unlocks a hint. | When a step needs several skills, a simple model lowers the estimate of all of them, "even though just one may be to blame", and that leads to needless practice ([Koedinger et al., 2011](https://digitalcommons.memphis.edu/facpubs/7461)). | **Supported in principle.** It depends on the id in `[rung N #id]`; the Stop hook warns when that is missing (#80). |
+| 84 | **A task counts for every skill in it.** The harness looks at the lines the learner added (patterns per skill, for C#), at hints with an id, and at the part. The explanation has to cover the other skill, about one sentence each. With help at rung 3 or higher the task always counts there, as not succeeded. | In a conjunctive model a right answer shows that all the skills were applied, but a wrong one does not show which of them failed ([van de Sande, 2016](https://www.educationaldatamining.org/EDM2016/proceedings/paper_84.pdf)). So a success needs the code and the explanation, and a failure needs a hint with an id. | **Supported in principle**; the recognition is a heuristic. No study of exactly this rule was found. |
+| 85 | **Other work counts as transfer.** L3 → L4 is three times without a hint, on two days and in two kinds of work: the exercises, an assignment, a backlog item, a design or own work. The transfer task stays, for who has no other work. | Transfer has many dimensions, and for many conditions the evidence is missing ([Barnett & Ceci, 2002](https://doi.org/10.1037/0033-2909.128.4.612)). | **Plausible, not tested.** It is a weaker check than the transfer task: the other work can be close to the first, and the three why-questions are gone. At L3 Claude therefore asks about the design, and reviews at L4 and automatic demotion are the safety net. |
+| 86 | **The harness recognises the work and divides it into parts.** An exercise by its folder, graded work by its path, a backlog item by the number in the branch, a design by the path the learner names; otherwise it asks once. Claude proposes at most 7 parts with their skills and files, the harness works out who builds each part, and only the learner's "yes, correct" makes it hold. The guard follows the parts. | Near sub-goals beat a distant goal ([Bandura & Schunk, 1981](https://doi.org/10.1037/0022-3514.41.3.586)), as in #57. Azure Boards links a commit through [`AB#` and a number](https://learn.microsoft.com/en-us/azure/devops/boards/github/link-to-from-github) and says nothing about branch names, so the number in a branch is a guess the learner can correct. | **Built.** In graded work the learner names the parts. |
+| 87 | **Building in graded work, at AI level 2, off by default.** Claude may build a part of which the learner has every skill at L4, once the learner has recorded the approval of the programme. An L4 set by hand counts as L3 there. The log names every file, and `level-2.md` names the approval. | OER art. 7.11 has three AI levels, and AI content that was not allowed is fraud (art. 1.41(3c)). The text of the assignment allows levels 0 and 1. | **Policy, built, switched off.** Without a recorded approval the level stays 1. The advice is to get the approval in writing first. |
+| 88 | **A dashboard that opens on the last update**, with three views: for me (what went up, what is finished, what Claude can do now), for teachers (the parts, the help they took and the learner's own words), and all data. | The student's own use, and comparing only with yourself (#45). | **Built.** |
+
+#### 10.12.2 A part from start to finish, as built
+
+```mermaid
+flowchart TD
+    S["session start: the harness<br/>recognises the work"] --> P{"parts known?"}
+    P -->|"no"| C["Claude proposes parts,<br/>with skills and files"]
+    C --> Y{"learner:<br/>yes, correct?"}
+    Y -->|"no"| C
+    Y -->|"yes"| W{"every skill<br/>at L4?"}
+    P -->|"yes"| W
+    W -->|"yes"| B["Claude builds, only in the files<br/>of the part; the learner checks"]
+    W -->|"no"| L["the learner builds,<br/>with the help of the level"]
+    B --> D["no task: logged as delegated,<br/>in graded work also in the log"]
+    L --> T["a task, for every skill<br/>the explanation covers"]
+    T --> U{"3 times without a hint,<br/>2 days, 2 kinds of work?"}
+    U -->|"yes, and the learner confirms"| F["L4: Claude may build<br/>the next one"]
+    U -->|"not yet"| N["the next part"]
+```
+
+#### 10.12.3 Limits, and where the build differs from the plan
+
+- **The patterns only know C#.** A skill without a pattern, or code in another language, only counts through a hint with an id or through the part.
+- **The harness keeps a fingerprint per line of code**, in `.learning/state/`, not the code itself. After a pull, a merge or a switch of branch it cannot tell which lines are new, and then it says nothing.
+- **Claude may not write every line of its own part.** When the lines show a skill that is not at L4, the guard refuses them. Claude then leaves a `TODO(human)`, or proposes a part of its own for it.
+- **Commit and push stay with the learner**, also at AI level 2.
+- **The names in a backlog item, a design or own work stay at home:** the title, the parts, the task names and the explanations are not exported. The diary is exported, so the diary skill asks not to name a customer, a product or a colleague.
+- **The time before today was filled in afterwards.** `data/history.json` holds readable names, the earlier update moments and a division of the assignment into 12 parts. Claude made that division from the tasks and the diary; the student still has to check it.
+- **Not tested:** on the real code of the assignment, in a live session with opencode, and whether a skill that reaches L4 faster is just as strong. That last question fits the [experiment for researchers](../researchers.md): compare a later test without AI after L4 through other work and after L4 through the transfer task.
 
 ---
 
@@ -608,6 +655,17 @@ These parts of the design were replaced. They used to sit on the [design page](d
 <a id="11-change-log"></a>
 
 ## 11. Change log {#changelog}
+
+### 24 December 2026: getting through faster, delegating per part, and a dashboard that opens on your update
+
+The pilot student reviewed the dashboard and the way up, and had points 83–88 built ([§10.12](#1012-revision-of-24-december-2026-getting-through-faster-and-delegating-what-you-can-do)).
+
+- **#83–#85 Going up on fair evidence.** Only help about the skill itself counts, a task counts for every skill in it that the explanation covers, and other work counts as transfer. The transfer task stays as an alternative.
+- **#86 Work and parts.** The harness recognises an exercise, graded work, a backlog item or a design. Claude proposes the parts, the harness works out who builds what, and the learner confirms.
+- **#87 AI level 2 in graded work.** Off by default; only with a recorded approval, per part, and only for skills at L4 on evidence.
+- **#88 The dashboard** has the views For me, For teachers and All data. Two mistakes are fixed: a transfer signal was labelled as a relapse, and an unanswered question about confidence could become a number in the chart.
+- **Sources added:** Koedinger et al. (2011) and van de Sande (2016) on tasks with several skills, and Barnett & Ceci (2002) on transfer.
+- **Changed in the design:** §5.2 (the criterion for L4) and the mitigations of R2 and R11.
 
 ### 18 November 2026: a real practice task in opencode 2, on Windows
 

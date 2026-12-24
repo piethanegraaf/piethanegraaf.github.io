@@ -83,7 +83,7 @@ They work together in a loop: **the phase decides how help comes, and the rungs 
 2. **The rungs decide the phase.** Each task is logged with the highest rung you needed. That is the evidence:
     - The first task of a new skill sets the starting phase: rung 0 → L3, 1–2 → L2, 3–4 → L1, 5 → L0.
     - **Finished** means every logged task, at any rung. **Succeeded** means at most rung 2. **Independent** means rung 0.
-    - Up: L1 → L2 after three tasks at rung 0–1. L2 → L3 after about 85% succeeded over at least 5 tasks, half of them at rung 0–1. L3 → L4 after rung 0 three times on at least 2 days, one of them a transfer task. Only L0 → L1 does not use rungs: it needs two worked examples that you explained and predicted correctly.
+    - Up: L1 → L2 after three tasks at rung 0–1. L2 → L3 after about 85% succeeded over at least 5 tasks, half of them at rung 0–1. L3 → L4 after rung 0 three times, on at least 2 days and in 2 kinds of work (or with a transfer task). Only L0 → L1 does not use rungs: it needs two worked examples that you explained and predicted correctly.
     - Down (with `autoDemote`): under 70% succeeded over at least 4 explained tasks, or the last 2 not succeeded. This also holds at L4.
     - At L4 the rung of the next task in your own work decides the review: rung 0 is a pass, 1–2 is shaky, 3–5 is a fail.
 
@@ -115,7 +115,7 @@ flowchart LR
   A2 -->|" no "| D2["Struggling? Under 70%<br/>succeeded over 4+ tasks,<br/>or last 2 not succeeded?"]
   D2 -->|" yes "| DN1((" ↓ L1 "))
   D2 -->|" no "| S2((" stay "))
-  QF -->|" L3 "| A3["Rung 0 three times,<br/>on 2+ days, with<br/>a transfer task?"]
+  QF -->|" L3 "| A3["Rung 0 three times, on<br/>2+ days and in other<br/>work or a transfer task?"]
   A3 -->|" yes "| U4((" ↑ L4 "))
   A3 -->|" no "| D3["Struggling? Under 70%<br/>succeeded over 4+ tasks,<br/>or last 2 not succeeded?"]
   D3 -->|" yes "| DN2((" ↓ L2 "))
@@ -167,7 +167,7 @@ flowchart LR
 
 - **Purple:** the starting phase of a new skill. **Green ↑:** promotion. **Red ↓:** demotion. **Grey:** you stay where you are.
 - **Every ↑ is a proposal:** it only happens when you type "yes, promote". **Every ↓** only happens when `autoDemote` is on.
-- **A jump:** from L2 up the evidence may carry a jump, for example L2 → L4, when the next criterion also holds on the same tasks (for L4 with the transfer task). From L0 and L1 it goes one step at a time.
+- **A jump:** from L2 up the evidence may carry a jump, for example L2 → L4, when the next criterion also holds on the same tasks (for L4 that means two kinds of work, or the transfer task). From L0 and L1 it goes one step at a time.
 - **In [graded work](#graded-work)** the hint ladder holds at every level and stops at rung 4 (`graded.maxRung`). So "rung 5 → L0" cannot happen there.
 
 ## The guard
@@ -186,6 +186,31 @@ The guard first splits a shell command into simple commands. It looks at the pro
 One program is allowed on purpose, even though it writes in `.learning/state/`: the dashboard export `node <repo>/harness/export.mjs <practice folder>`, to update the dashboard after `/diary`. In your practice folder it only writes `last-export.json` (a moment and three totals), and never with `--out` into your practice folder.
 
 If you still want Claude to do something, you set an override yourself: `! node .claude/hooks/skill.mjs override ood.overerving 30 "reason"`. It is logged and shows up in the diary.
+
+## Work and parts
+
+The harness looks at what you are working on, and says so at the start of a session. It recognises an **exercise** by the folder, **graded work** by the path you gave once, and a **backlog item** (PBI) by the number in your branch. If it does not know, it asks once. You can also say it yourself, with a backlog item, the path to a functional design or a title:
+
+```text
+work: 4127 Cancel a reservation
+```
+
+A larger piece of work is divided into parts. Claude proposes them, the harness works out who builds what, and you say whether it is right:
+
+```text
+[harness] PBI 4127 Cancel a reservation
+  Claude builds: User screen
+  you build: Refuse overlap (Date and time, Unit tests)
+  try it yourself first: Costs per type (Polymorphism, new)
+  Is this right? yes: type "yes, correct" · if not: say what is different
+```
+
+- **Claude builds** a part only when you have every skill in it at L4. Claude first asks which approach you expect, writes only in the files of that part and shows you the change. If it still contains something that is not at L4, the guard refuses those lines and a `TODO(human)` stays there for you.
+- **You build** the rest, with the help that belongs to the level. If it contains a skill without a level, you try it yourself first.
+- The division only holds after your own "yes, correct". If something no longer fits later, say so; Claude adjusts the part and the harness asks again.
+- With `done: <part>` you finish a part, with `work: done` the whole work. `! node .claude/hooks/skill.mjs work` shows how things stand.
+
+An exercise has no parts: there the folder decides the skill. In graded work you name the parts yourself, or Claude copies the requirements of the assignment literally. The title, the parts, the task names and your explanations of a backlog item, a design or own work stay on your computer; only the figures go to the dashboard.
 
 ## Graded work
 
@@ -217,6 +242,14 @@ It writes in `~/.claude/` only, after showing the plan: from then on, in every o
 
 **Work between sessions.** Did you work on the assignment in your IDE while no session ran? Then the next session start lists the files that changed, with the skill they belong to: through the paths of a skill, or through the content (a Mermaid `classDiagram` belongs to `uml.klassendiagram`). Claude then proposes a task per finished part.
 
+**AI level 2: building with AI, when your programme approves it.** This is off. Once you have the permission, preferably in writing, you record it yourself:
+
+```text
+! node .claude/hooks/skill.mjs setting graded aiLevel 2 "<who, when, how>"
+```
+
+From then on Claude may build a part of the assignment of which you have every skill at L4. Here only an L4 counts that the harness proposed on evidence: a level you set yourself with `set` is treated as L3. So you first show that you can do it yourself. Everything else stays the same: hints up to rung 4, and you commit and push. Every file Claude writes is in the AI-use log with the number of lines, and `level-2.md` in the same folder names the approval. Without an approval filled in it stays level 1, whatever the setting says.
+
 At AI level 0 (`setting graded aiLevel 0`) Claude gives no help at all on that work. Ask your teacher which parts of an assessment are level 0 and which are level 1. The research explains the choices in [§10.8](research/build-log.md#108-revision-of-13-november-2026-graded-work-under-the-exam-rules).
 
 ## Tasks and explanations in your own words
@@ -230,13 +263,15 @@ A task is logged when a test goes from red to green (`check.mjs`), when you log 
 1. Claude judges the content and writes `[explain-ok <tid>]` or `[explain-no <tid>]`. With `explain-no` Claude first names what is already right, and then asks one follow-up question that points to the gap: a follow-up question, not a rejection. The requirement stays just as strict. The question depends on what happened. After help (rung 1 or higher): about the concept of the highest hint, because that is where you were stuck. After a failed attempt without a hint (red or a compile error): why does it work now, and why did the first attempt not? Green at once: one question about the principle of the exercise. Claude keeps asking until the principle is right.
 2. The Stop hook checks your own words: **all your messages since the task was logged, together**. An answer in three short messages counts as one. Together they need at least 12 words outside code, a *why* (because, so that, otherwise …, or a reasoning "if …, then/would …" in one sentence), and they must not be copied from Claude's text. A message from before the task was logged does not count.
 
+**A task counts for every skill in it.** A test that passes because you used a loop, a date and your own exception well shows more than "unit tests". The harness sees that in your code, in a hint that was about a concept and in the part, and names at most two of them. When your explanation covers those choices too, the task also counts there; about one sentence per skill is enough. If you needed a lot of help with it (rung 3 or higher), the task always counts there, as not succeeded.
+
 The explanation belongs **right after** the green. A next task in the same folder may come first, and one message may explain several tasks. If you start another exercise, or the session ends, the task **lapses**: it does not count and shows up on the dashboard as skipped. If an approved explanation got lost through a harness bug, you recover it with `replay`.
 
 A test that was green once, turned red and is green again is a **repaired regression** and does not count as a new task.
 
 **Praise first, in honest words.** After a green, `check.mjs` first says what worked and which skill, and then invites the explanation. "Independently" only means rung 0. At rung 1–2 the harness says "succeeded with help up to rung N"; at rung 3–4 "finished with help up to rung N", which counts as not succeeded. In both cases it says where the learning was: the concept of the highest hint. Effort is the goal here, not failure; the harness says so once, at your first session start. A worked example (rung 5) is finished, but counts as not succeeded: then you explain the worked example back.
 
-**Help about another concept** is logged for that concept too. Suppose Claude helps you with the syntax of a loop during an exercise on inheritance. Then Claude writes `[rung N #id]`, with the id of the loop skill. The task keeps that rung, because you made it with that help. The concept gets its own event, `concept-help`. That is not a task of that concept: `status` shows it, and it counts as evidence for a proposal for a microskill. The status line Claude sees with every prompt shows the help given for this task, also at L3 (`help given: rung N`); at L2 also the unlocked rung.
+**Help about another concept** is logged for that concept too. Suppose Claude helps you with the syntax of a loop during an exercise on inheritance. Then Claude writes `[rung N #id]`, with the id of the loop skill. The task keeps that rung, because you made it with that help. But for your level that help counts for the loop, not for inheritance: up and down only look at help about the skill itself. The concept gets its own event, `concept-help`: `status` shows it, and it counts as evidence for a proposal for a microskill. The status line Claude sees with every prompt shows the help given for this task, also at L3 (`help given: rung N`); at L2 also the unlocked rung.
 
 **A review after a task** is optional, and only about your own code. Claude offers it with a topic and a time estimate, and you choose. A question about an alternative becomes an experiment: you rebuild it, run `check.mjs` and revert it, so the outcome is real feedback. There is no review after the notice of an hour of active time, or when the task already took rung 2 or higher. After one wrong answer, or when you say you do not get it, Claude gives the concept right away instead of another question. Help in a review is marked `[review-rung N #id]`, with the id of the concept. It does not count for your next task about something else, but it does for the next task about the same concept: the same id, its parent skill or one of its microskills. Without a valid id, or after you started new work, it counts as an ordinary rung.
 
@@ -254,14 +289,14 @@ Only your own "yes, add" (or "ja, toevoegen") adds it, at the main skill's level
 
 ## Promotion and reviews
 
-- **Up** is your decision, on evidence. The evidence is the last 10 explained tasks **since the previous level change**, plus the task that placed the skill, so the same tasks never carry two promotions.
+- **Up** is your decision, on evidence. The evidence is the last 10 explained tasks **since the previous level change**, plus the task that placed the skill, so the same tasks never carry two promotions. Tasks of another skill in which you used this one count when your explanation covered that part. Only help about the skill itself counts.
   - **L0 → L1:** two examples explained and predicted correctly.
   - **L1 → L2:** three tasks at rung 1 at most (gaps filled).
   - **L2 → L3:** about 85% succeeded (at most rung 2) over at least 5 tasks, and at least half with hint 0–1.
-  - **L3 → L4:** rung 0 three times on at least 2 days, and a **transfer task** is one of them: with `/mastery-check <id>` you solve a new exercise in another domain, without any hint, and then defend the design. Its day counts as a day. So after two tasks without a hint, the transfer task can be the third; were those two on one day, then do it on another day. A hint during the transfer task makes it not count.
+  - **L3 → L4:** rung 0 three times, on at least 2 days and in **2 kinds of work**: for example the exercises and your final assignment, or two backlog items. That other work often comes by itself. If you do not have it, a **transfer task** counts too: with `/mastery-check <id>` you solve a new exercise in another domain, without any hint, and then defend the design. It counts as one of the three, and its day as a day. A hint during the transfer task makes it not count.
   - **The design goal:** whoever practises daily and masters the skill reaches L4 in about 3 sessions on 2 days. A test guards that.
   - **When the exercise folders of a skill at L3 run out,** Claude points to an existing next exercise: another exercise of the course, or a question from a practice test. A practice-test question counts when you do it without help, check it with the answer key, explain it and log it with `done`. Claude never makes up an exercise.
-  - **Jump:** from L2 up the evidence may carry a jump when the next criterion holds too, for example L2 → L4 with the transfer task. From L0 and L1 it goes one step at a time, because a worked example or a skeleton was help up front.
+  - **Jump:** from L2 up the evidence may carry a jump when the next criterion holds too, for example L2 → L4 when you used the skill in two kinds of work. From L0 and L1 it goes one step at a time, because a worked example or a skeleton was help up front.
 - **The proposal** comes right after the explanation that meets the criterion. The harness shows it itself, with the evidence and what changes:
 
   ```
@@ -275,7 +310,7 @@ Only your own "yes, add" (or "ja, toevoegen") adds it, at the main skill's level
 - **How far is the next level?** After each task, at `status` and at the session start the harness shows it in steps, never as a percentage:
 
   ```
-  ↗ ood.encapsulatie L3 → L4: without a hint 3/3 ✓ · days 1/2 · transfer task ○
+  ↗ ood.encapsulatie L3 → L4: without a hint 3/3 ✓ · days 1/2 · other work or transfer task ○
   ```
 
 - **Down** follows the evidence, when `autoDemote` is on: with at least 4 explained tasks and under 70% succeeded, or the last 2 not succeeded. "Succeeded" counts the help within the skill's own family: help about another concept (`[rung N #id]`) is no failure of this skill. Down waits until no explanation of that family is open, and it is checked again on the evidence of that moment. A microskill goes down one level right away. For a main skill the **demotion analyst** decides first: an agent that only reads, looks at the test output, your code and the transcript, and decides whether the problem is one sub-pattern (then only that microskill goes down or is created) or broad (then the main skill goes down). When the help was really about an existing microskill of another family, the analyst may choose that one. The harness reads the verdict from the analyst's report itself: no JSON in the chat. If two microskills of the same parent go down within 14 days, the parent goes down too. You get one quiet line, "extra support for …", and can revert it with `set`.

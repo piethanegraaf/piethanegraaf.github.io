@@ -61,4 +61,4 @@ De hoogste trede van hulp bij een taak bepaalt hoe hij telt. Een taak is **afger
 
 ## Transfertaak
 
-Een **transfertaak** is een nieuwe oefening in een ander domein, zelfstandig gemaakt (zonder enige hint), die laat zien dat een vaardigheid ook buiten de oefeningen werkt waarop je oefende. In de harnas is die nodig voordat een vaardigheid van L3 naar L4 gaat. Zie [Hoe het werkt](how-it-works.md#doorstromen-en-herhalingen).
+Een **transfertaak** is een nieuwe oefening in een ander domein, zelfstandig gemaakt (zonder enige hint), die laat zien dat een vaardigheid ook buiten de oefeningen werkt waarop je oefende. In de harnas gaat een vaardigheid pas van L3 naar L4 als ze in twee soorten werk zonder hint lukte; een transfertaak telt als ander werk, voor wie dat andere werk niet heeft. Zie [Hoe het werkt](how-it-works.md#doorstromen-en-herhalingen).

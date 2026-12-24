@@ -61,4 +61,4 @@ The highest rung of help in a task decides how it counts. A task is **finished**
 
 ## Transfer task
 
-A **transfer task** is a new exercise in another domain, done independently (without any hint), that shows a skill works outside the exercises you practised on. In the harness it is needed before a skill goes from L3 to L4. See [How it works](how-it-works.md#promotion-and-reviews).
+A **transfer task** is a new exercise in another domain, done independently (without any hint), that shows a skill works outside the exercises you practised on. In the harness a skill only goes from L3 to L4 once it worked without a hint in two kinds of work; a transfer task counts as other work, for who does not have that other work. See [How it works](how-it-works.md#promotion-and-reviews).

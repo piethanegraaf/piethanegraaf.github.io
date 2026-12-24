@@ -196,8 +196,9 @@ stateDiagram-v2
     L0_Demonstrate --> L1_Complete : 2 correct self-explanations + predicted output right
     L1_Complete --> L2_Guided : 3 gaps filled, tests pass, max 1 hint per gap
     L2_Guided --> L3_Independent : about 85% solved over 5+ tasks, at least half at rung 0-1 (learner confirms the proposal)
-    L2_Guided --> L4_Automated : jump - the same tasks also meet the L4 criterion, plus the transfer task (learner confirms)
-    L3_Independent --> MasteryCheck : 2x rung 0, the placement task counts
+    L2_Guided --> L4_Automated : jump - the same tasks also meet the L4 criterion (learner confirms)
+    L3_Independent --> L4_Automated : 3x rung 0, on 2+ days and in 2 kinds of work (learner confirms)
+    L3_Independent --> MasteryCheck : 2x rung 0 and no other work
     MasteryCheck --> L4_Automated : transfer task via /mastery-check is the 3rd time, 2+ days in total (learner confirms)
     MasteryCheck --> L3_Independent : failed - targeted practice
 
@@ -213,10 +214,11 @@ stateDiagram-v2
 ```
 
 - **Plaatsing.** Een vaardigheid onder L4 zonder geschiedenis en zonder eigen uitgelegde taken heeft een open plaatsing. Tot dan telt ze als L2, voor de hintladder en voor de guard. Een nieuwe vaardigheid begint dus niet op L0: L0 en L1 zijn vormen van hulp die pas *na* een poging komen (P1). De hoogste trede van de eerste taak bepaalt het niveau (§5.3), bij de goedgekeurde uitleg van die taak; hulp over een ander concept telt niet mee. *Pragmatische keuze:* één taak is een onnauwkeurige meting, dus vangt automatisch omlaag een te hoge plaatsing op, en corrigeert de lerende een te lage plaatsing met `set`.
-- **Drempels om door te stromen.** De criteria in het diagram (2 keer een juiste zelfuitleg, 3 ingevulde gaten, ongeveer 85% gelukt over 5 of meer taken, en 3 keer zonder hint op minstens 2 dagen, waarvan één keer de transfertaak) zijn een *pragmatische keuze*. De 85% is een vuistregel (P4), geen bevinding; de transfertaak volgt P6.
+- **Drempels om door te stromen.** De criteria in het diagram (2 keer een juiste zelfuitleg, 3 ingevulde gaten, ongeveer 85% gelukt over 5 of meer taken, en 3 keer zonder hint op minstens 2 dagen en in 2 soorten werk, of met de transfertaak) zijn een *pragmatische keuze*. De 85% is een vuistregel (P4), geen bevinding; het tweede soort werk en de transfertaak volgen P6. Dat ander werk een goede genoeg controle op transfer is, is aannemelijk maar niet getest ([§10.12](build-log.md#1012-herziening-van-24-december-2026-sneller-door-en-uitbesteden-wat-je-kunt)).
 - **Automatisch omlaag** gebeurt alleen als `settings.autoDemote` aan staat; standaard staat het uit. De regel kijkt naar de eigen uitgelegde taken van de vaardigheid sinds haar laatste niveauwijziging, hooguit de laatste 10. Bij minstens 4 daarvan geldt hij als minder dan 70% gelukt is (op trede ≤ 2 binnen de eigen familie) of als de laatste 2 niet gelukt zijn. Hij geldt ook na 2 mislukte herhalingen op rij. Hij wacht zolang er een uitleg van die familie openstaat, en een verlaging die openstaat wordt opnieuw gecontroleerd op het bewijs van het moment waarop hij wordt uitgevoerd. Een microvaardigheid gaat dan één niveau omlaag. Bij een hoofdvaardigheid beslist eerst de demotie-analist of een microvaardigheid of de hoofdvaardigheid omlaag gaat (zie [Hoe het werkt](../how-it-works.md#doorstromen-en-herhalingen)). *Pragmatische keuze:* de drempels (4 taken, 70%, 2 op rij) zijn van mij, en de regel zit achter een instelling die standaard uit staat, omdat hij alleen op betrouwbare gegevens mag draaien.
 - **Omhoog** gaat nooit automatisch. De lerende kan elke automatische wijziging terugdraaien met `set`.
-- **L3 → L4:** de taak die de vaardigheid plaatste telt mee, en de transfertaak is één van de drie keer zonder hint; haar dag telt als een dag.
+- **L3 → L4:** de taak die de vaardigheid plaatste telt mee, en ook taken van een andere vaardigheid waarin deze is gebruikt en uitgelegd. Is er geen ander werk, dan is de transfertaak één van de drie keer zonder hint; haar dag telt als een dag.
+- **Alleen hulp over de vaardigheid zelf telt**, bij omhoog net als bij omlaag en bij de plaatsing.
 
 > **"Alleen tekstinvoer geven"** is L0. De lerende beschrijft bedoeling en eisen in gewone tekst, en de AI schrijft een volledig toegelicht voorbeeld. Ook hier is de lerende nooit helemaal passief: op L0 geeft die een korte zelfuitleg of voorspelling voordat de sessie als vooruitgang telt ([Chi et al., 1989](https://doi.org/10.1207/s15516709cog1302_1); [Kazemitabaar et al., 2025](https://doi.org/10.1145/3708359.3712104)). Zoals gebouwd komt L0 alleen na een poging.
 

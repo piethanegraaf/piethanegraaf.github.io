@@ -83,7 +83,7 @@ Ze werken samen in een kringloop: **de fase bepaalt hoe de hulp komt, en de tred
 2. **De treden bepalen de fase.** Elke taak wordt gelogd met de hoogste trede die je nodig had. Dat is het bewijs:
     - De eerste taak van een nieuwe vaardigheid bepaalt de startfase: trede 0 → L3, 1–2 → L2, 3–4 → L1, 5 → L0.
     - **Afgerond** is elke gelogde taak, op elke trede. **Gelukt** betekent hooguit trede 2. **Zelfstandig** betekent trede 0.
-    - Omhoog: L1 → L2 na drie taken op trede 0–1. L2 → L3 na ongeveer 85% gelukt over minstens 5 taken, de helft daarvan op trede 0–1. L3 → L4 na drie keer trede 0 op minstens 2 dagen, waarvan één een transferopdracht. Alleen L0 → L1 gebruikt geen treden: daarvoor leg je twee uitgewerkte voorbeelden goed uit en voorspel je de uitvoer.
+    - Omhoog: L1 → L2 na drie taken op trede 0–1. L2 → L3 na ongeveer 85% gelukt over minstens 5 taken, de helft daarvan op trede 0–1. L3 → L4 na drie keer trede 0, op minstens 2 dagen en in 2 soorten werk (of met een transfertaak). Alleen L0 → L1 gebruikt geen treden: daarvoor leg je twee uitgewerkte voorbeelden goed uit en voorspel je de uitvoer.
     - Omlaag (met `autoDemote`): minder dan 70% gelukt over minstens 4 uitgelegde taken, of de laatste 2 niet gelukt. Dat geldt ook op L4.
     - Op L4 bepaalt de trede van de volgende taak in je eigen werk de herhaling: trede 0 is geslaagd, 1–2 is wankel, 3–5 is mislukt.
 
@@ -115,7 +115,7 @@ flowchart LR
   A2 -->|" nee "| D2["Gaat het moeizaam? Onder 70%<br/>gelukt over 4+ taken, of de<br/>laatste 2 niet gelukt?"]
   D2 -->|" ja "| DN1((" ↓ L1 "))
   D2 -->|" nee "| S2((" blijft "))
-  QF -->|" L3 "| A3["3 keer trede 0,<br/>op 2+ dagen, met<br/>een transfertaak?"]
+  QF -->|" L3 "| A3["3 keer trede 0, op<br/>2+ dagen en in ander<br/>werk of een transfertaak?"]
   A3 -->|" ja "| U4((" ↑ L4 "))
   A3 -->|" nee "| D3["Gaat het moeizaam? Onder 70%<br/>gelukt over 4+ taken, of de<br/>laatste 2 niet gelukt?"]
   D3 -->|" ja "| DN2((" ↓ L2 "))
@@ -167,7 +167,7 @@ flowchart LR
 
 - **Paars:** de startfase van een nieuwe vaardigheid. **Groen ↑:** omhoog. **Rood ↓:** omlaag. **Grijs:** je blijft waar je bent.
 - **Elke ↑ is een voorstel:** hij gebeurt pas als jij "ja, doorzetten" typt. **Elke ↓** gebeurt alleen als `autoDemote` aanstaat.
-- **Een sprong:** vanaf L2 mag het bewijs een sprong dragen, bijvoorbeeld L2 → L4, als ook het volgende criterium op dezelfde taken klopt (voor L4 met de transfertaak). Vanaf L0 en L1 gaat het per stap.
+- **Een sprong:** vanaf L2 mag het bewijs een sprong dragen, bijvoorbeeld L2 → L4, als ook het volgende criterium op dezelfde taken klopt (voor L4 dus in twee soorten werk, of met de transfertaak). Vanaf L0 en L1 gaat het per stap.
 - **In [beoordeeld werk](#beoordeeld-werk)** geldt de hintladder op elk niveau en stopt hij bij trede 4 (`graded.maxRung`). "Trede 5 → L0" kan daar dus niet.
 
 ## De guard
@@ -186,6 +186,31 @@ Een shell-commando splitst de guard eerst in losse commando's. Hij kijkt naar he
 Eén programma laat de guard bewust toe, ook al schrijft het in `.learning/state/`: de dashboardexport `node <repo>/harness/export.mjs <oefenmap>`, om het dashboard na `/diary` bij te werken. Die schrijft in je oefenmap alleen `last-export.json` (een moment en drie totalen), en nooit met `--out` in je oefenmap.
 
 Wil je toch dat Claude iets doet, dan zet je zelf een override: `! node .claude/hooks/skill.mjs override ood.overerving 30 "reden"`. Die wordt gelogd en staat in het dagboek.
+
+## Werk en onderdelen
+
+De harnas kijkt waar je aan werkt, en zegt dat bij de start van een sessie. Een **oefening** herkent hij aan de map, **beoordeeld werk** aan het pad dat je één keer opgaf, een **PBI** aan het nummer in je branch. Weet hij het niet, dan vraagt hij het één keer. Je kunt het ook zelf zeggen, met een PBI, het pad naar een functioneel ontwerp of een titel:
+
+```text
+werk: 4127 Reservering annuleren
+```
+
+Een groter stuk werk wordt verdeeld in onderdelen. Claude stelt ze voor, de harnas rekent uit wie wat bouwt, en jij zegt of het klopt:
+
+```text
+[leerharnas] PBI 4127 Reservering annuleren
+  Claude bouwt: Gebruikersscherm
+  jij bouwt: Overlap weigeren (Datum en tijd, Unit tests)
+  probeer eerst zelf: Kosten per type (Polymorfie, nieuw)
+  Klopt dit? ja: typ "ja, klopt" · anders: zeg wat er anders is
+```
+
+- **Claude bouwt** een onderdeel alleen als je élke vaardigheid erin op L4 hebt. Claude vraagt eerst welke aanpak je verwacht, schrijft alleen in de bestanden van dat onderdeel en laat je de wijziging zien. Zit er toch iets in dat nog niet op L4 staat, dan weigert de guard die regels en blijft daar een `TODO(human)` staan voor jou.
+- **Jij bouwt** de rest, met de hulp die bij het niveau hoort. Zit er een vaardigheid in zonder niveau, dan probeer je het eerst zelf.
+- De verdeling geldt pas na jouw eigen "ja, klopt". Klopt er later iets niet meer, zeg het dan; Claude past het onderdeel aan en de harnas vraagt het opnieuw.
+- Met `af: <onderdeel>` meld je een onderdeel af, met `werk: klaar` het hele werk. `! node .claude/hooks/skill.mjs work` laat zien hoe het ervoor staat.
+
+Een oefening heeft geen onderdelen: daar bepaalt de map de vaardigheid. In beoordeeld werk noem je de onderdelen zelf, of neemt Claude de eisen van de opdracht letterlijk over. De titel, de onderdelen, de taaknamen en je uitleg van een PBI, een ontwerp of eigen werk blijven op je computer; naar het dashboard gaan alleen de cijfers.
 
 ## Beoordeeld werk
 
@@ -217,6 +242,14 @@ Die schrijft alleen in `~/.claude/`, nadat hij het plan heeft laten zien. Vanaf 
 
 **Werk tussen sessies.** Werkte je in je IDE aan de opdracht terwijl er geen sessie liep? Dan noemt de volgende sessiestart de gewijzigde bestanden, met de vaardigheid waar ze bij horen: via de paden van een vaardigheid, of via de inhoud (een Mermaid-`classDiagram` hoort bij `uml.klassendiagram`). Claude stelt dan per afgerond onderdeel een taak voor.
 
+**AI-niveau 2: bouwen met AI, als je opleiding dat goedkeurt.** Dit staat uit. Heb je de toestemming, het liefst op schrift, dan leg je die zelf vast:
+
+```text
+! node .claude/hooks/skill.mjs setting graded aiLevel 2 "<wie, wanneer, hoe>"
+```
+
+Vanaf dan mag Claude in de opdracht een onderdeel bouwen waarvan je elke vaardigheid op L4 hebt. Hier telt alleen een L4 die de harnas op bewijs voorstelde: een niveau dat je zelf met `set` zette, geldt als L3. Je laat dus eerst zelf zien dat je het kunt. Al het andere blijft gelijk: hints tot trede 4, en commit en push doe jij. Elk bestand dat Claude schrijft, staat met het aantal regels in het AI-logboek, en `niveau-2.md` in dezelfde map noemt het akkoord. Zonder ingevuld akkoord blijft het niveau 1, wat er ook in de instelling staat.
+
 Op AI-niveau 0 (`setting graded aiLevel 0`) geeft Claude bij dat werk geen enkele hulp. Vraag je docent welke delen van een assessment op niveau 0 zijn en welke op niveau 1. Het onderzoek legt de keuzes uit in [§10.8](research/build-log.md#108-herziening-van-13-november-2026-beoordeeld-werk-volgens-de-oer).
 
 ## Taken en uitleg in eigen woorden
@@ -230,13 +263,15 @@ Een taak wordt gelogd als een test van rood naar groen gaat (`check.mjs`), als j
 1. Claude beoordeelt de inhoud en zet `[uitleg-ok <tid>]` of `[uitleg-nee <tid>]`. Bij `uitleg-nee` noemt Claude eerst wat al klopt, en stelt dan één vervolgvraag die naar het gat wijst: een vervolgvraag, geen afwijzing. De eis blijft even streng. De vraag hangt af van wat er gebeurde. Na hulp (trede 1 of hoger): over het concept van de hoogste hint, want daar zat je vast. Na een mislukte poging zonder hint (rood of een compileerfout): waarom werkt het nu, en waarom de eerste poging niet? Meteen groen: één vraag naar het principe van de opdracht. Claude vraagt door tot het principe klopt.
 2. De Stop-hook controleert je eigen woorden: **al je berichten sinds de taak is gelogd, samen**. Een antwoord in drie korte berichten telt als één. Samen moeten ze minstens 12 woorden buiten code hebben, een *waarom* (omdat, doordat, zodat …, of een redenering "als …, dan/zou …" in één zin), en ze mogen niet uit Claude's tekst zijn overgenomen. Een bericht van vóór het loggen telt niet mee.
 
+**Een taak telt voor elke vaardigheid die erin zit.** Een test die slaagt omdat je een lus, een datum en een eigen exception goed gebruikt, laat meer zien dan "unit tests". De harnas ziet dat aan je code, aan een hint die over een begrip ging en aan het onderdeel, en noemt er hooguit twee. Legt jouw uitleg ook die keuzes uit, dan telt de taak daar ook voor; ongeveer één zin per vaardigheid is genoeg. Had je er veel hulp bij nodig (trede 3 of hoger), dan telt de taak daar altijd mee, als niet gelukt.
+
 De uitleg hoort **direct** na het groen worden. Een volgende taak in dezelfde map mag eerst, en één bericht mag meer taken uitleggen. Begin je aan een andere opdracht, of eindigt de sessie, dan **vervalt** de taak: hij telt niet mee en staat op het dashboard als overgeslagen. Ging een goedgekeurde uitleg verloren door een fout van de harnas, dan herstel je hem met `replay`.
 
 Een test die al eens groen was, rood werd en weer groen is, is **herstel van een regressie** en telt niet als nieuwe taak.
 
 **Eerst lof, in eerlijke woorden.** Na een groen zegt `check.mjs` eerst wat lukte en welke vaardigheid, en nodigt daarna uit tot de uitleg. "Zelfstandig" betekent alleen trede 0. Op trede 1–2 zegt de harnas "gelukt met hulp tot trede N"; op trede 3–4 "afgerond met hulp tot trede N", en dat telt als niet gelukt. In beide gevallen zegt hij waar het leren zat: het concept van de hoogste hint. Moeite is hier het doel, geen falen; dat zegt de harnas één keer, bij je eerste sessiestart. Een uitwerking (trede 5) is afgerond, maar telt als niet gelukt: dan leg je de uitwerking terug uit.
 
-**Hulp over een ander concept** wordt ook bij dat concept gelogd. Stel dat Claude je helpt met de syntax van een lus, tijdens een opdracht over overerving. Dan zet Claude `[trede N #id]`, met het id van de vaardigheid van de lus. De taak houdt die trede, want je maakte hem met die hulp. Het concept krijgt een eigen event, `concept-help`. Dat is geen taak van dat concept: `status` laat het zien, en het telt als bewijs voor een voorstel voor een microvaardigheid. De statusregel die Claude bij elke prompt ziet, toont de gegeven hulp voor deze taak, ook op L3 (`gegeven hulp: trede N`); op L2 ook de ontgrendelde trede.
+**Hulp over een ander concept** wordt ook bij dat concept gelogd. Stel dat Claude je helpt met de syntax van een lus, tijdens een opdracht over overerving. Dan zet Claude `[trede N #id]`, met het id van de vaardigheid van de lus. De taak houdt die trede, want je maakte hem met die hulp. Maar voor je niveau telt die hulp bij de lus, niet bij overerving: omhoog en omlaag kijken alleen naar hulp over de vaardigheid zelf. Het concept krijgt een eigen event, `concept-help`: `status` laat het zien, en het telt als bewijs voor een voorstel voor een microvaardigheid. De statusregel die Claude bij elke prompt ziet, toont de gegeven hulp voor deze taak, ook op L3 (`gegeven hulp: trede N`); op L2 ook de ontgrendelde trede.
 
 **Een review na een taak** is een keuze, en gaat alleen over je eigen code. Claude biedt hem aan met een onderwerp en een tijdsinschatting, en jij kiest. Een vraag over een alternatief wordt een experiment: je bouwt het om, draait `check.mjs` en zet het terug, zodat de uitkomst echte feedback is. Er komt geen review na de melding van een uur actieve tijd, of als de taak al trede 2 of hoger kostte. Na één fout antwoord, of als je zegt dat je het niet snapt, geeft Claude direct het concept in plaats van nog een vraag. Hulp in een review wordt gemarkeerd met `[review-trede N #id]`, met het id van het concept. Die telt niet voor je volgende taak over iets anders, maar wel voor de volgende taak over hetzelfde concept: hetzelfde id, de hoofdvaardigheid of een microvaardigheid ervan. Zonder geldig id, of als je intussen aan nieuw werk begon, telt hij als een gewone trede.
 
@@ -254,14 +289,14 @@ Alleen jouw eigen "ja, toevoegen" (of "yes, add") voegt hem toe, op het niveau v
 
 ## Doorstromen en herhalingen
 
-- **Omhoog** beslis jij, op bewijs. Het bewijs is de laatste 10 uitgelegde taken **sinds de vorige niveauwijziging**, plus de taak die de vaardigheid plaatste, zodat dezelfde taken nooit twee promoties dragen.
+- **Omhoog** beslis jij, op bewijs. Het bewijs is de laatste 10 uitgelegde taken **sinds de vorige niveauwijziging**, plus de taak die de vaardigheid plaatste, zodat dezelfde taken nooit twee promoties dragen. Taken van een andere vaardigheid waarin je deze gebruikte, tellen mee als je uitleg dat deel dekte. Alleen hulp over de vaardigheid zelf telt.
   - **L0 → L1:** twee voorbeelden goed uitgelegd en voorspeld.
   - **L1 → L2:** drie taken met hooguit trede 1 (gaten gevuld).
   - **L2 → L3:** ongeveer 85% gelukt (hooguit trede 2) over minstens 5 taken, en minstens de helft met hint 0–1.
-  - **L3 → L4:** drie keer trede 0 op minstens 2 dagen, en een **transfertaak** is daar één van: met `/mastery-check <id>` maak je een nieuwe opdracht in een ander domein, zonder enige hint, en verdedig je daarna het ontwerp. Haar dag telt als een dag. Na twee taken zonder hint kan de transfertaak dus de derde zijn; lagen die twee op één dag, doe hem dan op een andere dag. Een hint tijdens de transfertaak laat hem niet tellen.
+  - **L3 → L4:** drie keer trede 0, op minstens 2 dagen en in **2 soorten werk**: bijvoorbeeld de oefeningen en je eindopdracht, of twee PBI's. Dat ander werk komt vaak vanzelf langs. Heb je het niet, dan telt een **transfertaak** ook: met `/mastery-check <id>` maak je een nieuwe opdracht in een ander domein, zonder enige hint, en verdedig je daarna het ontwerp. Zij telt als één van de drie, en haar dag als een dag. Een hint tijdens de transfertaak laat haar niet tellen.
   - **Het ontwerpdoel:** wie dagelijks oefent en de stof beheerst, haalt L4 in ongeveer 3 sessies op 2 dagen. Een test bewaakt dat.
   - **Zijn de opdrachtmappen van een vaardigheid op L3 op,** dan wijst Claude een bestaande volgende oefening aan: een andere opdracht van het vak, of een vraag uit een oefentoets. Een oefentoetsvraag telt mee als je hem zonder hulp maakt, nakijkt met het antwoordmodel, uitlegt en afmeldt met `done`. Claude verzint nooit zelf een opdracht.
-  - **Sprong:** vanaf L2 mag het bewijs een sprong dragen als ook het volgende criterium klopt, bijvoorbeeld L2 → L4 met de transfertaak. Vanaf L0 en L1 gaat het per stap, omdat een voorbeeld of skelet hulp vooraf was.
+  - **Sprong:** vanaf L2 mag het bewijs een sprong dragen als ook het volgende criterium klopt, bijvoorbeeld L2 → L4 als je de vaardigheid in twee soorten werk gebruikte. Vanaf L0 en L1 gaat het per stap, omdat een voorbeeld of skelet hulp vooraf was.
 - **Het voorstel** komt direct na de uitleg die het criterium haalt. De harnas laat het zelf zien, met het bewijs en wat er verandert:
 
   ```
@@ -275,7 +310,7 @@ Alleen jouw eigen "ja, toevoegen" (of "yes, add") voegt hem toe, op het niveau v
 - **Hoe ver is het volgende niveau?** Na elke taak, bij `status` en bij de sessiestart toont de harnas dat in stappen, nooit als percentage:
 
   ```
-  ↗ ood.encapsulatie L3 → L4: zonder hint 3/3 ✓ · dagen 1/2 · transfertaak ○
+  ↗ ood.encapsulatie L3 → L4: zonder hint 3/3 ✓ · dagen 1/2 · ander werk of transfertaak ○
   ```
 
 - **Omlaag** volgt het bewijs, als `autoDemote` aan staat: bij minstens 4 uitgelegde taken met minder dan 70% gelukt, of de laatste 2 niet gelukt. "Gelukt" telt de hulp binnen de eigen familie: hulp over een ander concept (`[trede N #id]`) is geen mislukking van deze vaardigheid. Omlaag wacht tot er geen uitleg van die familie meer openstaat, en wordt opnieuw gecontroleerd op het bewijs van dat moment. Een microvaardigheid zakt meteen één niveau. Bij een hoofdvaardigheid beslist eerst de **demotie-analist**: een agent die alleen leest, de testuitvoer, je code en het transcript bekijkt, en bepaalt of het probleem in één deelpatroon zit (dan zakt of ontstaat alleen die microvaardigheid) of breed is (dan zakt de hoofdvaardigheid). Ging de hulp eigenlijk over een bestaande microvaardigheid van een andere familie, dan mag de analist die kiezen. De harnas leest het oordeel zelf uit het rapport van de analist: geen JSON in de chat. Zakken er binnen 14 dagen twee microvaardigheden van dezelfde ouder, dan zakt de ouder ook. Je krijgt één rustige regel, "extra steun voor …", en kunt het terugdraaien met `set`.

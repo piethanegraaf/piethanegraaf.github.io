@@ -56,7 +56,8 @@ All eight exercises, with their OWASP Top 10 category, are on [Secure coding exe
 
 - **Keep it out of the team's commits.** The harness is your own commitment device. Add its files to `.git/info/exclude`, and do not commit the changes to shared files without agreeing it with your team. See [In a team repository](install.md#in-a-team-repository).
 - **The team's code stays the team's.** The map tells Claude not to change project files, CI configuration or shared settings without asking you.
-- **No company data online.** Your diary is about the skill, not about customers or colleagues. If you publish a dashboard, add your employer and colleagues to `.learning/private.json` and check the export first (see [Configuration and privacy](configuration.md#privacy)).
+- **Per backlog item, who builds what.** When the number of the item is in your branch, the harness recognises the work. Claude divides it into parts, and you see at once what Claude may build, what you build and what you try yourself first. It only holds after your "yes, correct". See [Work and parts](how-it-works.md#work-and-parts).
+- **No company data online.** Of a backlog item or design no title, parts, test names or explanations go to the dashboard, only the figures. Your diary does go along: write about the skill, not about customers or colleagues. If you publish a dashboard, add your employer and colleagues to `.learning/private.json` and check the export first (see [Configuration and privacy](configuration.md#privacy)).
 - **Check your employer's rules** for AI tools before you install anything in a work repository.
 
 ## Why this matters

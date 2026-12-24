@@ -68,7 +68,7 @@ Junior developers lopen in dezelfde val: de agent krijgt het werk af, maar de va
 
 - **Dashboard**
 
-    Voortgang per (micro)vaardigheid, met echte data en een demo.
+    Wat je leerde, wat af is en wat Claude voor je kan bouwen, met een eigen weergave voor docenten. Met echte data en een demo.
 
     [Naar het dashboard](/dashboard/?lang=nl)
 
@@ -83,7 +83,7 @@ Junior developers lopen in dezelfde val: de agent krijgt het werk af, maar de va
 ## Het idee: eerst opbouwen, dan uitbesteden, en onderhouden
 
 1. **Bouw een vaardigheid eerst zelf op.** Bij elke vaardigheid hoort een niveau van L0 (*voordoen*) tot L4 (*geautomatiseerd*). Op L1–L3 blokkeert een hook dat de AI jouw code schrijft, verwijdert, bouwt of test; op L1 mag de AI alleen een skelet met gaten voor jou schrijven. Hulp komt in vijf treden: eerst een vraag, dan een vindplaats, dan een schets, dan een klein voorbeeld over een ander onderwerp, en pas na jouw bevestiging een uitgewerkte oplossing (dan telt de taak als niet gelukt). Elke volgende trede komt pas na een zichtbare poging van jou. In beoordeeld werk stopt de ladder bij trede 4. Een taak telt pas als je in eigen woorden uitlegt *waarom* het werkt.
-2. **Besteed het daarna uit.** Staat een vaardigheid op L4, dan mag de AI het meteen doen, en houd jij toezicht. Je eigen tijd gaat naar wat je nog leert.
+2. **Besteed het daarna uit.** Staat een vaardigheid op L4, dan mag de AI het meteen doen, en houd jij toezicht. Je eigen tijd gaat naar wat je nog leert. Werk je aan een PBI of een groter ontwerp, dan verdeelt de harnas het in [onderdelen](how-it-works.md#werk-en-onderdelen): wat je beheerst bouwt Claude, de rest bouw jij.
 3. **Onderhoud het af en toe.** Met groeiende tussenpozen doe je een L4-vaardigheid de eerstvolgende keer dat die in je werk langskomt weer zelf. Gaat dat mis, dan zakt de vaardigheid een niveau.
 
 Elk onderdeel volgt een principe met empirische steun uit de leerwetenschap en uit onderzoek naar automatisering: zie het [onderzoek](research/index.md), met de bronnen in de [onderzoeksnotities](notes/index.md). Of de combinatie werkt, is niet getest. Daarom worden onderzoekers uitgenodigd om dat te toetsen in een gerandomiseerd experiment ([Voor onderzoekers](researchers.md)).

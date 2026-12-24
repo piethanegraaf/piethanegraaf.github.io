@@ -193,8 +193,9 @@ stateDiagram-v2
     L0_Demonstrate --> L1_Complete : 2 correct self-explanations + predicted output right
     L1_Complete --> L2_Guided : 3 gaps filled, tests pass, max 1 hint per gap
     L2_Guided --> L3_Independent : about 85% solved over 5+ tasks, at least half at rung 0-1 (learner confirms the proposal)
-    L2_Guided --> L4_Automated : jump - the same tasks also meet the L4 criterion, plus the transfer task (learner confirms)
-    L3_Independent --> MasteryCheck : 2x rung 0, the placement task counts
+    L2_Guided --> L4_Automated : jump - the same tasks also meet the L4 criterion (learner confirms)
+    L3_Independent --> L4_Automated : 3x rung 0, on 2+ days and in 2 kinds of work (learner confirms)
+    L3_Independent --> MasteryCheck : 2x rung 0 and no other work
     MasteryCheck --> L4_Automated : transfer task via /mastery-check is the 3rd time, 2+ days in total (learner confirms)
     MasteryCheck --> L3_Independent : failed - targeted practice
 
@@ -210,10 +211,11 @@ stateDiagram-v2
 ```
 
 - **Placement.** A skill below L4 with no history and no explained tasks of its own has an open placement. Until then it counts as L2, for the hint ladder and for the guard. So a new skill does not start at L0: L0 and L1 are forms of help that come *after* an attempt (P1). The highest rung of the first task sets the level (§5.3), at the approved explanation of that task; help about another concept does not count. *Pragmatic choice:* one task is a noisy measure, so automatic demotion catches a placement that is too high, and the learner corrects one that is too low with `set`.
-- **Promotion thresholds.** The criteria in the diagram (2 correct self-explanations, 3 gaps filled, about 85% solved over 5 or more tasks, and 3 times without a hint on at least 2 days, one of them the transfer task) are a *pragmatic choice*. The 85% is a rule of thumb (P4), not a finding; the transfer task follows P6.
+- **Promotion thresholds.** The criteria in the diagram (2 correct self-explanations, 3 gaps filled, about 85% solved over 5 or more tasks, and 3 times without a hint on at least 2 days and in 2 kinds of work, or with the transfer task) are a *pragmatic choice*. The 85% is a rule of thumb (P4), not a finding; the second kind of work and the transfer task follow P6. That other work is a good enough check of transfer is plausible, but not tested ([§10.12](build-log.md#1012-revision-of-24-december-2026-getting-through-faster-and-delegating-what-you-can-do)).
 - **Auto-demote** happens only when `settings.autoDemote` is on; it is off by default. The rule looks at the skill's own explained tasks since its last level change, at most the last 10. With at least 4 of them, it applies when under 70% were solved (at rung ≤ 2 within the skill's own family) or the last 2 were not solved. It also applies after 2 failed reviews in a row. It waits while an explanation of that family is open, and a pending demotion is checked again on the evidence of the moment it is applied. A microskill then goes down one level. For a parent skill, the demotion analyst first decides whether a microskill or the parent goes down (see [How it works](../how-it-works.md#promotion-and-reviews)). *Pragmatic choice:* the thresholds (4 tasks, 70%, 2 in a row) are mine, and the rule sits behind a setting that is off by default because it should only run on reliable data.
 - **Up** never happens automatically. The learner can undo any automatic change with `set`.
-- **L3 → L4:** the task that placed the skill counts, and the transfer task is one of the three times without a hint; its day counts as a day.
+- **L3 → L4:** the task that placed the skill counts, and so do tasks of another skill in which this one was used and explained. When there is no other work, the transfer task is one of the three times without a hint; its day counts as a day.
+- **Only help about the skill itself counts**, for going up just as for going down and for the placement.
 
 > **"Just giving text input"** is L0. The learner describes intent and requirements in prose, and the AI writes a fully annotated example. Even here the learner is never fully passive: at L0 they give a short self-explanation or prediction before the session counts as progress ([Chi et al., 1989](https://doi.org/10.1207/s15516709cog1302_1); [Kazemitabaar et al., 2025](https://doi.org/10.1145/3708359.3712104)). As built, L0 comes only after an attempt.
 

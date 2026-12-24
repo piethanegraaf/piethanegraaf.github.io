@@ -82,7 +82,7 @@ Goal: self-regulation (plan → execution → reflection). The learner writes th
 - Review help: <[review-rung N #id] at task [tid], or "none"> · dropped help (help-dropped): <rung, or "none">
 - Tasks: <id [tid]: succeeded/not, highest rung, source (check/done/chat), explanation approved/rejected/skipped>
 - Work: <assignment, backlog item, design or own work> · parts finished: <name, built by you or by Claude, or "none">
-- Written by the learner: <...> · written by the AI: <..., for a part left to Claude with the number of lines>
+- Written by the learner: <...> · written by the AI: <..., for a delegated part with the number of lines>
 - Tests (by the learner, check.mjs): <green/red, new green>
 - Guard denials: <n> · overrides: <n, with reason> · voided tasks: <n>
 - Reviews (L4, from normal work): <id: pass/shaky/fail → next date, or "none">

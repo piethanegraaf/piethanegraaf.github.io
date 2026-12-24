@@ -31,6 +31,7 @@ In [opencode](opencode.md) (experimental) the same scripts run through a plugin,
 | Command | What |
 |---|---|
 | `list` / `status` | Overview; L4 reviews that are ready, open and skipped explanations, and signals. `status` also shows help about a skill during tasks of another skill (`concept-help`), for information only. Claude may run these two as well. |
+| `work` | What you are working on, and who builds which part. It only reads, so Claude may run it too. See [Work and parts](how-it-works.md#work-and-parts). |
 | `since-export` | What is new since the last export to the dashboard, in one line: tasks, diary sessions and level changes. Without an export: that no export is known yet. Then, when something is new or nothing is known, the question "Update the dashboard now? (yes / later)" that `/diary` asks. Nothing when `dashboardRepo` is `off`. Only reads, so Claude may run it as well: `/diary` ends with it. See [Since the last export](progress-dashboard.md#since-the-last-export). |
 | `set <id> <L0..L4> "note"` | Set a level. Raising it only works when no tasks wait for an explanation. A proposal of the harness is easier to confirm in the chat: type "yes, promote" (optionally with the id). |
 | `review <id> pass\|shaky\|fail` | Record the outcome of a review yourself. Usually not needed: the next task of an L4 skill decides it. |
@@ -42,7 +43,7 @@ In [opencode](opencode.md) (experimental) the same scripts run through a plugin,
 | `correct <task-id> void "reason"` | Void one task. |
 | `override <id\|*> <minutes> "reason"` | Temporarily allow Claude to write code (at most 240 minutes, logged). |
 | `setting <key> <value>` | `examDate`, `stuckTimerMinutes`, `idleMinutes`, `defaultLevel`, `course`, `language`, `autoDemote`, `securityAnalyzer`, `dashboardRepo` (the absolute path of your clone of the repo with the dashboard, or `off`), and `codeExtensions` and `codeFiles` as a comma-separated list. For opencode also `allowedMcp` (MCP tools the guard lets through: names, a server or `*`) and `sessionGapMinutes` (after how long a quiet session counts as closed for the catch-up diary; default `idleMinutes`). See [Configuration](configuration.md). |
-| `setting graded add\|remove "<path>"` | Graded work: the paths (absolute, or relative to the project) where Claude writes nothing and the hint ladder goes up to rung 4. Also `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<path>"` and `off`. See [Graded work](how-it-works.md#graded-work). Logged as the event `setting`. |
+| `setting graded add\|remove "<path>"` | Graded work: the paths (absolute, or relative to the project) where Claude writes nothing and the hint ladder goes up to rung 4. Also `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<path>"` and `off`. With `aiLevel 2 "<who, when, how>"` Claude may build parts of which you have every skill at L4; that is only possible with an approval filled in. See [Graded work](how-it-works.md#graded-work). Logged as the event `setting`. |
 | `paths <id> add|remove "<glob>"` | Which exercise folders belong to a skill, for example `paths ood.associaties add "ood-opdrachten-01/09-*/**"`. The folder decides the skill of a task and the level the guard uses. Not for a microskill: it uses the level of its parent. If another skill has the same path, it warns you. Logged as the event `paths`. |
 | `replay <transcript.jsonl> [--dry-run]`, `replay --opencode <export.json>` | Recovers explanations that were approved in the chat but not logged. For opencode, save the session first with `opencode session export <id>`. It finds the markers `[explain-ok <tid>]` and checks your message with the same check as the Stop hook. Only what passes both keys counts, with source `replay`. |
 
@@ -69,11 +70,12 @@ Runs `dotnet test` with a trx logger and shows a short summary. A test that goes
 | Marker | Meaning |
 |---|---|
 | `[rung N]` / `[trede N]` | Substantive help was given at rung N. |
-| `[rung N #id]` / `[trede N #id]` | The same, and the help was about the concept `id` from `skills.json`. The task keeps the rung. A concept of another family also gets a `concept-help` event; one of the same family, or an id that does not exist, makes it an ordinary `[rung N]`. |
+| `[rung N #id]` / `[trede N #id]` | The same, and the help was about the concept `id` from `skills.json`. The task keeps the rung, but for a level that help counts for the concept and not for the skill of the task. A concept of another family also gets a `concept-help` event; one of the same family, or an id that does not exist, makes it an ordinary `[rung N]`. |
 | `[micro-proposal <id> "title" "keywords"]` / `[micro-voorstel …]` | Claude asks the harness to propose a microskill. The harness shows it only with a valid id below a main skill, 1–6 keywords, and evidence from this session: help at rung 2 or higher in a review or about another concept, or a task of that family at rung 2 or higher. Otherwise the Stop hook says why it refuses. |
 | `[review-rung N #id]` / `[review-trede N #id]` | Help at rung N in a review after a task, about the concept `id` from `skills.json`. It does not raise the rung of the next task, unless that task is about the same concept (the same family). Without a valid id, without a logged task before it, or after a signal of new work, it counts as an ordinary `[rung N]`. |
-| `[explain-ok <tid>]` / `[uitleg-ok <tid>]` | The explanation is right; the Stop hook still checks it. |
+| `[explain-ok <tid>]` / `[uitleg-ok <tid>]` | The explanation is right; the Stop hook still checks it. With ids behind it (`[explain-ok <tid> #id #id]`) the explanation also covered those other skills in the task, and then the task counts there too. |
 | `[explain-no <tid>]` / `[uitleg-nee <tid>]` | The explanation is incomplete; the task stays open. |
+| `[part "name" #id #id "path, path"]` / `[onderdeel …]` | A part of your work, with its skills and files. The harness works out who builds it and shows it to you; it only holds after your "yes, correct". `[part "name" dropped]` (`vervalt`) removes one. |
 | `[demotie {...}]` / `[demotion {...}]` | Only a fallback: the Stop hook reads the analyst's verdict from the agent's own report, so Claude does not put the JSON in the chat. The marker is applied only when the agent really ran in that turn. |
 | `[transfer-start <id>]` | Start of the transfer task (`/mastery-check`), only at L2 or L3. From then on every `[rung N]` counts against the transfer task. |
 | `[transfer-ok <id>]` / `[transfer-no <id>]` (`[transfer-nee <id>]`) | The transfer task passed or not. `ok` only counts without help since the start, and when your last message passes the same check as an explanation. |
@@ -109,7 +111,7 @@ And of the addition of 11 November 2026 (promotion):
 | Event | Meaning |
 |---|---|
 | `task` with `level` | The level of the skill when the task was logged. A task at L0 or L1 does not carry a jump. |
-| `promotion-offered` | The harness showed a proposal to promote (`from`, `to`), or the hint that only the transfer task is missing (`to: transfer`). |
+| `promotion-offered` | The harness showed a proposal to promote (`from`, `to`), or the hint that only other work or the transfer task is missing (`to: transfer`). |
 | `promotion-confirmed`, `promotion-refused` | You typed "yes, promote"; promoted, or refused because a task still waits for its explanation. |
 | `level` with `by: learner`, `via: voorstel` | The level, set after your confirmation. |
 | `promotion-declined` | You said "no" or "later" to a proposal. It comes back after a new task that meets the criterion. |
@@ -142,7 +144,7 @@ And of the setup review of 12 November 2026 (positive feedback, demotions and th
 
 | Event | Meaning |
 |---|---|
-| `task` with `familyRung` | The rung without help about a concept of another family, when that is lower than `maxRung`. Automatic demotion and the placement use it; the task keeps its `maxRung`. |
+| `task` with `familyRung` | The rung without help about a concept of another family, when that is lower than `maxRung`. Promotion (since 24 December), automatic demotion and the placement use it; the task keeps its `maxRung`. |
 | `rung-mark` with `concept` | A rung about a concept of another family: it raised the task's rung, not its family rung. |
 | `demotion-cancelled` | A pending demotion whose criterion no longer held on the evidence of now (`why: criterion`). Nothing went down. |
 | `demotion-rejected` with `source: agent-report` | A verdict in the analyst's own report that the harness refused. The demotion stays pending. |
@@ -174,6 +176,19 @@ And of the review of 13 November 2026, night (the first sessions on the final as
 | `check-question` | The outcome of a check question: `right`, `half` or `open`. |
 | `log-filled`, `log-fill-refused` | Your own words went into the last column of the AI-use log (`rows`), or the text was not word for word yours. |
 
+And from the review of 24 December 2026 (work, parts and delegating):
+
+| Event | Meaning |
+|---|---|
+| `task` with `uses` | The other skills in the same task (`skill`, `rung`, and `by`: `hint`, `code` or `part`). |
+| `task` with `work`, `part` | Which work the task belonged to (`exercises`, `graded:…`, `pbi:…`, `design:…`, `own:…` or `repo:…`), and which part. |
+| `use-explained`, `use-not-counted` | The explanation covered these skills too, or Claude named one that the harness did not see in the task or in your explanation. |
+| `work-set`, `work-closed` | You said what you are working on (`work: …`), or that it is done. |
+| `parts-offered`, `parts-confirmed`, `parts-rejected` | The harness showed a division, you confirmed it with "yes, correct", or the Stop hook refused a marker (with the reason). |
+| `part-done` | A part is finished. |
+| `claude-write` | Claude wrote a file in a confirmed part (`file`, `lines`, `part`). |
+| `delegated` | A part that Claude built, with skills at L4 (`skills`, `lines`, `files`). Not a task, and no explanation is needed. |
+
 ## Files
 
 ```text
@@ -183,7 +198,9 @@ And of the review of 13 November 2026, night (the first sessions on the final as
   private.json       terms that must never appear in an export (create it yourself)
   diary/YYYY-MM-DD.md
   state/             events.jsonl, tests.json, session-*.json, overrides.json,
-                     last-export.json (moment and totals of the last dashboard export)
+                     last-export.json (moment and totals of the last dashboard export),
+                     work.json (your work and its parts; never goes to the dashboard with names),
+                     code-*.json (fingerprints of code lines, to see what was in a task)
 ```
 
 With `--map security-dotnet` (copied once by the installer, then yours):
@@ -201,6 +218,7 @@ ai-verantwoording/   (ai-use/ in English)
   README.md          AI level, the ladder, APA reference, how the export is made (written once)
   logboek.md         one row per answer; you fill in the last column (log.md in English)
   sessies/<date>-<session>.md   your prompts and Claude's text, without tool output (sessions/ in English)
+  niveau-2.md        only at AI level 2: the approval, and what Claude may build (level-2.md in English)
 .claude/leerharnas.local.json   the record of another folder (install.mjs --learning-dir); not in git
 ```
 

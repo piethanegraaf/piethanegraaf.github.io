@@ -22,6 +22,8 @@ Staat je instelling AI als hulpmiddel toe bij beoordeeld werk, maar geen code va
 - **Hulp stopt bij trede 4**: een vraag, waar het staat, een schets, of een voorbeeld van hoogstens 5 regels over een ander onderwerp. Een uitgewerkte oplossing (trede 5) is daar nooit beschikbaar. Op AI-niveau 0 geeft Claude helemaal geen hulp. De student stelt deze paden één keer zelf in (`setting graded add`); de harnas herkent beoordeeld werk niet vanzelf.
 - **Elk antwoord komt in een AI-logboek** in de repo, in `ai-verantwoording/`, geschreven door de hooks en niet door Claude: een regel per antwoord met de trede en het soort hulp, en een export van elke sessie. De laatste kolom is voor de student: wat die met de hulp deed en hoe die het controleerde.
 
+**Keur je goed dat een student met AI bouwt?** Bij CHE is dat AI-niveau 2: AI ingebouwd in de taak. De student legt je akkoord dan vast (`setting graded aiLevel 2 "<wie, wanneer, hoe>"`); zonder dat akkoord blijft het niveau 1. Claude mag vanaf dan alleen een onderdeel bouwen waarvan de student **elke** vaardigheid op L4 heeft. Dat niveau komt er pas na minstens drie taken zonder hint, met goedgekeurde uitleg, op twee dagen en in twee soorten werk (of met een transfertaak); een niveau dat de student zelf instelde, telt hier niet. Het logboek noemt elk bestand dat Claude schreef, met het aantal regels, en `niveau-2.md` noemt je akkoord. Zo zie jij, of een collega, wat de student zelf bouwde en wat niet.
+
 Zo heb je materiaal voor de verantwoording van het AI-gebruik, maar ook dit is geen bewijs: dezelfde grenzen als hierboven gelden. Of een voorbeeld op trede 4 nog telt als "ideeën genereren of structuur aanbrengen", bepaalt je instelling; het logboek noemt elk voorbeeld. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk) en de onderbouwing in [§10.8 van het onderzoek](research/build-log.md#108-herziening-van-13-november-2026-beoordeeld-werk-volgens-de-oer).
 
 ## Afstemmen op je vak
@@ -33,6 +35,14 @@ De harnas leest een kaart met vaardigheden: de vaardigheden van je vak, de trefw
 - `notes.nl.md` en `notes.en.md`: de eigen afspraken van het vak voor Claude.
 
 Voor een andere taal dan C# stel je in welke bestanden code zijn en welke commando's bouwen. De testrunner `check.mjs` werkt voorlopig alleen met `dotnet test`. Zie [Configuratie](configuration.md#een-eigen-vak).
+
+## Meekijken met een student
+
+Publiceert een student een dashboard, dan heeft dat een weergave **Voor docenten**. Per onderdeel van de opdracht staat er wanneer het gebouwd is, hoeveel hulp elke taak kostte, welke vaardigheden erin zitten, en één zin uitleg in de eigen woorden van de student. Zo ziet dat eruit [met verzonnen data](/dashboard/?lang=nl&view=teacher&data=demo).
+
+![De weergave Voor docenten met verzonnen demodata: de onderdelen van een opdracht met de hulp per taak, de vaardigheden en een zin uitleg in eigen woorden](../assets/images/dashboard-demo-teacher-nl.png)
+
+De student kiest zelf of dat dashboard er komt en wat erop staat. Het laat zien hoe het leren ging; het bewijst niet dat er geen andere AI is gebruikt.
 
 ## Wat er met studentdata gebeurt
 
@@ -54,7 +64,7 @@ Veel instellingen beschrijven hoeveel AI een toets toestaat met de [AI Assessmen
 |---|---|---|
 | 1 · No AI | Claude geeft geen hulp bij het beoordeelde werk | `setting graded aiLevel 0` |
 | 2 · AI Planning | Alleen hulp bij de richting: een vraag, of waar je moet kijken en welk concept; geen inhoud | Beoordeeld werk met `setting graded maxRung 2` (of 3, als een schets van de structuur in je vak als planning telt) |
-| 3 · AI Collaboration | De modus voor beoordeeld werk is strenger dan dit niveau: Claude schrijft daar geen inhoud. Voor oefenen passen de niveaus per vaardigheid: hints op L1–L3, en Claude mag schrijven op L4 | De niveaus per vaardigheid, zonder paden voor beoordeeld werk |
+| 3 · AI Collaboration | De modus voor beoordeeld werk is strenger dan dit niveau: Claude schrijft daar geen inhoud. Voor oefenen passen de niveaus per vaardigheid: hints op L1–L3, en Claude mag schrijven op L4. Met je akkoord mag dat ook in de opdracht, per onderdeel en alleen op L4 | De niveaus per vaardigheid, zonder paden voor beoordeeld werk; of `setting graded aiLevel 2 "<akkoord>"` |
 | 4 · Full AI | Claude doet het werk en de student houdt toezicht | Elke vaardigheid op L4 (`set <id> L4`) |
 | 5 · AI Exploration | Buiten waar de harnas voor is | — |
 
@@ -79,6 +89,10 @@ Pas hem aan op je vak:
 Of, als AI als hulpmiddel mag bij de eindopdracht:
 
 > Bij de eindopdracht mag je Claude Code gebruiken op AI-niveau 1, met de leerharnas geïnstalleerd in de repo van de opdracht en die repo ingesteld als beoordeeld werk. Lever het AI-logboek (`ai-verantwoording/`) in met je repo, met de laatste kolom ingevuld.
+
+Of, als een student ook met AI mag bouwen zodra die het zelf kan:
+
+> Bij de eindopdracht mag Claude Code een onderdeel bouwen (AI-niveau 2) als je in de leerharnas elke vaardigheid daarin op L4 hebt. Leg dit akkoord vast met naam en datum. Het AI-logboek noemt elk bestand dat Claude schreef. In het assessment [bouw je zelf code en verdedig je de keuzes].
 
 ## Volgende stappen
 
