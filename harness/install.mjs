@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Leerharnas installer. No dependencies, no network, no shell: it only copies files into the target folder
-// (and, only with --user-guard, into ~/.claude/; see user/user-guard.mjs).
+// (and, only with --user-guard or --shared, into ~/.claude/leerharnas/ and ~/.claude/; see user/user-guard.mjs).
 //
 //   node harness/install.mjs <doelmap> [--map ood|junior-dotnet|security-dotnet] [--lang nl|en] [--course "<vak>"] [--exam JJJJ-MM-DD] [--dry-run] [--yes]
 //   node harness/install.mjs <doelmap> --update [--dry-run] [--yes] [--force]
 //   node harness/install.mjs <doelmap> --user-guard [--remove] [--dry-run] [--yes]   (graded work closed from other folders, #61)
+//   node harness/install.mjs <doelmap> [--update] --shared | --copy                  (the code once per user, review of 24 Dec)
 //
 // - It first shows what will happen. It only changes files with --yes, or after "j" in an interactive terminal.
 // - Every existing file that changes is first copied to .claude/leerharnas-backup/<tijd>/.
@@ -17,6 +18,10 @@
 //   the repo of a graded assignment with the .learning/ of the practice folder, so a task there counts for the same
 //   skill. It goes in .claude/leerharnas.local.json, which is not in git (it holds an absolute path). No .learning/
 //   is made here, and the record there is never changed. --update keeps it.
+// - --shared (review of 24 Dec 2026): the code (hooks, core, messages) goes once per user to ~/.claude/leerharnas/harness/,
+//   and the folder gets a small stub per script in .claude/hooks/ that starts it there. Every folder that uses it runs
+//   the same code, so one update reaches them all; ~/.claude/leerharnas/folders.json lists them. The rules, skills,
+//   settings and data stay in the folder. --update keeps the choice; --copy goes back to a copy in the folder.
 // - A map with exercises (security-dotnet) puts them in oefeningen/. An exercise that is already there is never
 //   replaced: it is the learner's work.
 import fs from "node:fs";
@@ -28,6 +33,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { t, setLanguage } from "./core/i18n.mjs";
 import { hostText } from "./core/host.mjs";
+import { applySection, effective, validateConfig, stripSection } from "./core/ruleset.mjs";
 
 const HARNESS = path.dirname(fileURLToPath(import.meta.url));
 const VERSION = JSON.parse(fs.readFileSync(path.join(HARNESS, "package.json"), "utf8")).version;
@@ -41,6 +47,11 @@ const IMPORT_LINE = "@.claude/leerharnas.md";
 const OC_MANIFEST = ".opencode/leerharnas.json";
 const OC_LOCAL = ".opencode/leerharnas.local.json";
 const OC_BACKUP_DIR = ".opencode/leerharnas-backup";
+// The shared install (review of 24 Dec 2026): the code once per user, a stub per script in the folder.
+const SHARED_HOME = path.join(os.homedir(), ".claude", "leerharnas");
+const SHARED_CODE = "harness"; // the folder of the code, under SHARED_HOME
+const SHARED_MANIFEST = `${SHARED_CODE}/leerharnas.json`;
+const FOLDERS = "folders.json"; // the folders that use it: for the plan and the check on running sessions (#30)
 const AGENTS_BEGIN = "<!-- leerharnas:begin -->";
 const AGENTS_END = "<!-- leerharnas:end -->";
 const HOST_OPTS = ["claude-code", "opencode", "both"];
@@ -59,12 +70,15 @@ const hookCommand = (script) => `node "$CLAUDE_PROJECT_DIR/.claude/hooks/${scrip
 
 const fail = (key, vars) => { console.error(t("install.error", { msg: t(key, vars) })); process.exit(1); };
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
+// The rules file has a section that the hooks regenerate after skill.mjs sync (settings page of 23 Dec 2026): it
+// does not count as a change by the learner, so the manifest hashes the file without it.
+const shaOf = (rel, s) => sha256(/(^|\/)leerharnas\.md$/.test(rel) ? stripSection(s) : s);
 const readText = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } };
 
 // ---------- 1. Arguments ----------
 function parseArgs(argv) {
   const o = { target: null, update: false, dryRun: false, yes: false, force: false, map: null, lang: null, course: null, exam: null, learningDir: null,
-    userGuard: false, remove: false, host: "claude-code" };
+    userGuard: false, remove: false, host: "claude-code", shared: false, copy: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => { if (i + 1 >= argv.length) fail("install.needsValue", { opt: a }); return argv[++i]; };
@@ -80,6 +94,8 @@ function parseArgs(argv) {
     else if (a === "--host") o.host = val();
     else if (a === "--user-guard") o.userGuard = true;
     else if (a === "--remove") o.remove = true;
+    else if (a === "--shared") o.shared = true;
+    else if (a === "--copy") o.copy = true;
     else if (a === "--help" || a === "-h") { usage(); process.exit(0); }
     else if (a.startsWith("-")) fail("install.unknownOption", { opt: a });
     else if (!o.target) o.target = a;
@@ -102,6 +118,9 @@ const withCC = opts.host !== "opencode";
 const withOC = opts.host !== "claude-code";
 // The user-level gate for opencode belongs to release 2 (graded work on opencode).
 if (opts.userGuard && opts.host !== "claude-code") fail("install.ocUserGuard");
+// The shared install is for Claude Code (opencode keeps a copy per folder), and not part of the user-level gate.
+if (opts.shared && opts.copy) fail("install.sharedAndCopy");
+if ((opts.shared || opts.copy) && (opts.userGuard || opts.host !== "claude-code")) fail("install.sharedCcOnly");
 // A leading ~ is the home folder. PowerShell passes it to node as it is (it only expands ~ in its own commands), so
 // "~/code/oefen" would otherwise become a folder named "~" in the current folder.
 const expandHome = (p) => (typeof p === "string" ? p.replace(/^~(?=$|[\\/])/, os.homedir()) : p);
@@ -170,6 +189,8 @@ if (withOC) {
 }
 // opencode next to an existing Claude Code install: the map and the language come from that install.
 if (!manifest && withOC && !withCC) manifest = readManifest(MANIFEST);
+// Shared code or a copy in the folder: --shared or --copy, else what the folder has now (a new folder: a copy).
+const shared = withCC && (opts.shared || (ccManifest?.shared === true && !opts.copy));
 
 // One record for two folders (#53): --learning-dir, or the one an earlier install wrote in .claude/leerharnas.local.json.
 let localConfig = null;
@@ -240,21 +261,61 @@ if (withOC) {
 
 // ---------- 3. What the files should look like ----------
 const code = new Map(); // rel -> content (owned by the harness, replaced on update)
-// The hooks (Claude Code) or the gates and the CLI (opencode), the core next to them, and the messages.
-function hostCode(dir) {
-  for (const f of fs.readdirSync(path.join(HARNESS, "hooks")).filter((f) => f.endsWith(".mjs")).sort()) {
-    code.set(`${dir}/hooks/${f}`, fs.readFileSync(path.join(HARNESS, "hooks", f), "utf8"));
-  }
-  // The host-neutral core (opencode plan): the hooks import it from ../core/, so it sits next to <dir>/hooks/.
-  for (const f of fs.readdirSync(path.join(HARNESS, "core")).filter((f) => f.endsWith(".mjs")).sort()) {
-    code.set(`${dir}/core/${f}`, fs.readFileSync(path.join(HARNESS, "core", f), "utf8"));
-  }
-  // Messages for all languages, so `skill.mjs setting language` works without reinstalling.
-  for (const f of fs.readdirSync(path.join(HARNESS, "i18n")).filter((f) => /^[a-z]{2}\.json$/.test(f)).sort()) {
-    code.set(`${dir}/hooks/i18n/${f}`, fs.readFileSync(path.join(HARNESS, "i18n", f), "utf8"));
+// The code of the harness, rel -> content: the hook scripts, the host-neutral core (opencode plan: the hooks import it
+// from ../core/, so it sits next to hooks/), and the messages for all languages (so `skill.mjs setting language` works
+// without reinstalling).
+const HARNESS_CODE = new Map([
+  ...fs.readdirSync(path.join(HARNESS, "hooks")).filter((f) => f.endsWith(".mjs")).sort().map((f) => [`hooks/${f}`, fs.readFileSync(path.join(HARNESS, "hooks", f), "utf8")]),
+  ...fs.readdirSync(path.join(HARNESS, "core")).filter((f) => f.endsWith(".mjs")).sort().map((f) => [`core/${f}`, fs.readFileSync(path.join(HARNESS, "core", f), "utf8")]),
+  ...fs.readdirSync(path.join(HARNESS, "i18n")).filter((f) => /^[a-z]{2}\.json$/.test(f)).sort().map((f) => [`hooks/i18n/${f}`, fs.readFileSync(path.join(HARNESS, "i18n", f), "utf8")]),
+]);
+// The scripts that start: the hooks in settings.json, and the commands the skills and the rules name (the same four
+// that the guard lets run from .claude/hooks/, HOOK_SCRIPTS_RUNNABLE in core/guard.mjs). The other files in hooks/ are
+// modules that these import.
+const ENTRY_SCRIPTS = new Set([...HOOKS.map((h) => h.script), "skill.mjs", "check.mjs", "scaffold.mjs", "commit-log.mjs"]);
+// The hooks (Claude Code) or the gates and the CLI (opencode), with the core and the messages next to them. With the
+// shared install the folder gets only a stub per script that starts; the code goes to ~/.claude/leerharnas/harness/
+// (sharedCode).
+function hostCode(dir, stubs = false) {
+  for (const [rel, content] of HARNESS_CODE) {
+    if (!stubs) code.set(`${dir}/${rel}`, content);
+    else if (rel.startsWith("hooks/") && ENTRY_SCRIPTS.has(rel.slice("hooks/".length))) code.set(`${dir}/${rel}`, stub(rel.slice("hooks/".length)));
   }
 }
-if (withCC) hostCode(".claude");
+if (withCC) hostCode(".claude", shared);
+// The shared code (review of 24 Dec 2026), with the converter that `skill.mjs replay --opencode` loads, and its hash:
+// a folder's manifest keeps the hash its rules and skills were written with, so the session start can see an update.
+const sharedCode = new Map(shared ? [...HARNESS_CODE, ["hosts/opencode/messages.mjs", fs.readFileSync(path.join(HARNESS, "hosts", "opencode", "messages.mjs"), "utf8")]] : []);
+const sharedHash = shared ? sha256([...sharedCode].map(([r, c]) => `${r}\0${sha256(c)}`).join("\n")).slice(0, 16) : null;
+
+// The stub of a script in a folder with the shared install. It tells the shared script which folder it serves
+// (LEERHARNAS_ROOT), and lets it see itself as started directly (commit-log.mjs and scaffold.mjs check
+// process.argv[1]). It holds no path of this computer and does not change with an update. Without the shared code the
+// harness is off: the session start says so, a hook lets the action through (as in a folder without the harness),
+// and the CLI stops.
+function stub(script) {
+  const onMissing = script === "session-start.mjs"
+    ? 'process.stdout.write(JSON.stringify({ systemMessage: missing, hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: missing } }));\n  process.exit(0);'
+    : HOOKS.some((h) => h.script === script) ? "console.error(missing);\n  process.exit(0);" : "console.error(missing);\n  process.exit(1);";
+  return `// ${t("install.stubComment")}
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const target = path.join(os.homedir(), ".claude", "leerharnas", "harness", "hooks", ${JSON.stringify(script)});
+const missing = ${JSON.stringify(t("install.stubMissing"))};
+process.env.LEERHARNAS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+process.env.LEERHARNAS_HOST = "claude-code";
+if (!fs.existsSync(target)) {
+  ${onMissing}
+}
+// Node loads a module by its real path: argv[1] names the same file in the same way.
+const real = fs.realpathSync(target);
+process.argv[1] = real;
+await import(pathToFileURL(real).href);
+`;
+}
 // The skills: the diary, the transfer task for the step to L4 (setup review §9.4), and the update of the
 // dashboard after /diary (second setup review of 11 Nov, S8). harness/skills/ is their only source:
 // the repo's own .claude/skills/update-dashboard/ points here.
@@ -269,7 +330,16 @@ const agentTexts = fs.readdirSync(path.join(HARNESS, "agents")).filter((f) => /^
 const rules = localized(path.join(HARNESS, "templates"), "leerharnas");
 if (rules === null) fail("install.noRules");
 const mapNotes = localized(path.join(HARNESS, "maps", mapId), "notes");
-const rulesText = rules.trimEnd() + "\n" + (mapNotes ? "\n" + mapNotes.trimEnd() + "\n" : "");
+// The section "Your settings" at the end (settings page of 23 Dec 2026): from the local copy of the settings in the
+// record (state/config.json, written by skill.mjs sync), or the defaults. The hooks keep it up to date after a sync.
+const synced = (() => {
+  try {
+    const raw = JSON.parse(readText(learningDir ? path.join(learningDir, "state", "config.json") : inTarget(".learning/state/config.json")) ?? "null");
+    const v = validateConfig(raw);
+    return v.ok ? { rules: effective(v.rules), date: typeof raw.appliedAt === "string" ? raw.appliedAt.slice(0, 10) : "" } : null;
+  } catch { return null; }
+})();
+const rulesText = applySection(rules.trimEnd() + "\n" + (mapNotes ? "\n" + mapNotes.trimEnd() + "\n" : ""), synced?.rules ?? effective({}), { lang, date: synced?.date ?? "" });
 if (withCC) {
   for (const [name, skill] of skillTexts) code.set(`.claude/skills/${name}/SKILL.md`, skill);
   for (const [name, text] of agentTexts) code.set(`.claude/agents/${name}.md`, text);
@@ -374,19 +444,74 @@ const plan = [];
 const noteVars = { map: mapId, line: IMPORT_LINE };
 const add = (rel, action, content, note = "") => plan.push({ rel, action, content, note: note ? t(`install.note.${note}`, noteVars) : "" });
 
+// A folder that goes from its own copy to the shared code: its scripts become stubs, and the rest of the copy moves.
+const toShared = shared && ccManifest && ccManifest.shared !== true;
+const isStub = (rel) => shared && /^\.claude\/hooks\/[^/]+\.mjs$/.test(rel);
 for (const [rel, content] of code) {
   const cur = readText(inTarget(rel));
-  if (cur === null) add(rel, "new", content);
+  if (cur === null) add(rel, "new", content, isStub(rel) ? "stub" : "");
   else if (cur === content) add(rel, "same");
   else {
-    const changedByUser = manifest?.files?.[rel] && manifest.files[rel] !== sha256(cur);
-    add(rel, "replace", content, changedByUser || legacy ? "localBackup" : "backup");
+    const changedByUser = manifest?.files?.[rel] && manifest.files[rel] !== shaOf(rel, cur);
+    add(rel, "replace", content, changedByUser || legacy ? "localBackup" : toShared && isStub(rel) ? "stubBackup" : "backup");
   }
 }
 for (const m of [ccManifest, ocManifest]) {
   for (const rel of Object.keys(m?.files ?? {})) {
-    if (!code.has(rel) && readText(inTarget(rel)) !== null) add(rel, "delete", null, "obsolete");
+    if (code.has(rel) || readText(inTarget(rel)) === null) continue;
+    add(rel, "delete", null, toShared && rel.startsWith(".claude/") && HARNESS_CODE.has(rel.slice(".claude/".length)) ? "movedShared" : "obsolete");
   }
+}
+
+// The shared code and the list of folders that use it (review of 24 Dec 2026). Only under ~/.claude/leerharnas/.
+function inShared(rel) {
+  if (typeof rel !== "string" || !/^[\w.@-]+(\/[\w.@-]+)*$/.test(rel) || rel.split("/").includes("..")) fail("install.badPath", { path: rel });
+  const abs = path.resolve(SHARED_HOME, rel);
+  const r = path.relative(SHARED_HOME, abs);
+  if (!r || r.startsWith("..") || path.isAbsolute(r)) fail("install.outsidePath", { path: rel });
+  return abs;
+}
+const slash = (p) => String(p).split(path.sep).join("/");
+const shownHome = (p) => slash(p).split(slash(os.homedir())).join("~");
+const readHomeJson = (rel) => { try { return JSON.parse(readText(inShared(rel)) ?? "null"); } catch { return null; } };
+const sharedManifest = readHomeJson(SHARED_MANIFEST);
+// The folders in folders.json that still exist (absolute, with /; on Windows C:/A and c:/a are one folder).
+const sameDir = (a, b) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
+const folders = (() => {
+  const list = readHomeJson(FOLDERS)?.folders;
+  if (!Array.isArray(list)) return [];
+  return list.filter((f) => typeof f === "string" && path.isAbsolute(f) && fs.existsSync(f)).map((f) => slash(path.resolve(f)))
+    .reduce((acc, f) => (acc.some((g) => sameDir(g, f)) ? acc : [...acc, f]), []);
+})();
+const me = slash(TARGET);
+const listed = folders.some((f) => sameDir(f, me));
+const addHome = (home, action, content, note = "") => plan.push({ rel: `~/.claude/leerharnas/${home}`, home, action, content, note: note ? t(`install.note.${note}`, noteVars) : "" });
+// The other folders that use the shared code: the plan names them, since an update reaches them too.
+const others = shared ? folders.filter((f) => !sameDir(f, me)) : [];
+noteVars.also = others.length ? t("install.sharedAlso", { others: others.map(shownHome).join(", ") }) : "";
+if (shared) {
+  for (const [rel, content] of sharedCode) {
+    const home = `${SHARED_CODE}/${rel}`;
+    const cur = readText(inShared(home));
+    if (cur === null) addHome(home, "new", content, "shared");
+    else if (cur === content) addHome(home, "same");
+    else addHome(home, "replace", content, sharedManifest?.files?.[rel] && sharedManifest.files[rel] !== sha256(cur) ? "sharedLocal" : "shared");
+  }
+  for (const rel of Object.keys(sharedManifest?.files ?? {})) {
+    if (!sharedCode.has(rel) && readText(inShared(`${SHARED_CODE}/${rel}`)) !== null) addHome(`${SHARED_CODE}/${rel}`, "delete", null, "obsolete");
+  }
+}
+// A folder whose rules and skills were written with other shared code: its manifest takes the new hash, also when
+// none of its own files change (else the session start would keep saying that they are behind). The manifest is
+// written at the end, as always; this line puts it in the plan and its backup.
+if (shared && ccManifest && ccManifest.codeHash !== sharedHash) add(MANIFEST, "replace", readText(inTarget(MANIFEST)), "codeHash");
+if (shared || listed) {
+  const want = shared ? (listed ? folders : [...folders, me]) : folders.filter((f) => !sameDir(f, me));
+  const cur = readText(inShared(FOLDERS));
+  const next = JSON.stringify({ folders: want }, null, 2) + "\n";
+  if (cur === null) addHome(FOLDERS, "new", next, "folders");
+  else if (cur === next) addHome(FOLDERS, "same");
+  else addHome(FOLDERS, "merge", next, "folders");
 }
 if (withCC) {
   const rel = ".claude/settings.json";
@@ -472,10 +597,24 @@ if (withOC) {
 // last write of the session file by a hook. The hooks cannot tell practice from talk about the harness,
 // so any session in the folder counts.
 function activeSession(now = Date.now()) {
-  const idleSetting = Number(existingSettings?.idleMinutes);
-  const idle = idleSetting > 0 ? idleSetting : 20;
   let dir;
   try { dir = learningDir ? path.join(learningDir, "state") : inTarget(".learning/state"); } catch { return null; }
+  return sessionIn(dir, existingSettings?.idleMinutes, now);
+}
+// The same for another folder that uses the shared code: its own record (or the one of its learningDir).
+function activeSessionAt(folder, now = Date.now()) {
+  let learn = path.join(folder, ".learning");
+  try {
+    const ld = JSON.parse(fs.readFileSync(path.join(folder, LOCAL), "utf8"))?.learningDir;
+    if (typeof ld === "string" && path.isAbsolute(ld)) learn = ld;
+  } catch { /* its own .learning/ */ }
+  let idleMinutes;
+  try { idleMinutes = JSON.parse(fs.readFileSync(path.join(learn, "skills.json"), "utf8"))?.settings?.idleMinutes; } catch { /* the default */ }
+  return sessionIn(path.join(learn, "state"), idleMinutes, now);
+}
+function sessionIn(dir, idleMinutes, now) {
+  const idleSetting = Number(idleMinutes);
+  const idle = idleSetting > 0 ? idleSetting : 20;
   let files = [];
   try { files = fs.readdirSync(dir).filter((f) => /^session-.*\.json$/.test(f)); } catch { return null; }
   let last = 0;
@@ -497,18 +636,33 @@ function activeSession(now = Date.now()) {
 const changes = plan.filter((p) => !["same", "keep"].includes(p.action));
 console.log(t("install.head", { version: VERSION, mode: t(opts.update ? "install.mode.update" : "install.mode.install"), dir: TARGET }));
 console.log(t("install.mapLang", { map: mapId, lang, legacy: legacy ? t("install.legacy") : "" })
-  + (opts.host !== "claude-code" ? t("install.hostLine", { host: opts.host }) : "") + "\n");
+  + (opts.host !== "claude-code" ? t("install.hostLine", { host: opts.host }) : "")
+  + (shared ? t("install.sharedLine") : ccManifest?.shared && opts.copy ? t("install.copyLine") : "") + "\n");
 const label = (a) => t(`install.action.${a}`);
 const width = Math.max(...plan.map((p) => label(p.action).length));
-for (const p of plan) console.log(`  ${label(p.action).padEnd(width)}  ${p.rel}${p.note ? `  (${p.note})` : ""}`);
+// The unchanged files of the shared code: one line, in the place of the first.
+const sameShared = plan.filter((p) => p.home?.startsWith(`${SHARED_CODE}/`) && p.action === "same");
+const shownPlan = plan.flatMap((p) => (!sameShared.includes(p) ? [p] : p !== sameShared[0] ? []
+  : [{ action: "same", rel: `~/.claude/leerharnas/${SHARED_CODE}/`, note: t("install.note.sharedSame", { n: sameShared.length }) }]));
+for (const p of shownPlan) console.log(`  ${label(p.action).padEnd(width)}  ${p.rel}${p.note ? `  (${p.note})` : ""}`);
 for (const n of [...new Set(notes)]) console.log("\n" + t("install.notice", { text: n }));
 
 if (!changes.length) { console.log("\n" + t("install.upToDate")); process.exit(0); }
 
-// A practice session that is running now: its rules and hooks would change under it (#30).
-const session = opts.update ? activeSession() : null;
+// A practice session that is running now: its rules and hooks would change under it (#30). A change of the shared
+// code also reaches the sessions in the other folders that use it (review of 24 Dec 2026).
+const sharedChanged = plan.some((p) => p.home?.startsWith(`${SHARED_CODE}/`) && !["same", "keep"].includes(p.action));
+const busy = [];
+if (opts.update) { const s = activeSession(); if (s) busy.push({ ...s, text: t("install.sessionActive", { min: s.minutes, idle: s.idle }) }); }
+if (sharedChanged) {
+  for (const f of folders.filter((f) => !sameDir(f, me))) {
+    const s = activeSessionAt(f);
+    if (s) busy.push({ ...s, text: t("install.sessionActiveIn", { dir: shownHome(f), min: s.minutes, idle: s.idle }) });
+  }
+}
+const session = busy[0] ?? null;
 if (session) {
-  console.log("\n" + t("install.sessionActive", { min: session.minutes, idle: session.idle }));
+  console.log("\n" + busy.map((b) => b.text).join("\n"));
   if (!opts.dryRun && !opts.force) {
     if (opts.yes || !process.stdin.isTTY) { console.log(t("install.sessionStop", { idle: session.idle })); process.exit(1); }
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -529,17 +683,21 @@ if (!opts.yes) {
 const stamp = new Date().toISOString().replace(/[:]/g, "-").replace(/\..*$/, "");
 const backupRoot = `${withCC ? BACKUP_DIR : OC_BACKUP_DIR}/${stamp}`;
 let backups = 0;
+let homeBackups = 0;
+// A plan line in the folder, or under ~/.claude/leerharnas/ (the shared code and folders.json: their backup goes to
+// ~/.claude/leerharnas/backup/<time>/, like the user-level gate's).
+const absOf = (p) => (p.home ? inShared(p.home) : inTarget(p.rel.replace(/\/$/, "")));
 for (const p of changes) {
-  const abs = inTarget(p.rel.replace(/\/$/, ""));
+  const abs = absOf(p);
   if (["replace", "delete", "merge", "append"].includes(p.action) && fs.existsSync(abs)) {
-    const dest = inTarget(`${backupRoot}/${p.rel}`);
+    const dest = p.home ? inShared(`backup/${stamp}/${p.home}`) : inTarget(`${backupRoot}/${p.rel}`);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(abs, dest);
-    backups++;
+    if (p.home) homeBackups++; else backups++;
   }
 }
 for (const p of changes) {
-  const abs = inTarget(p.rel.replace(/\/$/, ""));
+  const abs = absOf(p);
   if (p.action === "mkdir") fs.mkdirSync(abs, { recursive: true });
   else if (p.action === "delete") fs.rmSync(abs);
   else if (Array.isArray(p.content)) {
@@ -555,18 +713,31 @@ for (const p of changes) {
     fs.writeFileSync(abs, p.content);
   }
 }
+// A folder that went from a copy to the shared code: the emptied folders of the copy go too.
+if (shared) for (const d of [".claude/core", ".claude/hooks/i18n"]) { try { if (!fs.readdirSync(inTarget(d)).length) fs.rmdirSync(inTarget(d)); } catch { /* not there */ } }
 const now = new Date().toISOString();
-// One manifest per host, each with its own files (both hosts can share one folder and one record).
+// One manifest per host, each with its own files (both hosts can share one folder and one record). A folder with the
+// shared code also keeps the hash of the code its rules and skills were written with (codeHash).
 for (const [on, rel, prefix, m, host] of [[withCC, MANIFEST, ".claude/", ccManifest, "claude-code"], [withOC, OC_MANIFEST, ".opencode/", ocManifest, "opencode"]]) {
   if (!on) continue;
-  const files = Object.fromEntries([...code].filter(([r]) => r.startsWith(prefix)).map(([r, c]) => [r, sha256(c)]));
+  const files = Object.fromEntries([...code].filter(([r]) => r.startsWith(prefix)).map(([r, c]) => [r, shaOf(r, c)]));
   fs.writeFileSync(inTarget(rel), JSON.stringify({
     name: "leerharnas", version: VERSION, map: mapId, language: lang, ...(host === "opencode" ? { host } : {}),
+    ...(host === "claude-code" && shared ? { shared: true, codeHash: sharedHash } : {}),
     installedAt: m?.installedAt ?? now, updatedAt: now, files,
   }, null, 2) + "\n");
 }
+// The manifest of the shared code: its hash and its files (an update replaces only what changed).
+if (shared && (sharedChanged || sharedManifest?.hash !== sharedHash)) {
+  fs.writeFileSync(inShared(SHARED_MANIFEST), JSON.stringify({
+    name: "leerharnas", version: VERSION, hash: sharedHash, installedAt: sharedManifest?.installedAt ?? now, updatedAt: now,
+    files: Object.fromEntries([...sharedCode].map(([r, c]) => [r, sha256(c)])),
+  }, null, 2) + "\n");
+}
 
-console.log("\n" + t("install.done", { n: changes.length, backup: backups ? t("install.doneBackup", { dir: backupRoot }) : "" }));
+console.log("\n" + t("install.done", { n: changes.length, backup: (backups ? t("install.doneBackup", { dir: backupRoot }) : "")
+  + (homeBackups ? t("install.doneBackupShared", { dir: `~/.claude/leerharnas/backup/${stamp}` }) : "") }));
+if (shared && sharedChanged && others.length) console.log(t("install.sharedDone", { others: others.map(shownHome).join(", ") }));
 if (!opts.update && withCC) console.log(t("install.next", { dir: TARGET }));
 if (!opts.update && !withCC) console.log(hostText(t("install.next", { dir: TARGET }), "opencode"));
 if (!opts.update && fs.existsSync(EXERCISES)) console.log(t("install.nextExercises", { dir: EXERCISES_DIR }));

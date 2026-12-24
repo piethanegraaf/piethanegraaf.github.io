@@ -8,7 +8,8 @@
 //   2. What are its parts?  Claude proposes them with [onderdeel "naam" #id "globs"], the harness checks the ids and the
 //                           learner confirms with "ja, klopt". Nothing counts before that.
 //   3. Who builds what?     Calculated from the levels of now: Claude only when every skill of the part is on L4 and no
-//                           review is due. So a part moves to Claude by itself as soon as the learner can do it.
+//                           review is due. So a part moves to Claude by itself as soon as the learner can do it. In graded
+//                           work every skill must be delegated as well, with the teacher's approval (core/delegate.mjs).
 //
 // State: .learning/state/work.json, only on this computer. It holds the titles of the work, so export.mjs never copies it.
 import fs from "node:fs";
@@ -16,8 +17,10 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {
   ROOT, STATE_DIR, t, slug, findSkill, effectiveLevel, isPlacementPending, levelName, globToRegex, gradedOf, gradedKey, gradedAt,
-  isExerciseDir, isExercisePattern, exerciseDirs, isReviewDue, skillForPath, allTasks, EXERCISES, rel, logEvent, readEvents, lastChangeEntry,
+  isExerciseDir, isExercisePattern, exerciseDirs, isReviewDue, skillForPath, allTasks, EXERCISES, rel, logEvent, readEvents,
 } from "./lib.mjs";
+import { ruleOn } from "./config.mjs";
+import { delegationOf } from "./delegate.mjs";
 import { branchOf } from "./git.mjs";
 import { parsePartMark, PART_MARK, WORK_CLOSED } from "./patterns.mjs";
 
@@ -62,22 +65,23 @@ export const exerciseFolders = (data) => [...new Set(data.skills.filter((s) => s
 
 // An assignment in a folder of this project.
 const assignmentUnder = (G) => G?.list.find((x) => rel(x.base)) ?? null;
-// The work of this project now: { key, kind, title, item, graded }. `item` is the stored work with its parts, or null.
-// kind: "exercise" | "graded" | "pbi" | "design" | "own" | "repo". "repo": the harness only knows the project.
+// The work of this project now: { key, kind, title, item, graded, at }. `item` is the stored work with its parts, or null.
+// kind: "exercise" | "graded" | "pbi" | "design" | "own" | "repo". "repo": the harness only knows the project. `at`: the
+// assignment it belongs to (one of gradedOf().list), or null for work that is not graded.
 // Graded is only a project that is in the assignment itself. A session elsewhere that names the assignment gets its hint
 // ladder and its log (prompt-gate), but the work in that project is still its own.
 export function currentWork(data, { dir = null, w = loadWork() } = {}) {
   const G = gradedOf(data);
-  const graded = Boolean(G?.here);
+  const graded = Boolean(G?.here), at = graded ? G.list[0] : null;
   const find = (key) => w.items.find((x) => x.key === key && !x.closedAt) ?? null;
   if (dir && !graded && isExerciseDir(data, dir)) return { key: EXERCISES, kind: "exercise", title: dir.split("/").pop(), item: null, graded: false };
   const cur = w.current[rootKey()] ? find(w.current[rootKey()]) : null;
-  if (cur) return { key: cur.key, kind: cur.kind, title: cur.title, item: cur, graded };
-  if (graded) { const { key, name } = G.list[0]; return { key, kind: "graded", title: oneLine(name), item: find(key), graded: true }; }
+  if (cur) return { key: cur.key, kind: cur.kind, title: cur.title, item: cur, graded, at };
+  if (graded) return { key: at.key, kind: "graded", title: oneLine(at.name), item: find(at.key), graded: true, at };
   if (exerciseFolders(data).length) return { key: EXERCISES, kind: "exercise", title: null, item: null, graded: false };
   // An assignment in a folder of this project, and nothing else to do here.
   const under = assignmentUnder(G);
-  if (under) return { key: under.key, kind: "graded", title: oneLine(under.name), item: find(under.key), graded: true };
+  if (under) return { key: under.key, kind: "graded", title: oneLine(under.name), item: find(under.key), graded: true, at: under };
   const b = branchWork(branchOf());
   if (b) { const key = `pbi:${repoName()}/${b.nr}`; const item = find(key); return { key, kind: "pbi", title: item?.title ?? [`PBI ${b.nr}`, b.title].filter(Boolean).join(" "), item, graded: false }; }
   const own = find(`repo:${repoName()}`);
@@ -169,7 +173,9 @@ export function partsFrom(data, answer) {
     if (bad.length) { errors.push(t("work.err.files", { name: p.name, files: bad.join(", ") })); continue; }
     out.push({ name: p.name, skills: p.ids.map((id) => findSkill(data, id).id), files: p.files });
   }
-  return out.length || errors.length ? { parts: out.slice(0, MAX_PARTS), errors } : null;
+  // The same answer can stand in the text twice: from the transcript and from the Stop input.
+  const parts = [...new Map(out.map((p) => [slug(p.name), p])).values()];
+  return parts.length || errors.length ? { parts: parts.slice(0, MAX_PARTS), errors: [...new Set(errors)] } : null;
 }
 
 const sameName = (a, b) => slug(a) === slug(b);
@@ -253,25 +259,25 @@ export function finishPart(workKey, name, { now = Date.now() } = {}) {
 }
 
 // ---------- 3. Who builds what? ----------
-// "claude": every skill of the part is on L4 and no review is due. "try": a skill without a level yet (the first task
-// places it). "learner": the rest. In graded work Claude only builds on AI level 2 (settings.graded, #87).
-const levelHere = (G) => (G ? ((G.here ? null : assignmentUnder(G)) ?? G.list[0]).aiLevel : 1);
-export function builderOf(data, part, { graded = false, aiLevel = null } = {}) {
+// The level of a skill for the question "may Claude build this?": L4 when it may. In graded work (`at`, the assignment) that is
+// a skill that is delegated: approved by the teacher and shown there by the student. The rest is the student's.
+export function buildLevel(data, s, { at = null } = {}) {
+  const lv = effectiveLevel(data, s);
+  if (!at) return lv;
+  return delegationOf(data, gradedOf(data), s?.id, { at }).ok ? "L4" : lv === "L4" ? "L3" : lv;
+}
+// "claude": Claude may build every skill of the part. "try": a skill without a level yet (the first task places it).
+// "learner": the rest.
+export function builderOf(data, part, { at = null } = {}) {
   const skills = (part.skills ?? []).map((id) => findSkill(data, id)).filter(Boolean);
   if (!skills.length) return "learner";
-  if (skills.every((s) => buildLevel(data, s, { graded }) === "L4")) return graded && (aiLevel ?? levelHere(gradedOf(data))) !== 2 ? "learner" : "claude";
+  if (skills.every((s) => buildLevel(data, s, { at }) === "L4")) return "claude";
   return skills.some((s) => isPlacementPending(data, s)) ? "try" : "learner";
 }
-// The level for the question "may Claude build this?". Graded work is stricter: there an L4 only counts when the harness
-// proposed it on evidence and the learner confirmed it ("ja, doorzetten"). A level set by hand counts as L3.
-export function buildLevel(data, s, { graded = false } = {}) {
-  const lv = effectiveLevel(data, s);
-  return graded && lv === "L4" && lastChangeEntry(s)?.via !== "voorstel" ? "L3" : lv;
-}
-// The level the guard uses for a file of confirmed parts: L4 only when every skill of every part it belongs to is on L4;
-// with a skill on L2 or L3 the learner builds it; with only L0/L1 next to L4 Claude may leave a skeleton (L1).
-export function partLevel(data, parts, { graded = false } = {}) {
-  const levels = parts.flatMap((p) => p.skills).map((id) => buildLevel(data, findSkill(data, id), { graded }));
+// The level the guard uses for a file of confirmed parts: L4 only when Claude may build every skill of every part it belongs
+// to; with a skill on L2 or L3 the learner builds it; with only L0/L1 next to L4 Claude may leave a skeleton (L1).
+export function partLevel(data, parts) {
+  const levels = parts.flatMap((p) => p.skills).map((id) => buildLevel(data, findSkill(data, id)));
   if (!levels.length) return null;
   if (levels.every((l) => l === "L4")) return "L4";
   return levels.includes("L2") ? "L2" : levels.includes("L3") ? "L3" : "L1";
@@ -279,11 +285,19 @@ export function partLevel(data, parts, { graded = false } = {}) {
 
 // ---------- The lines the learner sees ----------
 export const shortTitle = (s) => String(typeof s?.title === "object" ? s.title.nl : s?.title ?? s?.id ?? "").split(/[:(,;]/)[0].trim() || s?.id;
-const shown = (data, part, graded) => {
-  const by = builderOf(data, part, { graded });
-  const open = part.skills.map((id) => findSkill(data, id)).filter((s) => s && buildLevel(data, s, { graded }) !== "L4");
-  const why = open.map((s) => (isReviewDue(s) ? t("work.skill.review", { name: shortTitle(s) }) : isPlacementPending(data, s) ? t("work.skill.new", { name: shortTitle(s) }) : shortTitle(s)));
-  return by === "claude" || !why.length ? part.name : `${part.name} (${why.join(", ")})`;
+// Why a skill is the learner's: not on L4 yet, a review, no level, or in graded work what is still missing to delegate it.
+function whyOpen(data, s, at) {
+  const name = shortTitle(s);
+  if (isReviewDue(s)) return t("work.skill.review", { name });
+  if (isPlacementPending(data, s)) return t("work.skill.new", { name });
+  const code = at && effectiveLevel(data, s) === "L4" ? delegationOf(data, gradedOf(data), s.id, { at }).code : null;
+  if (code === "no-task") return t("work.skill.noTask", { name });
+  return code && code !== "rule-off" ? t("work.skill.approval", { name }) : name;
+}
+const shown = (data, part, at) => {
+  const open = part.skills.map((id) => findSkill(data, id)).filter((s) => s && buildLevel(data, s, { at }) !== "L4");
+  const why = open.filter((s) => effectiveLevel(data, s) !== "L4" || !at || ruleOn("graded.delegate", "graded")).map((s) => whyOpen(data, s, at));
+  return why.length ? `${part.name} (${why.join(", ")})` : part.name;
 };
 // What the learner did last time in this work: the parts that were finished last, or else what the last tasks were.
 function lastTime(work) {
@@ -315,14 +329,14 @@ export function workLines(data, work, { ask = false, dir = null } = {}) {
     if (work.graded) {
       add("work.you", t("work.all"));
       const G = gradedOf(data);
-      add("work.claude", t(levelHere(G) === 0 ? "work.claude.none" : "work.claude.hints", { max: G?.maxRung ?? 4 }));
+      add("work.claude", t(G?.aiLevel === 0 ? "work.claude.none" : "work.claude.hints", { max: G?.maxRung ?? 4 }));
       add("work.counts", t("work.counts.every"));
     }
     return lines.join("\n");
   }
   // With the files Claude may write in, so the learner knows what "ja, klopt" opens.
   const files = (p) => (p.files.length ? ` (${p.files.slice(0, 4).join(", ")}${p.files.length > 4 ? ` +${p.files.length - 4}` : ""})` : "");
-  const by = (k) => parts.filter((p) => builderOf(data, p, { graded: work.graded }) === k).map((p) => `${shown(data, p, work.graded)}${k === "claude" ? files(p) : ""}`).join("; ");
+  const by = (k) => parts.filter((p) => builderOf(data, p, { at: work.at }) === k).map((p) => `${shown(data, p, work.at)}${k === "claude" ? files(p) : ""}`).join("; ");
   add("work.byClaude", by("claude"));
   add("work.you", by("learner"));
   add("work.try", by("try"));
@@ -333,5 +347,5 @@ export function workLines(data, work, { ask = false, dir = null } = {}) {
 export function workForClaude(data, work) {
   const parts = openParts(work.item);
   if (!parts.length) return "";
-  return parts.map((p) => `- ${t(`work.by.${builderOf(data, p, { graded: work.graded })}`)}: "${p.name}" ${p.skills.map((id) => `#${id} ${buildLevel(data, findSkill(data, id), { graded: work.graded })}`).join(", ")}${p.files.length ? ` · ${p.files.join(", ")}` : ""}`).join("\n");
+  return parts.map((p) => `- ${t(`work.by.${builderOf(data, p, { at: work.at })}`)}: "${p.name}" ${p.skills.map((id) => `#${id} ${effectiveLevel(data, findSkill(data, id))}`).join(", ")}${p.files.length ? ` · ${p.files.join(", ")}` : ""}`).join("\n");
 }

@@ -55,16 +55,19 @@ test("cards: a level up shows its evidence, a placement on the same level counts
 });
 
 test("parts: the tasks, finished in this update or still busy, and what Claude built", () => {
-  const works = [{ id: "w1", kind: "graded", repo: "r1", title: "Winkel", parts: [
+  const works = [{ id: "w1", kind: "graded", repo: "r1", title: "Winkel", delegated: ["b.basis"], parts: [
     { name: "Mandje", state: "done", doneAt: at(5, 11), builder: "learner", skills: ["a.tests"], claudeLines: 0 }, { name: "Lijst", state: "done", doneAt: at(5, 12), builder: "claude", skills: ["b.basis"], claudeLines: 30 },
     { name: "Korting", state: "open", doneAt: null, builder: "learner", skills: ["a.tests"], claudeLines: 0 }] }];
   const tasks = [task(1, "a.tests", 1, { work: "w1", part: 0 }), task(5, "a.tests", 0, { work: "w1", part: 0 }), task(5, "a.tests", 0, { work: "w1", part: 2 })];
-  const d = data({ skills: [skill("a.tests", "L2"), skill("b.basis", "L4", { nextReview: "2027-01-10" })], tasks, works, graded: { aiLevel: 2 }, exports: [{ at: at(2, 18), diary: 0 }],
+  const d = data({ skills: [skill("a.tests", "L2"), skill("b.basis", "L4", { nextReview: "2027-01-10" })], tasks, works, graded: { aiLevel: 1 }, exports: [{ at: at(2, 18), diary: 0 }],
     delegated: [{ at: at(5, 12), skill: "b.basis", work: "w1", part: 1, skills: ["b.basis"], lines: 30 }] });
   const m = build(d);
   assert.deepEqual(plain(m.updates.map((u) => u.parts.map((p) => [p.part.name, p.tasks.length, p.finished]))), [[["Mandje", 1, false]], [["Lijst", 0, true], ["Mandje", 1, true], ["Korting", 1, false]]]);
-  assert.deepEqual(plain(m.parts.map((p) => [p.name, p.byClaude])), [["Lijst", true], ["Mandje", false], ["Korting", false]]);
-  assert.deepEqual([ids(m.board.delegate), m.board.delegate[0].built, m.aiLevel, m.weeks[0].built + (m.weeks[1]?.built ?? 0)], [["b.basis"], 1, 2, 1]);
+  assert.deepEqual(plain(m.parts.map((p) => [p.name, p.byClaude, p.mixed])), [["Lijst", true, false], ["Mandje", false, false], ["Korting", false, false]]);
+  // The learner and Claude in one part: never only the learner's.
+  const both = { ...d, works: [{ ...works[0], parts: works[0].parts.map((p) => (p.name === "Mandje" ? { ...p, claudeLines: 4 } : p)) }] };
+  assert.deepEqual(plain(build(both).parts.map((p) => [p.name, p.byClaude, p.mixed])), [["Lijst", true, false], ["Mandje", false, true], ["Korting", false, false]]);
+  assert.deepEqual(plain([ids(m.board.delegate), m.board.delegate[0].built, m.graded.map((w) => w.delegated), m.weeks[0].built + (m.weeks[1]?.built ?? 0)]), [["b.basis"], 1, [["b.basis"]], 1]);
 });
 
 test("the board: a due review goes back to 'zelfstandig', the closest to leaving to Claude first", () => {
@@ -81,7 +84,7 @@ test("the comparison stays within one kind of work, and the weeks add up", () =>
   const works = [{ id: "w1", kind: "exercises", title: null, parts: [] }, { id: "w2", kind: "graded", title: "Winkel", parts: [] }];
   const tasks = [...Array.from({ length: 12 }, () => task(1, "a", 0, { work: "w1" })), ...Array.from({ length: 16 }, (_, i) => task(9, "a", i < 6 ? 3 : i < 11 ? 0 : 1, { work: "w2" })), task(9, "a", 0, { work: "w2", explained: false }), task(10, "a", 0, { work: "w2", lapsed: true, explained: false })];
   const m = build(data({ skills: [skill("a", "L2")], tasks, works }));
-  assert.deepEqual(plain(m.compare), { work: { id: "w2", kind: "graded", title: "Winkel" }, last: { n: 10, solo: 5, hint: 5, help: 0 }, prev: { n: 6, solo: 0, hint: 0, help: 6 } });
+  assert.deepEqual(plain(m.compare), { work: { id: "w2", kind: "graded", title: "Winkel", delegated: [] }, last: { n: 10, solo: 5, hint: 5, help: 0 }, prev: { n: 6, solo: 0, hint: 0, help: 6 } });
   assert.deepEqual(plain(m.weeks.map((w) => [w.from, w.to, w.n])), [["2026-12-01", "2026-12-06", 12], ["2026-12-07", "2026-12-10", 16]], "waiting and skipped tasks are not in the weeks");
   assert.deepEqual(plain(m.stretches.map((s) => [s.work.kind, s.n, s.from, s.to])), [["exercises", 8, "2026-12-01", "2026-12-01"], ["graded", 2, "2026-12-09", "2026-12-10"]]);
 });
@@ -199,14 +202,24 @@ test("Voor mij: the newest update first, the buttons walk through them, a day sh
   assert.match(page.textContent, /Typ: ja, doorzetten a\.tests/, "without a clipboard the text is on the page");
 });
 
-test("Voor docenten: the AI level decides what is said about code by Claude, and the quotes are the learner's own words", () => {
+test("Voor docenten: what is approved decides what is said about code by Claude, and the quotes are the learner's own words", () => {
   const works = [{ id: "w1", kind: "graded", title: "Winkel", parts: [{ name: "Mandje", state: "done", doneAt: at(5, 11), builder: "learner", skills: ["a.tests"], claudeLines: 0 }, { name: "Lijst", state: "done", doneAt: at(6), builder: "claude", skills: ["a.tests"], claudeLines: 9 }] }];
   const d = data({ skills: [skill("a.tests", "L2")], tasks: [task(5, "a.tests", 1, { work: "w1", part: 0 })], works, graded: { aiLevel: 1 } });
   assert.match(draw("teacher", d, "nl").text, /In beoordeeld werk bouwt Claude niets\..*“?Het werkt nu omdat de lijst in het object staat\.|Het werkt nu omdat de lijst in het object staat\..*In beoordeeld werk bouwt Claude niets\./s);
-  const two = draw("teacher", { ...d, graded: { aiLevel: 2 }, delegated: [{ at: at(6), skill: "a.tests", work: "w1", part: 1, skills: ["a.tests"], lines: 9 }] }, "nl").text;
+  const approved = { ...d, works: [{ ...works[0], delegated: ["a.tests"] }], delegated: [{ at: at(6), skill: "a.tests", work: "w1", part: 1, skills: ["a.tests"], lines: 9 }] };
+  const two = draw("teacher", approved, "nl").text;
   assert.match(two, /Claude bouwde dit, de student controleerde/);
-  assert.match(two, /met toestemming van de docent/);
+  assert.doesNotMatch(two, /deels door Claude gebouwd/);
+  const mixed = { ...approved, works: [{ ...works[0], parts: [{ ...works[0].parts[0], claudeLines: 4 }] }], delegated: [] };
+  assert.match(draw("teacher", mixed, "nl").text, /deels door Claude gebouwd/);
+  assert.match(draw("mine", mixed, "nl").text, /Deels door Claude gebouwd\./);
+  assert.match(two, /In beoordeeld werk alleen wat een docent goedkeurde: \S/);
+  assert.match(two, /met een link naar de goedkeuring/);
   assert.doesNotMatch(two, /bouwt Claude niets/);
+  // The same line on the learner's own page.
+  assert.match(draw("mine", d, "nl").text, /In Winkel geeft Claude alleen hints/);
+  assert.match(draw("mine", approved, "nl").text, /Ook in Winkel, voor wat je docent goedkeurde: \S/);
+  assert.match(draw("mine", { ...d, graded: { aiLevel: 0 } }, "nl").text, /In Winkel geeft Claude geen hulp \(AI-niveau 0\)/);
   // The quote from history.json: the translation, or the original when the reader asks for it.
   const history = { tasks: { t901: { nl: "Oud", en: "Old" } }, skills: {}, exports: [], works: [{ kind: "graded", title: { nl: "Winkel", en: "Shop" }, from: null }],
     parts: [{ work: "Winkel", name: { nl: "Kassa", en: "Till" }, req: null, tasks: ["t901"], skills: [], quote: { task: "t901", nl: "omdat het moet", en: "because it has to" } }] };

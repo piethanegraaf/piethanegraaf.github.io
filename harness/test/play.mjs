@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { makeProject } from "./helpers.mjs";
+import { slug } from "../core/lib.mjs";
 
 export const SID = "24122412-aaaa-bbbb-cccc-ddddeeeeffff";
 export const MIN = 60000, DAY = 24 * 60 * MIN;
@@ -51,10 +52,22 @@ export function play(options = {}) {
     fs.writeFileSync(path.join(d, "a.trx"), `<TestRun>${defs}${res}</TestRun>`);
     return p.cli("check.mjs", [dir], { LEERHARNAS_TRX_DIR: d }).stdout;
   };
-  const of = (type) => p.events().filter((e) => e.type === type);
+  // Without the tasks that approve() put there.
+  const of = (type) => p.events().filter((e) => e.type === type && !String(e.tid ?? "").startsWith("zelf"));
   return { p, prompt, answer, start, guard, write, check, of, last: (type) => of(type).pop(), skill: (id) => p.skills().skills.find((s) => s.id === id),
     ctx: (r) => r.json?.hookSpecificOutput?.additionalContext ?? "", msg: (r) => r.json?.systemMessage ?? "", work: () => JSON.parse(fs.readFileSync(path.join(p.state, "work.json"), "utf8")) };
 }
 export const run = (options, fn) => { const x = play(options); try { fn(x); } finally { x.p.cleanup(); } };
+// Delegate (Uitbesteden) in an assignment, by default this project: the rule of the settings page, the teacher's approval of
+// each skill next to the AI-use log, and a task of it that the student did alone there (`own`: false for none, or the work it
+// was done in).
+export const PR = (n = 7) => `https://github.com/school/opdracht/pull/${n}`;
+export function approve(x, skills, { root = x.p.root, rules = {}, own = `graded:${slug(path.basename(root))}` } = {}) {
+  fs.writeFileSync(path.join(x.p.state, "config.json"), JSON.stringify({ schemaVersion: 1, rules: { "graded.delegate": { graded: true }, ...rules } }));
+  fs.mkdirSync(path.join(root, "ai-verantwoording"), { recursive: true });
+  fs.writeFileSync(path.join(root, "ai-verantwoording", "goedkeuringen.json"), JSON.stringify({ approvals: skills.map((id, i) => ({ skill: id, teacher: "docent1", pr: PR(7 + i) })) }));
+  const events = own ? skills.flatMap((id, i) => { const tid = `zelf${i}${slug(own)}`; return [task(tid, id, 0, { work: own, level: "L3" }), explained(tid, id)]; }) : [];
+  fs.appendFileSync(path.join(x.p.state, "events.jsonl"), events.map((e) => JSON.stringify(e) + "\n").join(""));
+}
 export const TEST_FILE = "using NUnit.Framework;\n[TestFixture]\npublic class T\n{\n";
 export const RED_GREEN = (x, name = "Overlap", dir = "Domain.Test") => { x.check(dir, { [name]: "Failed" }); return (between) => { between?.(); return x.check(dir, { [name]: "Passed" }); }; };

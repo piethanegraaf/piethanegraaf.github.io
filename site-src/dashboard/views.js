@@ -56,17 +56,17 @@
       lastHelp: (skill, date) => (skill ? `Laatste hulp: ${skill}, ${date}` : `Laatste hulp op ${date}`), builtN: (n) => `${n} keer door Claude gebouwd`,
       emptyColumn: "Nog leeg.", emptyClose: (n, w) => (n === 1 ? "Eén vaardigheid is er nog één taak vandaan." : `${cap(w)} vaardigheden zijn er nog één taak vandaan.`),
       emptyHow: "Een vaardigheid komt hier als je haar drie keer zonder hint hebt toegepast, op twee dagen en in twee soorten werk.",
-      gradedOne: (work) => `In ${work} geeft Claude alleen hints, omdat het beoordeeld wordt. Vindt je docent bouwen met AI goed, dan zet je AI-niveau 2 aan.`, gradedTwo: (work) => `Ook in ${work}: je docent heeft AI-niveau 2 goedgekeurd.`,
+      gradedOne: (work) => `In ${work} geeft Claude alleen hints, omdat het beoordeeld wordt. Uitbesteden kan daar per vaardigheid, als je docent het goedkeurt.`, gradedTwo: (work, skills) => `Ook in ${work}, voor wat je docent goedkeurde: ${skills}.`, gradedZero: (work) => `In ${work} geeft Claude geen hulp (AI-niveau 0).`,
       none: (n) => (n === 1 ? "1 vaardigheid heeft nog geen taak." : `${n} vaardigheden hebben nog geen taak.`), show: "Toon ze", hide: "Verberg ze",
       // For teachers.
       progress: (course) => (course ? `Voortgang in ${course}` : "Voortgang"), period: (from, to, tasks) => `${from} tot en met ${to}, ${tasks}. Een taak telt pas als de student in eigen woorden uitlegt waarom de oplossing werkt.`,
       built: (work) => `Gebouwd in ${work}`, cPart: "Onderdeel", cWhen: "Wanneer", cTasks: "Taken", cSkills: "Vaardigheden", cWords: "In eigen woorden", noQuote: "nog geen uitleg", claudeBuilt: "Claude bouwde dit, de student controleerde", mixed: "deels door Claude gebouwd",
       busyTag: "nog bezig", weekNone: "geen taken", weekBuilt: (n) => `, ${n} door Claude gebouwd`,
       firstExercises: (date, work) => `Tot en met ${date} waren dat oefeningen. Daarna werkte de student aan ${work}.`, worksWere: (names) => `Gewerkt aan: ${names}.`,
-      skills: "Vaardigheden", soloTeacher: "Zelfstandig", delegateTeacher: "Uitbesteden aan Claude", noneYet: "Nog geen.", teacherOne: "In beoordeeld werk bouwt Claude niets.", teacherTwo: "In beoordeeld werk alleen met toestemming van de docent (AI-niveau 2).",
+      skills: "Vaardigheden", soloTeacher: "Zelfstandig", delegateTeacher: "Uitbesteden aan Claude", noneYet: "Nog geen.", teacherOne: "In beoordeeld werk bouwt Claude niets.", teacherTwo: (skills) => `In beoordeeld werk alleen wat een docent goedkeurde: ${skills}.`,
       reading: "Zo lees je dit",
       read: { solo: ["Zonder hint", "De student kreeg bij deze taak geen hulp van Claude."], hint: ["Met een hint", "Claude stelde een vraag of wees aan waar het antwoord te vinden is."], help: ["Met veel hulp", "Claude gaf een schets, of een klein voorbeeld over een ander onderwerp."],
-        one: ["Code van Claude", "Geblokkeerd in beoordeeld werk. Elk antwoord staat in het AI-logboek in de repo van de opdracht."], two: ["Code van Claude", "In beoordeeld werk alleen voor vaardigheden die de student eerst zelf heeft laten zien, met toestemming van de docent. Het AI-logboek in de repo van de opdracht noemt elk bestand."] },
+        one: ["Code van Claude", "Geblokkeerd in beoordeeld werk. Alleen de vorm mag veranderen, zoals een naam of de opmaak. Elk antwoord en elke wijziging staat in het AI-logboek in de repo van de opdracht."], two: ["Code van Claude", "In beoordeeld werk alleen voor vaardigheden die de student daar eerst zelf liet zien en een docent goedkeurde. Het AI-logboek in de repo van de opdracht noemt elk bestand, met een link naar de goedkeuring."] },
       moreTeacher: "Meer zien?", linkAll: "Alle taken, afgewezen uitleg en het dagboek", linkDocs: "Uitleg voor docenten", docsHref: "../nl/for-educators/",
     },
     en: {
@@ -110,16 +110,16 @@
       lastHelp: (skill, date) => (skill ? `Last help: ${skill}, ${date}` : `Last help on ${date}`), builtN: (n) => (n === 1 ? "built once by Claude" : `built ${n} times by Claude`),
       emptyColumn: "Still empty.", emptyClose: (n, w) => (n === 1 ? "One skill is one task away." : `${cap(w)} skills are one task away.`),
       emptyHow: "A skill gets here once you have used it three times without a hint, on two days and in two kinds of work.",
-      gradedOne: (work) => `In ${work} Claude only gives hints, because it is graded. If your teacher allows building with AI, you switch on AI level 2.`, gradedTwo: (work) => `Also in ${work}: your teacher approved AI level 2.`,
+      gradedOne: (work) => `In ${work} Claude only gives hints, because it is graded. You can delegate a skill there once your teacher approves it.`, gradedTwo: (work, skills) => `Also in ${work}, for what your teacher approved: ${skills}.`, gradedZero: (work) => `In ${work} Claude gives no help (AI level 0).`,
       none: (n) => (n === 1 ? "1 skill has no task yet." : `${n} skills have no task yet.`), show: "Show them", hide: "Hide them",
       progress: (course) => (course ? `Progress in ${course}` : "Progress"), period: (from, to, tasks) => `${from} to ${to}, ${tasks}. A task only counts once the student explains in their own words why the solution works.`,
       built: (work) => `Built in ${work}`, cPart: "Part", cWhen: "When", cTasks: "Tasks", cSkills: "Skills", cWords: "In their own words", noQuote: "no explanation yet", claudeBuilt: "Claude built this, the student checked it", mixed: "partly built by Claude",
       busyTag: "in progress", weekNone: "no tasks", weekBuilt: (n) => `, ${n} built by Claude`,
       firstExercises: (date, work) => `Up to ${date} these were exercises. After that the student worked on ${work}.`, worksWere: (names) => `Worked on: ${names}.`,
-      skills: "Skills", soloTeacher: "Independent", delegateTeacher: "Delegated to Claude", noneYet: "None yet.", teacherOne: "In graded work Claude builds nothing.", teacherTwo: "In graded work only with the teacher's permission (AI level 2).",
+      skills: "Skills", soloTeacher: "Independent", delegateTeacher: "Delegated to Claude", noneYet: "None yet.", teacherOne: "In graded work Claude builds nothing.", teacherTwo: (skills) => `In graded work only what a teacher approved: ${skills}.`,
       reading: "How to read this",
       read: { solo: ["Without a hint", "The student got no help from Claude with this task."], hint: ["With a hint", "Claude asked a question or pointed to where the answer can be found."], help: ["With a lot of help", "Claude gave an outline, or a small example about another subject."],
-        one: ["Code by Claude", "Blocked in graded work. Every answer is in the AI log in the repository of the assignment."], two: ["Code by Claude", "In graded work only for skills the student has first shown themselves, with the teacher's permission. The AI log in the repository of the assignment names every file."] },
+        one: ["Code by Claude", "Blocked in graded work. Only the form may change, such as a name or the layout. Every answer and every change is in the AI log in the repository of the assignment."], two: ["Code by Claude", "In graded work only for skills the student first showed there themselves and a teacher approved. The AI log in the repository of the assignment names every file, with a link to the approval."] },
       moreTeacher: "Want to see more?", linkAll: "All tasks, rejected explanations and the diary", linkDocs: "Explanation for teachers", docsHref: "../for-educators/",
     },
   };
@@ -282,7 +282,7 @@
     const item = ({ part: p, tasks }) => el("li", {},
       el("div", { class: "row" }, el("h3", { text: partName(p) }), p.req ? el("span", { class: "soft", text: p.req }) : null),
       tasks.length ? h.dots(tasks.map(M().bucketOf)) : null,
-      p.byClaude ? el("p", { class: "soft", text: W.byClaude }) : null,
+      p.byClaude || p.mixed ? el("p", { class: "soft", text: p.mixed ? `${cap(W.mixed)}.` : W.byClaude }) : null,
       p.skills.length ? el("p", { class: "soft", text: p.skills.map((id) => cap(skillName(id))).join(", ") }) : null);
     const finished = u.parts.filter((p) => p.finished), busy = u.parts.filter((p) => !p.finished);
     if (u.parts.length) {
@@ -349,7 +349,8 @@
         el("span", { class: ready ? "go" : "soft", text: cap(nextText(h, model, x) ?? "") }), helped ? el("span", { class: "soft", text: helped }) : null, x.built ? el("span", { class: "soft", text: W.builtN(x.built) }) : null);
     };
     const graded = model.graded[model.graded.length - 1];
-    const gradedLine = graded ? el("p", { class: "soft", text: (model.aiLevel >= 2 ? W.gradedTwo : W.gradedOne)(h.workName(graded)) }) : null;
+    const allowed = graded?.delegated?.length ? list(graded.delegated.map(skillName), W.and) : null;
+    const gradedLine = graded ? el("p", { class: "soft", text: model.aiLevel === 0 ? W.gradedZero(h.workName(graded)) : allowed ? W.gradedTwo(h.workName(graded), allowed) : W.gradedOne(h.workName(graded)) }) : null;
     const column = (key, items) => el("div", { class: `column ${key}${items.length > 3 ? " many" : ""}` }, el("div", { class: "row" }, el("h3", { text: W.stage[key] }), el("span", { class: "soft", text: W.stageSub[key] })),
       items.length ? el("ul", {}, items.map(item)) : key === "delegate" ? null : el("p", { class: "soft", text: W.noneYet }),
       key !== "delegate" ? null : el("div", { class: "why" }, items.length ? null : el("p", { class: "big", text: b.closest.length ? `${W.emptyColumn} ${W.emptyClose(b.closest.length, h.word(b.closest.length))}` : W.emptyColumn }), items.length ? null : el("p", { class: "soft", text: W.emptyHow }), gradedLine));
@@ -385,7 +386,7 @@
           el("tbody", { role: "rowgroup" }, rows.map((p) => {
             const q = wordsOf(p);
             return el("tr", { role: "row" }, el("th", { scope: "row", role: "rowheader" }, h.partName(p), p.req ? `, ${p.req}` : null, p.state !== "done" ? el("span", { class: "soft", text: ` (${W.busyTag})` }) : null),
-              cell(W.cWhen, h.range(p.from, p.to)), cell(W.cTasks, p.tasks.length ? h.dots(p.tasks.map(M().bucketOf)) : null, p.byClaude ? el("span", { class: "soft by", text: p.tasks.length ? W.mixed : W.claudeBuilt }) : null),
+              cell(W.cWhen, h.range(p.from, p.to)), cell(W.cTasks, p.tasks.length ? h.dots(p.tasks.map(M().bucketOf)) : null, p.byClaude || p.mixed ? el("span", { class: "soft by", text: p.mixed ? W.mixed : W.claudeBuilt }) : null),
               cell(W.cSkills, p.skills.map((id) => cap(skillName(id))).join(", ")), cell(W.cWords, q ? el("q", { text: q.text }) : el("span", { class: "soft", text: p.tasks.length ? W.noQuote : "" })));
           }))));
     });
@@ -396,12 +397,13 @@
     const weeks = h.section("weeks", W.perDayTeacher, "weeks", parts.length ? null : h.legend(), model.weeks.length ? el("ul", {}, model.weeks.map((w) => el("li", {}, el("span", { class: "soft", text: h.range(w.from, w.to) }), h.bar(w, max),
       el("span", { class: "n", text: (w.n ? W.ofN(w.solo, w.n) : W.weekNone) + (w.built ? W.weekBuilt(w.built) : "") })))) : el("p", { class: "soft", text: W.noTasks }), about ? el("p", { class: "soft", text: about }) : null);
 
+    const allowed = [...new Set(model.graded.flatMap((w) => w.delegated ?? []))];
     const b = model.board, names = (items) => items.map((x) => cap(skillName(x.s.id))).join(", ") || W.noneYet;
     const def = (dt, dd) => el("div", {}, el("dt", { text: dt }), el("dd", { text: dd }));
     const skills = h.section("levels", W.skills, "levels", el("dl", {}, def(W.soloTeacher, names(b.solo)), def(W.stage.build, names(b.build)),
-      def(W.delegateTeacher, `${names(b.delegate)}${/\.$/.test(names(b.delegate)) ? "" : "."}${model.graded.length ? ` ${model.aiLevel >= 2 ? W.teacherTwo : W.teacherOne}` : ""}`)));
+      def(W.delegateTeacher, `${names(b.delegate)}${/\.$/.test(names(b.delegate)) ? "" : "."}${model.graded.length ? ` ${allowed.length ? W.teacherTwo(list(allowed.map(skillName), W.and)) : W.teacherOne}` : ""}`)));
 
-    const read = [W.read.solo, W.read.hint, W.read.help, ...(model.graded.length ? [model.aiLevel >= 2 ? W.read.two : W.read.one] : [])];
+    const read = [W.read.solo, W.read.hint, W.read.help, ...(model.graded.length ? [allowed.length ? W.read.two : W.read.one] : [])];
     const reading = h.section("reading", W.reading, "reading", el("dl", {}, read.map(([a, c]) => def(a, c))),
       el("p", {}, `${W.moreTeacher} `, ctx.link("all", W.linkAll), " · ", el("a", { href: W.docsHref, text: W.linkDocs })));
     return { title: W.teacher, nodes: [el("div", { class: "view" }, el("div", { class: "lead" }, el("h1", { text: W.progress(course) }), el("p", { text: period })), parts, el("div", { class: "pair" }, weeks, skills), reading)] };

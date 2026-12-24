@@ -1,12 +1,12 @@
 // The review of 24 December 2026: promotion on the help about the skill itself (#83), a task counts for every skill in
-// it (#84), other work as the transfer task (#85), the work and its parts (#86), and building in graded work on AI
-// level 2 (#87). End to end: the hooks run as Claude Code runs them, on a made-up project.
+// it (#84), other work as the transfer task (#85), the work and its parts (#86), and building in graded work with
+// Delegate, per part (#87). End to end: the hooks run as Claude Code runs them, on a made-up project.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { decision } from "./helpers.mjs";
-import { SID, ago, GOOD, LONG, skill, EARNED, BY_HAND, task, explained, session, run, TEST_FILE, RED_GREEN } from "./play.mjs";
+import { SID, ago, GOOD, LONG, skill, EARNED, BY_HAND, task, explained, session, run, approve, PR, TEST_FILE, RED_GREEN } from "./play.mjs";
 
 // ---------- #83: only the help about the skill itself counts for its level ----------
 test("#83 a hard task about another concept does not take a promotion away", () => {
@@ -416,50 +416,76 @@ test("#86 without a known work the harness asks once; an exercise says itself wh
   });
 });
 
-// ---------- #87: building in graded work ----------
-const graded = (x, ...args) => x.p.cli("skill.mjs", ["setting", "graded", ...args]);
+// ---------- #87: building in graded work, with Delegate (core/delegate.mjs) ----------
 const LOG = "ai-verantwoording";
-const LEVEL2 = "Jan Jansen, docent, 24 december 2026, per mail";
-const gradedPlan = (x) => { x.prompt("ik ga verder"); x.answer('[onderdeel "Gebruikers" #ood.klassen-properties "Domain/User.cs"]\n[onderdeel "Rollen" #ood.overerving "Domain/Role.cs"]'); x.prompt("ja, klopt"); };
+const KLASSEN = "ood.klassen-properties";
+const L4 = { [KLASSEN]: { level: "L4", ...EARNED } };
 const USER = "public class User\n{\n    public string Name { get; }\n}\n";
+// This project is the assignment. `skills`: what the teacher approved.
+const assignment = (x, skills = null, options) => { x.p.cli("skill.mjs", ["setting", "graded", "add", x.p.root]); if (skills) approve(x, skills, options); };
+const gradedPlan = (x) => { x.prompt("ik ga verder"); x.answer(`[onderdeel "Gebruikers" #${KLASSEN} "Domain/User.cs"]\n[onderdeel "Rollen" #ood.overerving "Domain/Role.cs"]`); x.prompt("ja, klopt"); };
+const writeUser = (x) => x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: USER });
+const reason = (r) => r.json?.hookSpecificOutput?.permissionDecisionReason ?? "";
 
-test("#87 on AI level 1 Claude builds nothing in graded work, also when every skill is on L4", () => {
-  run({ levels: { "ood.klassen-properties": { level: "L4", ...EARNED } } }, (x) => {
-    graded(x, "add", x.p.root);
-    assert.match(x.msg(x.start()), /beoordeeld\n {2}jij bouwt: alles\n {2}Claude: geeft hints tot trede 4 en schrijft niet mee/);
+test("#87 without the teacher's approval Claude builds nothing in graded work, also when every skill is on L4", () => {
+  run({ levels: L4 }, (x) => {
+    assignment(x);
+    assert.match(x.msg(x.start()), /beoordeeld\n {2}jij bouwt: alles\n {2}Claude: geeft hints tot trede 4 en schrijft geen inhoud/);
     gradedPlan(x);
-    assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: USER })), "deny");
-    assert.match(x.p.cli("skill.mjs", ["work"]).stdout, /jij bouwt: Gebruikers; Rollen/);
+    assert.equal(decision(writeUser(x)), "deny");
+    assert.match(x.p.cli("skill.mjs", ["work"]).stdout, /jij bouwt: Gebruikers; Rollen \(overerving\)/);
   });
 });
 
-test("#87 AI level 2 needs an approval, and only opens a confirmed part with an earned L4 for every skill", () => {
-  run({ levels: { "ood.klassen-properties": { level: "L4", ...EARNED }, "ood.overerving": { level: "L4", ...BY_HAND } } }, (x) => {
-    graded(x, "add", x.p.root);
-    assert.match(graded(x, "aiLevel", "2").stderr, /kan alleen met akkoord/);
-    assert.equal(x.p.skills().settings.graded.aiLevel, 1);
-    assert.match(graded(x, "aiLevel", "2", LEVEL2).stdout, /AI-niveau 2/);
-    const user = { file_path: x.p.abs("Domain/User.cs"), content: USER };
+test("#87 a confirmed part opens when every skill in it is delegated, and only for lines of those skills", () => {
+  run({ levels: { ...L4, "ood.overerving": { level: "L4", ...BY_HAND } } }, (x) => {
+    assignment(x, [KLASSEN]);
     x.start();
-    assert.equal(decision(x.guard("Write", user)), "deny", "no confirmed part yet");
+    assert.equal(decision(writeUser(x)), "deny", "no confirmed part yet");
     gradedPlan(x);
-    assert.equal(decision(x.guard("Write", user)), "allow");
-    assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Domain/Role.cs"), content: "public abstract class Role { }\n" })), "deny", "a level set by hand does not count here");
-    assert.equal(decision(x.guard("Edit", { file_path: x.p.abs("Domain/User.cs"), old_string: "}", new_string: "    void M() { throw new Exception(); }\n}" })), "deny", "a skill that is not on L4");
-    for (const f of [`${LOG}/logboek.md`, "README.md", "Dockerfile", "Domain/Other.cs"]) assert.equal(decision(x.guard("Write", { file_path: x.p.abs(f), content: "x y z" })), "deny", f);
+    const work = x.p.cli("skill.mjs", ["work"]).stdout;
+    assert.match(work, /Claude bouwt: Gebruikers \(Domain\/User\.cs\)\n {2}jij bouwt: Rollen \(overerving, wacht op goedkeuring van je docent\)/);
+    assert.equal(decision(writeUser(x)), "allow");
+    const role = x.guard("Write", { file_path: x.p.abs("Domain/Role.cs"), content: "public abstract class Role { }\n" });
+    assert.match(reason(role), /voor ood\.overerving staat geen goedkeuring/);
+    const more = x.guard("Edit", { file_path: x.p.abs("Domain/User.cs"), old_string: "", new_string: USER.replace(/}\n$/, "    void M() { throw new Exception(); }\n}\n") });
+    assert.match(reason(more), /zit ook exceptions \(#ood\.exceptions, L2\)\. Dat is hier niet uitbesteed/);
+    for (const f of [`${LOG}/logboek.md`, `${LOG}/goedkeuringen.json`, "README.md", "Dockerfile", "Domain/Other.cs"]) assert.equal(decision(x.guard("Write", { file_path: x.p.abs(f), content: "x y z" })), "deny", f);
     for (const c of ["git commit -am x", "git push", "echo x > Domain/User.cs", "node .claude/hooks/check.mjs"]) assert.equal(decision(x.guard("Bash", { command: c })), "deny", c);
-    assert.equal(decision(x.guard("Bash", { command: "dotnet test" })), "allow");
+    assert.match(x.ctx(x.prompt("Gebruikers")), /Onderdeel "Gebruikers" is uitbesteed: elke vaardigheid is goedgekeurd/);
   });
 });
 
-test("#87 on AI level 2 Claude builds, tests and runs its part, but no command that rewrites code or the project", () => {
-  run({ levels: { "ood.klassen-properties": { level: "L4", ...EARNED } } }, (x) => {
-    graded(x, "add", x.p.root);
-    graded(x, "aiLevel", "2", LEVEL2);
+test("#87 every condition of Delegate counts for a part too: the level, the rule, and an own task in this assignment", () => {
+  const tryIt = (levels, options) => { let out; run({ levels }, (x) => { assignment(x, [KLASSEN], options); gradedPlan(x); out = writeUser(x); }); return out; };
+  assert.equal(decision(tryIt(L4)), "allow");
+  assert.match(reason(tryIt(L4, { own: false })), /nog geen eigen taak van ood\.klassen-properties/);
+  assert.match(reason(tryIt(L4, { own: "exercises" })), /nog geen eigen taak/, "an exercise in the practice folder is no task in this assignment");
+  assert.equal(decision(tryIt(L4, { rules: { "graded.delegate": { graded: false } } })), "deny");
+  assert.match(reason(tryIt({ [KLASSEN]: "L3" })), /nog niet op het niveau/);
+  assert.equal(decision(tryIt({ [KLASSEN]: "L3" }, { rules: { "graded.delegate-l3": { graded: true } } })), "allow");
+  // The skill counts too when a task about something else used it, without help about it (#83, #84).
+  run({ levels: L4 }, (x) => {
+    assignment(x, [KLASSEN], { own: false });
+    const work = `graded:${path.basename(x.p.root).toLowerCase()}`;
+    const events = [task("t1", "test.unit-tests", 3, { work, familyRung: 3, uses: [{ skill: KLASSEN, rung: 0, by: "code", level: "L3" }] }), explained("t1", "test.unit-tests", { skills: [KLASSEN] })];
+    fs.appendFileSync(path.join(x.p.state, "events.jsonl"), events.map((e) => JSON.stringify(e) + "\n").join(""));
     gradedPlan(x);
-    x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: USER });
-    for (const c of ["dotnet build", "dotnet test --no-build", "dotnet run --project Shop"]) assert.equal(decision(x.guard("Bash", { command: c })), "allow", c);
-    for (const c of ["dotnet format", "dotnet format --verify-no-changes Domain", "dotnet new webapi -o Api", "dotnet remove Domain/Domain.csproj package X", "dotnet publish"]) assert.equal(decision(x.guard("Bash", { command: c })), "deny", c);
+    assert.equal(decision(writeUser(x)), "allow");
+  });
+});
+
+test("#87 Claude builds, tests and runs its own part, but no command that makes a project or publishes", () => {
+  run({ levels: L4 }, (x) => {
+    assignment(x, [KLASSEN]);
+    gradedPlan(x);
+    const bash = (command) => decision(x.guard("Bash", { command }));
+    assert.equal(bash("dotnet test"), "deny", "nothing built yet");
+    writeUser(x);
+    for (const c of ["dotnet build", "dotnet test --no-build", "dotnet run --project Shop", "dotnet test --filter Name~User --results-directory /tmp/r"]) assert.equal(bash(c), "allow", c);
+    for (const c of ["dotnet new webapi -o Api", "dotnet publish", "dotnet tool run iets", "node .claude/hooks/check.mjs"]) assert.equal(bash(c), "deny", c);
+    x.answer("Klaar.");
+    assert.match(fs.readFileSync(x.p.abs(`${LOG}/logboek.md`), "utf8"), /uitbesteed \(Claude bouwde, de student controleert\): `dotnet build`, goedgekeurd in/);
   });
 });
 
@@ -467,8 +493,7 @@ test("#87 a document stays the student's: in its own diagram part Claude only ch
   const uml = { id: "uml.klassendiagram", title: "Klassendiagram", level: "L4", paths: [], placement: "done", ...EARNED };
   const design = "# Ontwerp\n\nIk koos aggregatie, omdat een lid zonder team blijft bestaan.\n\n```mermaid\nclassDiagram\nclass Lid\n```\n";
   run({ extra: [uml], files: { "docs/ontwerp.md": design.replace(/\n/g, "\r\n") } }, (x) => {
-    graded(x, "add", x.p.root);
-    graded(x, "aiLevel", "2", LEVEL2);
+    assignment(x, ["uml.klassendiagram"]);
     x.prompt("ik ga verder");
     x.answer('[onderdeel "Diagram" #uml.klassendiagram "docs/**"]');
     x.prompt("ja, klopt");
@@ -476,54 +501,60 @@ test("#87 a document stays the student's: in its own diagram part Claude only ch
     assert.equal(edit("classDiagram\nclass Lid", "classDiagram\nclass Lid\nclass Team\nTeam o-- Lid"), "allow", "inside the diagram, in a file with Windows line ends");
     assert.equal(edit("Ik koos aggregatie, omdat", "Aggregatie past hier, want"), "deny", "the student's text");
     assert.equal(edit("```mermaid", "Een lid hoort bij een team.\n\n```mermaid"), "deny", "a new sentence next to it");
+    assert.equal(edit("# Ontwerp", "# Een lid blijft bestaan zonder team"), "deny", "a heading is text too");
     const write = (f, content) => decision(x.guard("Write", { file_path: x.p.abs(f), content }));
     assert.equal(write("docs/klassen.md", "# Klassendiagram\n\n```mermaid\nclassDiagram\nclass Lid\n```\n"), "allow");
     assert.equal(write("docs/verantwoording.md", "# Verantwoording\n\nIk koos aggregatie.\n"), "deny");
     assert.equal(write("docs/toelichting.md", "Ik koos aggregatie.\n\n```mermaid\nclassDiagram\nclass Lid\n```\n"), "deny");
+    assert.equal(write("docs/open.md", "```mermaid\nclassDiagram\n```\n\n```\nIk koos aggregatie, omdat het lid blijft bestaan.\n"), "deny", "a fence that is not closed");
+    assert.equal(write("docs/kop.md", "# Ik koos hier voor aggregatie omdat een lid blijft bestaan\n\n```mermaid\nclassDiagram\n```\n"), "deny", "a sentence as a heading");
   });
 });
 
-test("#87 the AI-use log says what Claude built, and level-2 page who approved it", () => {
-  run({ levels: { "ood.klassen-properties": { level: "L4", ...EARNED } } }, (x) => {
-    graded(x, "add", x.p.root);
-    graded(x, "aiLevel", "2", LEVEL2);
+test("#87 the AI-use log says what Claude built and which pull request approved it, and the student hears when the README is out of date", () => {
+  run({ levels: L4, files: { [`${LOG}/README.md`]: "# Verantwoording\n\nAlle code schreef ik zelf.\n" } }, (x) => {
+    assignment(x, [KLASSEN]);
     gradedPlan(x);
-    x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: USER });
-    x.answer("Gebruiker gebouwd.");
-    const log = fs.readFileSync(x.p.abs(`${LOG}/logboek.md`), "utf8");
-    assert.match(log, /\| ood\.klassen-properties \| - \| door Claude gebouwd \(AI-niveau 2\): Gebruikers, `Domain\/User\.cs`, 2 regel\(s\) \|  \|/);
-    assert.match(fs.readFileSync(x.p.abs(`${LOG}/niveau-2.md`), "utf8"), /Jan Jansen, docent, 24 december 2026, per mail/);
+    writeUser(x);
+    assert.match(x.msg(x.answer("Gebruiker gebouwd.")), /README\.md in je AI-logboek zegt nog dat Claude niets in deze repo schreef/);
+    const log = () => fs.readFileSync(x.p.abs(`${LOG}/logboek.md`), "utf8");
+    assert.ok(log().includes(`| ${KLASSEN} | 0 | uitbesteed (Claude bouwde, de student controleert): \`Domain/User.cs\` (Gebruikers, 2 regel(s)), goedgekeurd in ${PR()} |  |`), log());
     x.prompt("ok");
-    x.answer("Verder.");
-    assert.equal((fs.readFileSync(x.p.abs(`${LOG}/logboek.md`), "utf8").match(/door Claude gebouwd/g) ?? []).length, 1, "once");
+    assert.doesNotMatch(x.msg(x.answer("Verder.")), /README\.md/, "once");
+    assert.equal((log().match(/uitbesteed/g) ?? []).length, 1, "once");
   });
 });
 
-test("#87 a due review gives the part back to the learner, and without the approval text level 2 is level 1", () => {
-  const due = { level: "L4", ...EARNED, nextReview: "2026-01-01" };
-  run({ levels: { "ood.klassen-properties": due } }, (x) => {
-    graded(x, "add", x.p.root);
-    graded(x, "aiLevel", "2", LEVEL2);
+test("#87 the student finishes a part that Claude wrote some of: no second task, and Claude asks what was checked", () => {
+  run({ levels: L4 }, (x) => {
+    assignment(x, [KLASSEN]);
+    gradedPlan(x);
+    x.write("Domain/User.cs", USER);
+    x.prompt(`af: eerste versie van Gebruikers #${KLASSEN}`);
+    assert.equal(x.of("task").length, 1);
+    const more = USER.replace(/}\n$/, "    public string Mail { get; }\n}\n");
+    assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: more })), "allow");
+    x.write("Domain/User.cs", more);
+    assert.match(x.ctx(x.prompt("af: Gebruikers")), /Claude schreef er een deel van: vraag de student in één zin wat die daarvan controleerde/);
+    assert.deepEqual([x.of("task").length, x.work().items[0].parts[0].state], [1, "done"]);
+  });
+});
+
+test("#87 a due review gives the part back to the student", () => {
+  run({ levels: { [KLASSEN]: { level: "L4", ...EARNED, nextReview: "2026-01-01" } } }, (x) => {
+    assignment(x, [KLASSEN]);
     gradedPlan(x);
     assert.match(x.p.cli("skill.mjs", ["work"]).stdout, /jij bouwt: Gebruikers \(klassen-properties, herhaling\)/);
-    assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: USER })), "deny");
-  });
-  run({ levels: { "ood.klassen-properties": { level: "L4", ...EARNED } } }, (x) => {
-    graded(x, "add", x.p.root);
-    const data = x.p.skills();
-    data.settings.graded.aiLevel = 2;
-    fs.writeFileSync(path.join(x.p.learn, "skills.json"), JSON.stringify(data));
-    gradedPlan(x);
-    assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: USER })), "deny");
+    assert.equal(decision(writeUser(x)), "deny");
   });
 });
 
-test("#87 a practice session cannot build in the graded work of another folder", () => {
-  run({ levels: { "ood.klassen-properties": { level: "L4", ...EARNED } }, files: { "elders/Domain/User.cs": "" } }, (x) => {
-    graded(x, "add", x.p.abs("elders"));
-    graded(x, "aiLevel", "2", LEVEL2);
+test("#87 a practice session cannot build in the graded work of another folder with a part of its own", () => {
+  run({ levels: L4, files: { "elders/Domain/User.cs": "" } }, (x) => {
+    x.p.cli("skill.mjs", ["setting", "graded", "add", x.p.abs("elders")]);
+    approve(x, [KLASSEN], { root: x.p.abs("elders") });
     x.prompt("werk: Eigen project");
-    x.answer('[onderdeel "Scherm" #ood.klassen-properties "Web/**"]');
+    x.answer(`[onderdeel "Scherm" #${KLASSEN} "Web/**"]`);
     x.prompt("ja, klopt");
     assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Web/View.cs"), content: USER })), "allow");
     assert.equal(decision(x.guard("Bash", { command: "dotnet build" })), "allow", "its own project");

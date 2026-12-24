@@ -12,7 +12,9 @@ export { t, setLanguage, language };
 export { HOST, HOST_DIR, hostText, cliPath };
 
 // The core lives in <project>/.claude/core/ (next to .claude/hooks/), so the project is two levels up.
-// LEERHARNAS_ROOT and LEERHARNAS_DATA only exist for testing (a temporary project and data).
+// LEERHARNAS_ROOT names the project otherwise: in the tests (a temporary project), and in a folder with the shared
+// install (review of 24 Dec 2026), whose stubs in .claude/hooks/ set it before they start the code in
+// ~/.claude/leerharnas/harness/. LEERHARNAS_DATA only exists for testing. The guard refuses both in commands.
 export const ROOT = process.env.LEERHARNAS_ROOT
   ? path.resolve(process.env.LEERHARNAS_ROOT)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -166,7 +168,7 @@ export function saveSkills(data) {
   keepGraded(data);
 }
 // The setting for graded work, once more in the state folder: when skills.json cannot be read, the guard still knows
-// which folders are graded (guard.mjs). On AI level 1 at most: without the record nobody knows what is on L4. When a record
+// which folders are graded (guard.mjs). Without the record no skill is known, so nothing is delegated then. When a record
 // in another folder is gone as a whole, this project counts as graded: that is what such a record is for (#53).
 const GRADED_COPY = path.join(STATE_DIR, "graded.json");
 export function keepGraded(data) {
@@ -413,21 +415,23 @@ export function isUserHarnessPath(p, { gone = false } = {}) {
 
 // ---- Graded work (setup of 13 Nov, #49, #50, #54) ----
 // OER art. 7.11, AI level 1: GenAI as an aid ("to generate ideas or bring structure"), never as the maker of
-// the work. settings.graded = { paths, aiLevel, maxRung, logDir }:
+// the work. settings.graded = { paths, aiLevel, maxRung, logDir, teacher, planFiles, approvals }:
 // - paths: absolute paths or globs; a relative one is relative to this project. A path without * or ? is a
 //   folder (or file) with everything under it. The guard tests them always, also outside this project (#54).
 // - aiLevel 1 (default): the hint ladder up to maxRung (default and at most 4, never a worked solution).
 //   aiLevel 0: no help on this work at all.
-//   aiLevel 2 (review of 24 Dec, #87): as level 1, and Claude may build a part of which the learner has every skill on
-//   L4, after the learner confirmed that part. Only with `approval`: who of the examiners approved it, and when. Without
-//   that text level 2 is level 1. The approval is for the paths that were there when it was given (approvedPaths): an
-//   assignment that is added later starts on level 1.
 // - logDir: where the AI-use log goes (#50). Default: <the assignment>/ai-verantwoording (en: ai-use).
+// - teacher: the GitHub user name of the teacher (gray zone of 24 Dec 2026). When set, only an approval of this
+//   teacher counts for Delegate (core/delegate.mjs).
+// - planFiles: the planning files the student points out (paths or globs, relative to this project): with the rule
+//   graded.order.planning Claude may write there.
+// - approvals: another path for the approvals file of Delegate (default: goedkeuringen.json in logDir).
 // - keys: the name of each path in the events and the parts of the work ("graded:makerlab"), given when the path was added.
 //   Two assignments can have the same folder name, and a name is never given twice.
-// With more than one assignment, the one this project is in comes first: its name, level and log count. One path can also
-// cover several projects (a folder with the repos of a year): then each project is an assignment of its own.
-// On level 0 and 1 Claude writes nothing in these paths, at no level of a skill. Only the hooks write the log.
+// With more than one assignment, the one this project is in comes first: its name and log count, and so do its approvals.
+// One path can also cover several projects (a folder with the repos of a year): then each project is an assignment of its own.
+// Claude writes nothing in these paths, at no level, except the gray zone of the settings page (core/grayzone.mjs) and
+// Delegate (core/delegate.mjs). Only the hooks write the log.
 
 // An absolute path with forward slashes, as a shell sees it: ~ and $HOME are the home folder, and on
 // Windows /c/... is C:/...
@@ -486,7 +490,7 @@ function projectIn(base, dir) {
   return dir;
 }
 // The graded setting, checked: null when it is off or has no paths. `list` has the assignments, the one of this project
-// first: { path, base, key, name, logDir, aiLevel, res }. The other fields are those of the first one.
+// first: { path, base, key, name, logDir, res, project? }. logDir, bases[0] and paths[0] are those of the first one.
 export function gradedOf(data, root = ROOT) {
   const g = settingsOf(data).graded;
   if (!g || typeof g !== "object" || Array.isArray(g)) return null;
@@ -501,34 +505,44 @@ export function gradedOf(data, root = ROOT) {
   if (here) { list.splice(list.indexOf(here), 1); list.unshift(here); }
   const project = here ? at.map((r) => projectIn(here.base, r)).find(Boolean) ?? null : null;
   if (project) { here.key = `${here.key}/${slug(project.slice(here.base.length))}`; here.name = lastPart(project); here.project = project; }
-  const approval = typeof g.approval === "string" && g.approval.trim().length >= 10 ? g.approval.trim().slice(0, 300) : null;
-  const approved = (Array.isArray(g.approvedPaths) ? g.approvedPaths : []).filter((x) => typeof x === "string" && x.trim()).map((x) => gradedPath(x));
-  const yes = (p) => approved.some((x) => samePath(x, p));
-  const want2 = String(g.aiLevel) === "2" && approval;
   const logDir = typeof g.logDir === "string" && g.logDir.trim() ? gradedPath(g.logDir) : null;
-  for (const x of list) {
-    x.aiLevel = String(g.aiLevel) === "0" ? 0 : want2 && (yes(x.path) || (x.project && yes(x.project))) ? 2 : 1;
-    x.logDir = logDir ?? `${x.base}/${t("graded.dirName")}`;
-  }
-  const { aiLevel } = list[0];
+  for (const x of list) x.logDir = logDir ?? `${x.base}/${t("graded.dirName")}`;
+  const aiLevel = String(g.aiLevel) === "0" ? 0 : 1;
   const want = Number(g.maxRung);
   const maxRung = aiLevel === 0 ? 0 : g.maxRung != null && Number.isInteger(want) && want >= 0 && want <= 4 ? want : 4;
-  return { list, paths: list.map((x) => x.path), bases: list.map((x) => x.base), here: Boolean(here), aiLevel, maxRung, logDir: list[0].logDir,
-    res: [...list.flatMap((x) => x.res), ...list.flatMap((x) => matchersOf(x.logDir))], approval, approvedAt: typeof g.approvedAt === "string" ? g.approvedAt : null };
+  const teacher = typeof g.teacher === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(g.teacher) ? g.teacher : null;
+  const planFiles = (Array.isArray(g.planFiles) ? g.planFiles : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 20).map((x) => gradedPath(x));
+  const approvals = typeof g.approvals === "string" && g.approvals.trim() ? gradedPath(g.approvals) : null;
+  const G = { list, paths: list.map((x) => x.path), bases: list.map((x) => x.base), here: Boolean(here), aiLevel, maxRung, logDir: list[0].logDir, teacher, planFiles, approvals };
+  // The logs and the approvals are in it too, also when they are elsewhere: Claude may never approve a delegation itself.
+  return { ...G, res: [...list.flatMap((x) => x.res), ...hooksOnly(G)] };
 }
-// The paths an approval of now is for, as they are stored: absolute, because "." is another folder in another project. When
-// this project is one of several inside a path, only this project.
-export const approvedNow = (data, root = ROOT) => (gradedOf(data, root)?.list ?? []).map((x) => x.project ?? x.path);
-// The assignments a path is in, the deepest first.
-function assignmentsAt(G, p, cwd = ROOT) {
-  if (!G || !p) return [];
+// What only the hooks and the student write: the AI-use logs (with the approvals of Delegate next to them), and the
+// approvals file when the setting names another one.
+const hooksOnly = (G) => [...new Set(G.list.map((x) => x.logDir))].flatMap(matchersOf).concat(G.approvals ? matchersOf(G.approvals) : []);
+
+// Is this file a planning file the student pointed out (settings.graded.planFiles)? Never the AI-use log.
+export function isPlanFile(G, file, cwd = ROOT) {
+  if (!G?.planFiles?.length || !file) return false;
+  const a = absPath(file, cwd);
+  const real = realPath(a).split(path.sep).join("/");
+  if (hooksOnly(G).some((re) => re.test(a) || re.test(real))) return false;
+  return G.planFiles.some((p) => (GLOB_CHAR.test(p) ? globToRegex(p).test(a) : samePath(a, p)));
+}
+
+// Only the AI-use log of graded work. The rules of graded work can be changed on the settings page (23 Dec 2026);
+// with graded.no-write off Claude may write the work itself, but never the log (graded.ai-log is locked).
+export function gradedLogOnly(G) {
+  if (!G) return null;
+  const dirs = [...new Set(G.list.map((x) => x.logDir))];
+  return { ...G, paths: dirs, bases: dirs, res: hooksOnly(G) };
+}
+// The assignment a path is in: the deepest one, so a folder inside an assignment can be an assignment with its own approvals.
+export function gradedAt(G, p, cwd = ROOT) {
+  if (!G || !p) return null;
   const a = absPath(p, cwd), real = realPath(a).split(path.sep).join("/");
-  return G.list.filter((x) => [a, `${a}/__probe__`, real, `${real}/__probe__`].some((s) => x.res.some((re) => re.test(s)))).sort((x, y) => y.base.length - x.base.length);
+  return G.list.filter((x) => [a, `${a}/__probe__`, real, `${real}/__probe__`].some((s) => x.res.some((re) => re.test(s)))).sort((x, y) => y.base.length - x.base.length)[0] ?? null;
 }
-export const gradedAt = (G, p, cwd = ROOT) => assignmentsAt(G, p, cwd)[0] ?? null;
-// The AI level of a path: the lowest of the assignments it is in, so an approved folder opens nothing in a stricter one
-// inside it. A path that no assignment names has the level of the first one.
-export const aiLevelAt = (G, p, cwd = ROOT) => { const l = assignmentsAt(G, p, cwd); return l.length ? Math.min(...l.map((x) => x.aiLevel)) : G.aiLevel; };
 
 // Is p (relative to cwd) graded work, or the AI-use log? The record itself (learningDir, with the diary) is not.
 export function isGradedPath(data, p, cwd = ROOT, G = gradedOf(data)) {
@@ -1094,7 +1108,12 @@ export function pickSession(family = null, data = null) {
 export const latestSessionId = () => pickSession();
 
 // One line that cannot be read (a half line after a crash or a full disk) must not hide all the other ones.
+// The same file is read many times in one hook: it is parsed again only after it changed.
+let eventsMemo = null;
+export const eventsStamp = () => { try { const s = fs.statSync(EVENTS_FILE); return `${s.size}:${s.mtimeMs}`; } catch { return ""; } };
 export function readEvents() {
+  const key = eventsStamp();
+  if (key && eventsMemo?.key === key) return [...eventsMemo.list];
   let text = "";
   try { text = fs.readFileSync(EVENTS_FILE, "utf8"); } catch { return []; }
   const out = [];
@@ -1102,7 +1121,8 @@ export function readEvents() {
     if (!l.trim()) continue;
     try { const e = JSON.parse(l); if (e && typeof e === "object") out.push(e); } catch { /* skip this line */ }
   }
-  return out;
+  eventsMemo = { key, list: out };
+  return [...out];
 }
 
 // Returns whether the event was written. Logging must never break a hook. A half line at the end of the file is closed
@@ -1255,6 +1275,9 @@ export function evidenceTasks(ids, { assume = [] } = {}) {
   }
   return out;
 }
+// The explained tasks of this skill that were done without any help about it (#83): also a task about something else that
+// used it (#84).
+export const soloTasks = (ids) => evidenceTasks(new Set(ids)).filter((x) => withRung(x, 0));
 // The concept of the highest hint, when it is another skill than the task's own: the explanation is about it (#28),
 // so an approved explanation covers it too.
 export const hintConcepts = (task) => (Number(task?.maxRung) > familyRungOf(task)
@@ -2061,7 +2084,7 @@ export function diaryHasSession(sid, { all = false } = {}) {
 // Was there work in a session that a diary entry should cover (review of 13 Nov, night, #56)? A task, help,
 // graded work, a refused "af:", or at least 10 active minutes.
 const WORK_EVENTS = new Set(["task", "rung-mark", "hint-unlock", "review-help", "concept-help", "task-explained", "graded-session",
-  "transfer-start", "af-refused", "graded-tooling"]);
+  "transfer-start", "af-refused", "graded-tooling", "graded-gray", "graded-delegate"]);
 export function sessionWork(sid, st = null, events = readEvents()) {
   const kinds = [...new Set(events.filter((e) => e.session === sid && WORK_EVENTS.has(e.type)).map((e) => e.type))];
   const minutes = Math.round((Number(st?.activeMs) || 0) / 60000);
@@ -2098,7 +2121,7 @@ export function catchUpSessions(data, currentSid, { days = 7, limit = 1, now = D
     if (!last || now - last > days * 86400000 || (!st.endedAt && now - last < idle)) continue;
     const w = sessionWork(sid, st, events);
     if (!w.has || diaryHasSession(sid, { all: true })) continue;
-    out.push({ sid, last, minutes: w.minutes, kinds: w.kinds });
+    out.push({ sid, last, minutes: w.minutes, kinds: w.kinds, graded: Boolean(st.graded) });
   }
   return out.sort((a, b) => b.last - a.last).slice(0, limit);
 }

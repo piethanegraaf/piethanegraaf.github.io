@@ -14,12 +14,17 @@ import {
 } from "../core/lib.mjs";
 import { completeTask, askAbout, titles } from "../core/task.mjs";
 import { ensureBaseline, codeDelta } from "../core/code-skills.mjs";
-import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, previewOffer, builderOf, buildLevel, workOfTask, isInPart } from "../core/work.mjs";
+import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, previewOffer, builderOf, workOfTask, isInPart, claudeLinesIn } from "../core/work.mjs";
 import {
   HINT, SOLUTION, SOLVED_STRONG, SOLVED_WEAK, CODE_CONTEXT, NOT_SOLVED, RESUME, ATTEMPT, CHECKING,
   STUCK, DONT_KNOW, MORE_EXPLANATION, errorSignature, promotionAnswer, microAnswer, isEnd, DONE_PREFIX, confidenceOf, catchUpAnswer,
   WORK_PREFIX, planAnswer, agrees,
 } from "../core/patterns.mjs";
+// The rules per mode from the settings page (core/config.mjs, synced with skill.mjs sync). Without a synced
+// config every rule has its default: the ladder as described in .claude/leerharnas.md.
+import { loadConfig, ruleOn, skillMode, sessionMode } from "../core/config.mjs";
+import { deviations, ruleById, modeList, RULES } from "../core/ruleset.mjs";
+import { delegations, parseDelegation } from "../core/delegate.mjs";
 
 const rungName = (n) => t(`rung.${n}`);
 
@@ -325,11 +330,49 @@ if (G && !st.graded) {
   if (why) { st.graded = true; logEvent({ type: "graded-session", why, session: sid }); }
 }
 const graded = Boolean(G && st.graded);
-const ladderLevel = graded ? "L2" : level;
+// The mode of this prompt for the rules of the settings page: in a graded session the column "graded" counts for
+// every rule, otherwise the mode of the skill (placement open, or its effective level).
+const cfg = loadConfig();
+const mode = graded ? "graded" : skillMode(data, skill, level);
+const ladderLevel = graded && ruleOn("graded.ladder", "graded", cfg) ? "L2" : level;
 const cap = graded ? G.maxRung : 4;
-if (graded) {
-  ctx.push(t(G.aiLevel === 0 ? "pg.graded.level0" : "pg.graded", { max: G.maxRung, dir: G.bases.join(", "), log: G.logDir, level: G.aiLevel }));
-  if (G.aiLevel === 2) ctx.push(t("pg.graded.level2"));
+const gated = ruleOn("ladder.gated", mode, cfg);
+const timerOn = ruleOn("ladder.timer", mode, cfg);
+const noSolution = ruleOn("ladder.no-solution", mode, cfg);
+if (graded) ctx.push(t(G.aiLevel === 0 ? "pg.graded.level0" : "pg.graded", { max: G.maxRung, dir: G.bases.join(", "), log: G.logDir, level: G.aiLevel }));
+// graded.ladder off (settings page): the level of the skill decides how Claude helps, under the ceiling of graded work.
+if (graded && ladderLevel !== "L2" && G.aiLevel !== 0) ctx.push(t("pg.graded.ownLevel", { level, max: G.maxRung }));
+// The gray zone of graded work (24 Dec 2026): the choices that are on, and Delegate. A prompt with the word "uitbesteden"
+// names the skills and the files Claude may build in this session (core/delegate.mjs); the guard checks every write. A
+// confirmed part of the work does the same (#86, below).
+if (graded && G.aiLevel === 1 && ruleOn("graded.no-write", "graded", cfg)) {
+  const L = settings.language === "en" ? "en" : "nl";
+  const on = RULES.filter((r) => /^graded\.(order|hand)\./.test(r.id) && ruleOn(r.id, "graded", cfg));
+  ctx.push(on.length ? t("pg.graded.gray", { list: on.map((r) => `${r.title[L]} (${r.id.replace(/^graded\./, "")})`).join(", ") }) : t("pg.graded.grayOff"));
+  if (ruleOn("graded.delegate", "graded", cfg)) {
+    const all = delegations(data, G, { cfg });
+    const asked = parseDelegation(prompt, all.map((d) => ({ id: d.id, title: d.skill?.title ?? "" })));
+    if (asked) {
+      const ok = asked.skills.filter((id) => all.find((d) => d.id === id)?.ok);
+      const prev = st.delegate ?? { skills: [], paths: [] };
+      st.delegate = { skills: [...new Set([...prev.skills, ...ok])].slice(0, 10), paths: [...new Set([...prev.paths, ...asked.paths])].slice(0, 40), at: now };
+      logEvent({ type: "graded-delegate-asked", skills: asked.skills, ok, paths: asked.paths.length, session: sid });
+      if (!asked.skills.length) ctx.push(t("pg.graded.delegateMissing", { why: t("guard.delegate.why.not-named") }));
+      for (const d of all.filter((x) => asked.skills.includes(x.id) && !x.ok)) ctx.push(t("pg.graded.delegateMissing", { why: t(`guard.delegate.why.${d.code}`, { skill: d.id }) }));
+    }
+    const active = all.filter((d) => d.ok);
+    if (active.length) ctx.push(t("pg.graded.delegate", { list: active.map((d) => `${d.id} (${d.approval.pr})`).join(", ") }));
+    if (st.delegate?.skills?.length) ctx.push(t("pg.graded.delegateNamed", { skills: st.delegate.skills.join(", "), paths: st.delegate.paths.join(", ") || "-" }));
+  }
+}
+// Instructions to Claude that the learner changed for this mode (settings page): the line says which.
+{
+  const lang = settings.language;
+  const mine = deviations(cfg.rules).filter((d) => ruleById(d.rule).enforcedBy === "text" && (d.on.includes(mode) || d.off.includes(mode)));
+  if (mine.length) {
+    const lines = mine.map((d) => { const r = ruleById(d.rule); return d.on.includes(mode) ? `+ ${r.title[lang] ?? r.title.nl}: ${r.text[lang] ?? r.text.nl}` : `- ${r.title[lang] ?? r.title.nl}`; });
+    ctx.push(t("pg.settings", { mode: modeList([mode], lang), list: lines.join("\n") }));
+  }
 }
 
 // The first time this session names an exercise: what it is, who does what and what it counts for (#86).
@@ -403,7 +446,7 @@ const changed = wantsHint ? changedSince(since) : [];
 const attempt = textAttempt || changed.length > 0;
 // The stuck timer counts ACTIVE minutes since the last hint: a break does not unlock a rung (setup review 3.5).
 const minutes = st.lastRungAt ? activeMinutesSince(st, st.lastRungActive) : null;
-const timerUp = minutes !== null && minutes >= T;
+const timerUp = timerOn && minutes !== null && minutes >= T;
 const attemptWhy = changed.length ? t("pg.attemptWhy.changed", { files: changed.slice(0, 2).join(", ") })
   : textAttempt ? t("pg.attemptWhy.text") : "";
 // Placement signals (S4): the same error or test outcome twice, and whether there was an own attempt.
@@ -459,7 +502,7 @@ function logAfTask(target, what, part = null) {
     if (delta.known && delta.sinceTask && !delta.n) {
       finishPart(currentWork(data).key, part.name);
       logEvent({ type: "part-done", work: key, part: part.name, session: sid });
-      ctx.push(t("pg.af.partDone", { part: part.name }));
+      ctx.push(t(claudeLinesIn(key, part.name) ? "pg.af.partDoneClaude" : "pg.af.partDone", { part: part.name }));
       return;
     }
   }
@@ -515,11 +558,11 @@ if (doneMatch) {
   if (named) st.activePart = named.name;
   // Once per part: who builds it. Claude may only write a part with every skill on L4 (guard.mjs decides).
   const part = activePart(work, { st });
-  const by = part ? builderOf(data, part, { graded: work.graded }) : null;
+  const by = part ? builderOf(data, part, { at: work.at }) : null;
   if (part && st.partTold !== `${part.name}:${by}`) {
     st.partTold = `${part.name}:${by}`;
-    ctx.push(t(`pg.work.part.${by}`, { name: part.name, files: part.files?.length ? part.files.join(", ") : t("pg.work.noFiles"),
-      skills: part.skills.map((id) => `#${id} ${buildLevel(data, findSkill(data, id), { graded: work.graded })}`).join(", ") }));
+    ctx.push(t(`pg.work.part.${by === "claude" && work.graded ? "delegated" : by}`, { name: part.name, files: part.files?.length ? part.files.join(", ") : t("pg.work.noFiles"),
+      skills: part.skills.map((id) => `#${id} ${effectiveLevel(data, findSkill(data, id))}`).join(", ") }));
   }
 }
 if (solved && skill) {
@@ -639,8 +682,10 @@ if ((wantsHint || asksMore) && !solved && st.transfer?.skill) {
     // Before the unlock (#68): the Stop hook takes the unlock back when Claude gives less ([trede N] lower).
     if (typeof st.bareRung !== "number" && !(st.maxRung > 0)) st.bareRung = 0;
     const before = { rung: st.rung, maxRung: st.maxRung ?? 0, famRung: st.famRung, bareRung: st.bareRung };
-    if (wantsSolution && st.rung >= 4 && !graded) { st.rung = 5; why = t("pg.why.solutionAfter4"); }
+    if (wantsSolution && st.rung >= 4 && !graded && !noSolution) { st.rung = 5; why = t("pg.why.solutionAfter4"); }
     else if (asksMore && st.rung < cap) { st.rung = cap; why = t("pg.why.asksMore"); ceilingOnly = true; }
+    // ladder.gated off (settings page): every rung up to the ceiling is available at once; Claude marks what it gives.
+    else if (!gated && st.rung < cap) { st.rung = cap; why = t("pg.why.ungated"); ceilingOnly = true; }
     else if (placementOpen) { const w = placementWhy(); if (w && below) { st.rung = Math.min(st.rung + 1, cap); why = w; } }
     else if (st.rung === 0) { st.rung = 1; why = t("pg.why.first"); }
     else if ((attempt || timerUp) && below) { st.rung = Math.min(st.rung + 1, cap); why = attempt ? attemptWhy : t("pg.why.stuck", { min: minutes, timer: T }); }
@@ -660,25 +705,28 @@ if ((wantsHint || asksMore) && !solved && st.transfer?.skill) {
       st.lastRungAt = now;
       st.lastRungActive = st.activeMs;
       logEvent({ type: "hint-unlock", skill: skill?.id ?? null, rung: st.rung, reason: why, session: sid });
-      ctx.push(st.rung === 5 ? t("pg.rung5") : ceilingOnly ? t("pg.unlockedUpTo", { rung: st.rung, mark: t("pg.rungMark") })
+      ctx.push(st.rung === 5 ? t("pg.rung5") : ceilingOnly ? t(gated ? "pg.unlockedUpTo" : "pg.ungated", { rung: st.rung, mark: t("pg.rungMark") })
         : t("pg.unlocked", { rung: st.rung, name: rungName(st.rung), why }));
     } else if (st.rung === 5 && !graded) {
       ctx.push(t("pg.rung5reached"));
     } else if (graded && st.rung >= cap) {
       logEvent({ type: "hint-hold", skill: skill?.id ?? null, rung: st.rung, session: sid, graded: true });
       ctx.push(t("pg.graded.cap", { rung: st.rung, name: rungName(st.rung) }));
+    } else if (!gated) {
+      ctx.push(t("pg.ungated", { rung: st.rung, mark: t("pg.rungMark") }));
     } else if (placementOpen) {
       logEvent({ type: "hint-hold", skill: skill?.id ?? null, rung: st.rung, session: sid, placement: true });
       ctx.push(t("pg.holdPlacement", { rung: st.rung, name: rungName(st.rung) }));
     } else {
       const left = Math.max(0, T - (minutes ?? 0));
       logEvent({ type: "hint-hold", skill: skill?.id ?? null, rung: st.rung, session: sid });
-      ctx.push(t("pg.hold", { min: minutes, left, rung: st.rung, name: rungName(st.rung) }));
+      ctx.push(timerOn ? t("pg.hold", { min: minutes, left, rung: st.rung, name: rungName(st.rung) }) : t("pg.holdNoTimer", { rung: st.rung, name: rungName(st.rung) }));
     }
     if (wantsSolution && graded) {
       logEvent({ type: "graded-solution-refused", skill: skill?.id ?? null, rung: st.rung, session: sid });
       ctx.push(t("pg.graded.noSolution", { rung: st.rung, max: cap }));
-    } else if (wantsSolution && st.rung < 5) ctx.push(t("pg.wantsSolution", { rung: st.rung }));
+    } else if (wantsSolution && noSolution) ctx.push(t("pg.noSolution", { rung: st.rung }));
+    else if (wantsSolution && st.rung < 5) ctx.push(t("pg.wantsSolution", { rung: st.rung }));
   } else if (level === "L3") {
     ctx.push((attempt ? t("pg.L3.attempt", { why: attemptWhy }) : t("pg.L3.noAttempt")) + " " + t("pg.L3.tail", { mark: t("pg.rungMark") }));
   } else if (level === "L1") {
@@ -695,11 +743,13 @@ if (RESUME.test(prompt) && st.endRequested) {
 if (ending) {
   st.endRequested = true; st.reflectBlocks = 0;
   logEvent({ type: "end-request", session: sid });
-  ctx.push(t("pg.end", { sid, pending: pending.length ? t("pg.end.pending", { n: pending.length }) : "" }));
+  // session.diary off (settings page): the diary is an offer, not a condition for closing.
+  const diary = ruleOn("session.diary", sessionMode(graded), cfg);
+  ctx.push(t(diary ? "pg.end" : "pg.endNoDiary", { sid, pending: pending.length ? t("pg.end.pending", { n: pending.length }) : "" }));
   // The concepts the learner slipped on in this session come first in the check questions (review of 17 Nov, #80).
   const slips = [...new Set(readEvents().filter((e) => e.type === "concept-help" && e.session === sid).map((e) => e.skill))];
   if (slips.length) ctx.push(t("pg.end.concepts", { list: slips.join(", ") }));
-} else if (!st.nudged && (st.activeMs ?? 0) > 60 * 60000) {
+} else if (!st.nudged && (st.activeMs ?? 0) > 60 * 60000 && ruleOn("session.hour-nudge", sessionMode(graded), cfg)) {
   st.nudged = true;
   ctx.push(t("pg.hour"));
 }

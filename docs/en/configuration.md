@@ -20,13 +20,17 @@ The settings live in `.learning/skills.json`, under `settings`. Change them with
 | `autoDemote` | `false` | Automatic demotion on evidence, with the demotion analyst for a main skill. Only turn it on once the logging has been reliable for a few sessions: `setting autoDemote true`. |
 | `securityAnalyzer` | `false` (`true` in `junior-dotnet` and `security-dotnet`) | `check.mjs` first rebuilds the folder with the security rules of the .NET SDK's analyzers (such as CA2100, CA3001 and CA5394), and lists the warnings. Offline, and without changing your project files. See [For junior developers](for-juniors.md#secure-code-next-to-an-ai-agent). |
 | `dashboardRepo` | none | The absolute path of your clone of the repo with the dashboard, so that `/diary` can update the dashboard from your practice folder. `off` when you do not use the dashboard: then `/diary` does not ask about it. See [After the diary](progress-dashboard.md#after-the-diary). |
-| `graded` | none | Graded work: `{ paths, aiLevel, maxRung, logDir }`. Set it with `setting graded add "<path>"`; see [Graded work](how-it-works.md#graded-work). `aiLevel` 1 (default) gives the hint ladder up to `maxRung` (default and at most 4); `aiLevel` 0 gives no help. At `aiLevel` 2 Claude may build parts of which you have every skill at L4; that needs an approval (`approval`), which you give with `setting graded aiLevel 2 "<who, when, how>"`, and it holds for the paths of that moment (`approvedPaths`). `logDir` defaults to `ai-verantwoording/` in the assignment itself. |
+| `graded` | none | Graded work: `{ paths, aiLevel, maxRung, logDir, teacher, planFiles, approvals, keys }`. Set it with `setting graded add "<path>"`; see [Graded work](how-it-works.md#graded-work). `aiLevel` 1 (default) gives the hint ladder up to `maxRung` (default and at most 4); `aiLevel` 0 gives no help. Every assignment has its own parts, log and approvals: `logDir` defaults to `ai-verantwoording/` in the assignment itself. For the [gray zone](settings-page.md#the-gray-zone-decisions-of-24-december-2026): `teacher` is your teacher's GitHub account (Delegate only counts an approval by that account), `planFiles` the planning files Claude may update (at most 20), and `approvals` another path for the approvals file (default `goedkeuringen.json` or `approvals.json` in `logDir`). The harness writes `keys` itself: a fixed name per path, so tasks and parts stay with their assignment. |
 | `codeExtensions` | `cs, csproj, sln, slnx` | Which files are the learner's code. The OOD map adds `razor, cshtml, sql, yml, yaml`, for a project with a UI, a database and a pipeline. |
 | `codeFiles` | (empty) | Files without a telling extension that are also the learner's work, by name. `*` stands for anything but `/`. The OOD map sets `Dockerfile, appsettings*.json`. |
 | `buildCommands` | `dotnet build/test/run …`, `msbuild` | Regular expressions for commands that build or test. `check.mjs` always counts. |
 | `toolingTerms` | `rider, sdk, nuget …` | Tooling words: "it works" about these is not a finished task. |
 
+| `configRepo` | none | Your private settings repository as `owner/name`, for `skill.mjs sync`. Set it with `setting configRepo <owner>/<name>`, or `off`. See [Settings page](settings-page.md). |
+
 An invalid value falls back to the default, so the guard never lets everything through.
+
+Which rules hold per level and for graded work (the guard, the hint ladder, the diary, the instructions to Claude) you choose on the [settings page](settings-page.md). It keeps them in your own private GitHub repository; `skill.mjs sync` brings them into the practice folder, as a local copy in `.learning/state/config.json`.
 
 ## Claude Code settings
 

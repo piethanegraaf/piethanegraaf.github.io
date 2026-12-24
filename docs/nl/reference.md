@@ -8,9 +8,9 @@ description: "De vijf Claude Code-hooks van de leerharnas, elk commando van skil
 
 | Event | Script | Wat het doet |
 |---|---|---|
-| `SessionStart` | `session-start.mjs` | Zet het register, open uitleg en doorstroomvoorstellen in de context, en vraagt naar je doel. Een open voorstel zie je ook zelf, in de melding bij de start. Open uitleg van eerdere sessies vervalt hier. Herhalingen noemt hij niet. Na een eerste export naar het dashboard meldt hij ook wat er sindsdien nieuw is (zie `since-export`), behalve als `dashboardRepo` op `off` staat. Voor een eerdere sessie met werk die zonder dagboek sloot, biedt hij één keer een inhaaldagboek aan. In het beoordeelde project noemt hij de bestanden die sinds de vorige sessie zijn gewijzigd, met hun vaardigheid (via `paths` of via de inhoud). |
+| `SessionStart` | `session-start.mjs` | Zet het register, open uitleg en doorstroomvoorstellen in de context, en vraagt naar je doel. Een open voorstel zie je ook zelf, in de melding bij de start. Open uitleg van eerdere sessies vervalt hier. Herhalingen noemt hij niet. Na een eerste export naar het dashboard meldt hij ook wat er sindsdien nieuw is (zie `since-export`), behalve als `dashboardRepo` op `off` staat. Voor een eerdere sessie met werk die zonder dagboek sloot, biedt hij één keer een inhaaldagboek aan. In het beoordeelde project noemt hij de bestanden die sinds de vorige sessie zijn gewijzigd, met hun vaardigheid (via `paths` of via de inhoud). Met de gedeelde installatie zegt hij wanneer de regels van de map achterlopen op de gedeelde code. |
 | `UserPromptSubmit` | `prompt-gate.mjs` | Herkent de vaardigheid, bepaalt of er een nieuwe trede bij mag, logt afgeronde taken en vraagt om uitleg. Zet het niveau als jij een voorstel bevestigt met "ja, doorzetten", en voegt een microvaardigheid toe als jij een voorstel bevestigt met "ja, toevoegen". Tijdens een transfertaak ontgrendelt geen trede. Berichten van agents, notificaties en systeemherinneringen tellen niet als jouw woorden. Logt je eerste bericht als het plan (`plan`) en een getal na Claude's "(1–5)" als je zelfvertrouwen (`confidence`). Een bericht dat begint met `af: <onderdeel>` (of `done: <part>`) logt een taak, net als `done`. Een stopverzoek herkent hij aan het begin van een bericht ("klaar", "stoppen") en, in een kort bericht, aan het eind ("ik wil stoppen", "laten we afronden"). |
-| `PreToolUse` | `guard.mjs` | Blokkeert schrijven, verwijderen, bouwen en testen van code op L1–L3 (op L1 laat hij een schrijfactie door die de `TODO(human)`-gaten houdt), en elke wijziging aan het register, de state en de harnas zelf. Een shell-commando beoordeelt hij per los commando, op het programma dat draait. `eval`, `iex` en `Invoke-Expression` weigert hij altijd. Eén programma laat hij bewust toe: de dashboardexport `node <repo>/harness/export.mjs <oefenmap>`, die in de oefenmap alleen `last-export.json` schrijft (niet met `--out` in de oefenmap). In beoordeeld werk laat hij alleen vaste tooling toe (`dotnet new` met sln/console/classlib/nunit/xunit/gitignore, `dotnet sln add`, `dotnet add reference\|package`, `git init`, `git remote add`, `git branch -m`, `mkdir`, `scaffold.mjs arc42`), en die logt hij; git-commando's die alleen lezen (`status`, `log`, `remote -v`, `branch --show-current` …) mogen altijd. Een subcommando van `skill.mjs` beoordeelt hij op de geparseerde woorden (alleen `list`, `status` en `since-export`), en een ander hookscript mag Claude niet zelf draaien. Hele mappen van de harnas en het register, mappen van beschermde code, links en de bestanden op gebruikersniveau (`~/.claude/settings.json`, `~/.claude/leerharnas/`) vallen er ook onder. Zie de [securityreview van 13 november](https://github.com/piethanegraaf/piethanegraaf.github.io/blob/main/research/security-review-2026-11-13.md). |
+| `PreToolUse` | `guard.mjs` | Blokkeert schrijven, verwijderen, bouwen en testen van code op L1–L3 (op L1 laat hij een schrijfactie door die de `TODO(human)`-gaten houdt), en elke wijziging aan het register, de state en de harnas zelf. Een shell-commando beoordeelt hij per los commando, op het programma dat draait. `eval`, `iex` en `Invoke-Expression` weigert hij altijd. Eén programma laat hij bewust toe: de dashboardexport `node <repo>/harness/export.mjs <oefenmap>`, die in de oefenmap alleen `last-export.json` schrijft (niet met `--out` in de oefenmap). In beoordeeld werk laat hij alleen vaste tooling toe (`dotnet new` met sln/console/classlib/nunit/xunit/gitignore, `dotnet sln add`, `dotnet add reference\|package`, `git init`, `git remote add`, `git branch -m`, `mkdir`, `scaffold.mjs arc42`), en die logt hij; git-commando's die alleen lezen (`status`, `log`, `remote -v`, `branch --show-current` …) mogen altijd. Een subcommando van `skill.mjs` beoordeelt hij op de geparseerde woorden (alleen `list`, `status` en `since-export`), en een ander hookscript mag Claude niet zelf draaien. Staat `configRepo` ingesteld, dan weigert hij ook commando's die je instellingenrepo schrijven, klonen of verwijderen, en `gh auth token`. Hele mappen van de harnas en het register, mappen van beschermde code, links en de bestanden op gebruikersniveau (`~/.claude/settings.json`, `~/.claude/leerharnas/`) vallen er ook onder. Zie de [securityreview van 13 november](https://github.com/piethanegraaf/piethanegraaf.github.io/blob/main/research/security-review-2026-11-13.md). Hij weigert een commando dat `LEERHARNAS_ROOT`, `LEERHARNAS_DATA` of `LEERHARNAS_HOST` noemt (een regel die alleen leest mag), en het direct starten van de gedeelde code van `--shared`. |
 | `Stop` | `reflect-gate.mjs` | Verwerkt de markers in Claude's antwoord, controleert je uitleg, de transfertaak en het oordeel van de demotie-analist, en vraagt om het dagboek als je wilt stoppen. Haalt een uitleg een doorstroomcriterium, dan laat hij je meteen het voorstel zien. Hij toont ook een voorstel voor een microvaardigheid, als Claude erom vraagt en deze sessie het bewijs heeft. Na het dagboek vervalt wat nog open staat. Bij beoordeeld werk schrijft hij het AI-logboek, met een regel per toegestaan tooling-commando, en zet hij jouw eigen woorden in de laatste kolom (`[logboek "…"]`). |
 | `SessionEnd` | `session-end.mjs` | Noteert wanneer de sessie eindigde en of er werk was zonder dagboek, voor het inhaaldagboek bij de volgende start. Vraagt en blokkeert niets. |
 
@@ -43,8 +43,10 @@ In [opencode](opencode.md) (experimenteel) draaien dezelfde scripts via een plug
 | `correct <taak-id> schrap "reden"` | Eén taak schrappen. |
 | `override <id\|*> <minuten> "reden"` | Tijdelijk toestaan dat Claude code schrijft (hooguit 240 minuten, gelogd). |
 | `setting <sleutel> <waarde>` | `examDate`, `stuckTimerMinutes`, `idleMinutes`, `defaultLevel`, `course`, `language`, `autoDemote`, `securityAnalyzer`, `dashboardRepo` (het absolute pad van je clone van de repo met het dashboard, of `off`), en `codeExtensions` en `codeFiles` als lijst met komma's. Voor opencode ook `allowedMcp` (MCP-tools die de guard doorlaat: namen, een server of `*`) en `sessionGapMinutes` (na hoe lang een stille sessie als gesloten telt voor het inhaaldagboek; standaard `idleMinutes`). Zie [Configuratie](configuration.md). |
-| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude niets schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`. Met `aiLevel 2 "<wie, wanneer, hoe>"` mag Claude onderdelen bouwen waarvan je elke vaardigheid op L4 hebt; dat kan alleen met een ingevuld akkoord, en alleen voor de paden van dat moment. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
+| `setting graded add\|remove "<pad>"` | Beoordeeld werk: de paden (absoluut, of relatief aan het project) waar Claude geen inhoud schrijft en de hintladder tot trede 4 gaat. Ook `setting graded maxRung 0..4`, `aiLevel 0\|1`, `logDir "<pad>"` en `off`, en voor de grijze zone `teacher <GitHub-account>\|off`, `plan add\|remove "<pad>"` en `approvals "<absoluut pad>"\|off`. `status` toont de goedkeuringen van Uitbesteden en de regels die niet tellen. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk). Gelogd als het event `setting`. |
 | `paths <id> add|remove "<glob>"` | Welke opdrachtmappen bij een vaardigheid horen, bijvoorbeeld `paths ood.associaties add "ood-opdrachten-01/09-*/**"`. De map bepaalt de vaardigheid van een taak en het niveau dat de guard gebruikt. Niet voor een microvaardigheid: die gebruikt het niveau van de hoofdvaardigheid. Heeft een andere vaardigheid hetzelfde pad, dan waarschuwt hij. Gelogd als event `paths`. |
+| `setting configRepo <eigenaar>/<naam>\|off` | Je privé-instellingenrepo van de [instellingenpagina](settings-page.md). Een GitHub-URL werkt ook. Het event `setting` noemt hem niet. |
+| `sync`, `sync --from <bestand>\|- [--yes]` | De regels per modus van de [instellingenpagina](settings-page.md). Zonder `--from`: de instellingen die gelden, en het commando dat nieuwe ophaalt. Met `--from`: controleert een `config.json` (een bestand, of `-` voor stdin van `gh api …`) en toont elke wijziging; `--yes` neemt het over (de lokale kopie `state/config.json`, het event `config-sync`, regels in het AI-logboek voor wijzigingen van beoordeeld werk, het blok in `.claude/leerharnas.md`). De harnas zelf gaat nooit online. Claude mag het niet draaien. |
 | `replay <transcript.jsonl> [--dry-run]`, `replay --opencode <export.json>` | Herstelt uitleggen die in de chat zijn goedgekeurd maar niet gelogd. Bewaar voor opencode de sessie eerst met `opencode session export <id>`. Hij zoekt de markers `[uitleg-ok <tid>]` en controleert jouw bericht met dezelfde check als de Stop-hook. Alleen wat beide sleutels haalt, telt, met bron `replay`. |
 
 In het Engels kan ook `correct <taak-id> rung …` en `correct <taak-id> void …`.
@@ -81,6 +83,7 @@ Draait `dotnet test` met een trx-logger en toont een korte samenvatting. Een tes
 | `[transfer-ok <id>]` / `[transfer-nee <id>]` (`[transfer-no <id>]`) | De transfertaak is gehaald of niet. `ok` telt alleen zonder hulp sinds de start, en als jouw laatste bericht dezelfde check haalt als een uitleg. |
 | `[controlevraag <id> goed\|half\|open]` / `[check-question <id> right\|half\|open]` | De uitkomst van een controlevraag aan het eind van de sessie, over de vaardigheid `id`. Gelogd als `check-question`: bewijs voor een voorstel voor een microvaardigheid, nooit voor een niveau. |
 | `[logboek "<tekst>"]` / `[log "<text>"]` | Beoordeeld werk: jouw eigen woorden voor de laatste kolom van het AI-logboek. De Stop-hook schrijft ze alleen als ze letterlijk deel zijn van jouw bericht, en alleen in de lege regels van deze sessie (`[logboek <8 tekens van een sessie-id> "<tekst>"]` bij een inhaaldagboek). |
+| `[grijs <id>]` / `[gray <id>]` | Beoordeeld werk: hulp van de grijze zone die in de chat blijft, zoals `[grijs hand.translate]`. De Stop-hook zet een regel in het AI-logboek; staat de keuze uit op de instellingenpagina, dan staat dat in de regel. Alleen ids van Ordenen en Handwerk. |
 | `<!-- sessie: <id> -->` / `<!-- session: <id> -->` | In het dagboek: de entry van deze sessie. |
 
 ## Skills
@@ -176,6 +179,25 @@ En van de review van 13 november 2026, 's avonds (de eerste sessies aan de eindo
 | `check-question` | De uitkomst van een controlevraag: `right`, `half` of `open`. |
 | `log-filled`, `log-fill-refused` | Je eigen woorden kwamen in de laatste kolom van het AI-logboek (`rows`), of de tekst was niet letterlijk van jou. |
 
+En van de instellingenpagina van 23 december 2026:
+
+| Event | Betekenis |
+|---|---|
+| `config-sync` | `skill.mjs sync --yes` nam nieuwe instellingen over: de `changes` (regel, modus, van, naar), de `hash` van de instellingen en de `source` (`file` of `stdin`). |
+| `diary-optional` | De sessie sloot zonder op het dagboek te wachten, omdat de regel `session.diary` uit staat. |
+
+En van de grijze zone van beoordeeld werk (24 december 2026):
+
+| Event | Betekenis |
+|---|---|
+| `graded-gray` | De guard liet een handeling van de grijze zone door: de `rule` (zoals `graded.order.rename`), `what` (het bestand of commando, met `~` voor de thuismap), de soort, en bij een hernoeming de namen met van wie ze zijn (`names`). Het krijgt een regel in het AI-logboek. Staat `graded.no-write` uit, dan staat elke schrijfactie hier met die regel. |
+| `graded-delegate` | De guard liet een wijziging door voor een uitbestede vaardigheid: `skill` (of meer, `skills`), `pr` (de goedkeurende pull request), `what`, en bij een bestand het onderdeel (`part`) en het aantal regels (`lines`); `ask: true` voor een actie in de cloud die jou eerst vroeg. |
+| `graded-delegate-asked` | Je vroeg om Uitbesteden in een prompt: de vaardigheden die tellen (`skills`) en de bestanden die je noemde. |
+| `graded-logged` | De guard schrijft alleen events; een `row` erin noemt de opdracht. Zoveel van die events (`n`) van een opdracht (`key`) hebben hun regel in het AI-logboek. |
+| `graded-readme-note` | De student hoorde één keer dat de `README.md` van het AI-logboek nog zegt dat Claude niets schreef, terwijl dat niet meer klopt. |
+
+Hoe de guard de grijze zone controleert: een hernoeming verandert alleen namen (overal hetzelfde, geen sleutelwoord, in een naam die nog niet in het bestand stond); opmaken alleen witruimte en de volgorde van de usings; weghalen alleen hele, gebalanceerde regels; verplaatsen alleen de namespace, of hele members in een andere volgorde; een nieuw bestand alleen code die al in een bestand van de opdracht staat; een test-ID alleen `Category`, `Property` of `Trait` met een tekst; een csproj alleen vaste eigenschappen; een tekst alleen de opmaak (dezelfde woorden, plus een inhoudsopgave) of tikfouten. Bij Uitbesteden bepaalt de soort vaardigheid welke bestanden tellen: code, tests, diagrammen, een pipeline of git; verslagtekst nooit, alleen het diagram in een Markdown-bestand. En in de regels die Claude toevoegt of weghaalt, mag geen vaardigheid zitten die niet is uitbesteed.
+
 En van de review van 24 december 2026 (werk, onderdelen en uitbesteden):
 
 | Event | Betekenis |
@@ -186,9 +208,8 @@ En van de review van 24 december 2026 (werk, onderdelen en uitbesteden):
 | `work-set`, `work-closed` | Je zei waar je aan werkt (`werk: …`), of dat het klaar is. |
 | `parts-offered`, `parts-confirmed`, `parts-rejected` | De harnas toonde een verdeling, jij bevestigde haar met "ja, klopt", of de Stop-hook weigerde een marker (met de reden). |
 | `part-done` | Een onderdeel is af. |
-| `claude-write` | Claude schreef een bestand (`file`, `lines`), en in welk onderdeel van welk werk (`part`, `work`). Met `row` krijgt het een regel in het AI-logboek van die opdracht. |
-| `graded-logged` | Zoveel van die events (`n`) van een opdracht (`key`) hebben hun regel in het AI-logboek. |
-| `delegated` | Een onderdeel dat Claude bouwde, met vaardigheden op L4 (`skills`, `lines`, `files`). Geen taak, en er is geen uitleg nodig. |
+| `claude-write` | Claude schreef een bestand (`file`, `lines`), en in welk onderdeel van welk werk (`part`, `work`). Bij een onderdeel dat Claude zelf bouwt staat `built: true`, en in beoordeeld werk `graded` (de uitbestede vaardigheden en de pull request). |
+| `delegated` | Sinds de vorige taak veranderde alleen Claude de code (`skills`, `lines`, `files`). Geen taak, en er is geen uitleg nodig. |
 
 ## Bestanden
 
@@ -200,6 +221,7 @@ En van de review van 24 december 2026 (werk, onderdelen en uitbesteden):
   diary/JJJJ-MM-DD.md
   state/             events.jsonl, tests.json, session-*.json, overrides.json,
                      last-export.json (moment en totalen van de laatste dashboardexport),
+                     config.json (de lokale kopie van de instellingenpagina, geschreven door skill.mjs sync),
                      work.json (je werk en de onderdelen; gaat nooit met namen naar het dashboard),
                      code-*.json en code-*.claude.jsonl (vingerafdrukken van coderegels, om te zien wat er in
                      een taak zat en welke regels van Claude zijn),
@@ -214,14 +236,14 @@ oefeningen/
   01-sql-search/ … 08-ai-review-orders/   elk een xUnit-project, met README.md
 ```
 
-In de repo van beoordeeld werk (alleen de hooks schrijven hier):
+In de repo van beoordeeld werk (alleen de hooks schrijven hier; `goedkeuringen.json` schrijf jij):
 
 ```text
 ai-verantwoording/
   README.md          AI-niveau, de ladder, APA-verwijzing, hoe de export tot stand komt (één keer geschreven)
   logboek.md         een regel per antwoord; de laatste kolom vul je zelf in
   sessies/<datum>-<sessie>.md   je prompts en de tekst van Claude, zonder tooluitvoer
-  niveau-2.md        alleen op AI-niveau 2: het akkoord, en wat Claude mag bouwen
+  goedkeuringen.json   de goedkeuringen van Uitbesteden, via een pull request die je docent mergede
 .claude/leerharnas.local.json   het register van een andere map (install.mjs --learning-dir); niet in git
 ```
 
@@ -234,15 +256,26 @@ Met de poort op gebruikersniveau (`install.mjs <map> --user-guard`):
 ~/.claude/CLAUDE.md                    een blok tussen <!-- leerharnas:graded:start/end -->
 ```
 
+Met de gedeelde installatie (`install.mjs <map> --shared`):
+
+```text
+~/.claude/leerharnas/harness/          de code, één keer per gebruiker: hooks/, hooks/i18n/, core/, hosts/opencode/messages.mjs
+~/.claude/leerharnas/harness/leerharnas.json   een vingerafdruk per bestand, en de hash van de code
+~/.claude/leerharnas/folders.json      de mappen die haar gebruiken
+<map>/.claude/hooks/*.mjs              een verwijsbestand per script dat start (negen), zonder pad van de computer
+<map>/.claude/leerharnas.json          ook shared: true en codeHash, de hash van de code waarmee haar regels geschreven zijn
+```
+
 ## Scripts in deze repository
 
 | Script | Wat |
 |---|---|
-| `harness/install.mjs` | Installeren en bijwerken. Met `--user-guard` ook de poort op gebruikersniveau voor beoordeeld werk. Zie [Installeren](install.md). |
+| `harness/install.mjs` | Installeren en bijwerken. Met `--user-guard` ook de poort op gebruikersniveau voor beoordeeld werk. Met `--shared` de code één keer per gebruiker, met `--copy` terug naar een kopie in de map. Zie [Installeren](install.md). |
 | `harness/hooks/scaffold.mjs` | `arc42 <map> --from <zip> [--lang nl\|en] [--with-help]`: het officiële arc42-sjabloon (release 2026.10.19, GitHub Markdown, één bestand per hoofdstuk), uit een zip die eerst gedownload is (zonder `--from` toont hij de link en het `curl`-commando), gecontroleerd met een vaste sha256 en ongewijzigd uitgepakt in een nieuwe of lege map. Hij heeft geen netwerkcode. Geïnstalleerd als `.claude/hooks/scaffold.mjs`; in beoordeeld werk laat de guard alleen die kopie toe. |
 | `harness/hooks/commit-log.mjs` | `[--push] [--dry-run]`: commit de AI-verantwoording (`settings.graded.logDir`) en niets anders, met een vaste tekst (#64). Hij weigert als er al iets anders klaarstaat, en pusht alleen als die commit de enige is die nog niet op de remote staat. Na `/diary` en een "ja" van de student draait Claude hem; in beoordeeld werk laat de guard alleen de kopie in `.claude/hooks/` toe, en hij komt als tooling in het logboek. |
 | `harness/user/graded-gate.mjs` | De poort op gebruikersniveau (#61), geïnstalleerd door `install.mjs --user-guard`. |
 | `harness/export.mjs` | Voortgang exporteren voor het dashboard, met privacyfilters. Schrijft ook `.learning/state/last-export.json` in de oefenmap. Vanuit een oefensessie laat de guard hem bewust toe. Zie [Configuratie en privacy](configuration.md). |
 | `harness/security-check.mjs` | De controle vóór alles wat online gaat. |
+| `harness/settings-copy.mjs` | Schrijft de kopieën van de regelcatalogus voor de instellingenpagina (`site-src/settings/ruleset.js`) en het JSON Schema. Draai het na een wijziging in `harness/core/ruleset.mjs`; `--check` meldt alleen. |
 | `harness/demo.mjs` | De demo-data voor het dashboard opnieuw maken. |
 | `node --test "test/*.test.mjs"` (in `harness/`) | De tests. |

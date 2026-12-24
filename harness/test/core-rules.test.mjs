@@ -85,8 +85,8 @@ test("events: a ToolRequested event becomes guard requests with the same decisio
   assert.equal(guard(toGuardRequests({ kind: "read", sid: "s1" })[0]).decision, "allow");
 });
 
-// AI level 2 (review of 24 Dec, #87): a final deny cannot be lifted per part, so there the hook decides, except for the log.
-test("static rules: graded work is closed at AI level 1, and at level 2 only with an approval the log folder alone", () => {
+// A final deny cannot look at a change, so the gray zone and Delegate stay closed there (#87, 24 Dec): only the hook opens them.
+test("static rules: every assignment and every AI-use log is closed, whatever the AI level", () => {
   const work = path.join(p.root, "Makerlab");
   const graded = { paths: [work], logDir: path.join(work, "ai-verantwoording") };
   const patterns = (extra) => {
@@ -96,11 +96,8 @@ test("static rules: graded work is closed at AI level 1, and at level 2 only wit
   const all = ["/Makerlab/**", "/Makerlab", "/Makerlab/ai-verantwoording/**", "/Makerlab/ai-verantwoording"];
   assert.deepEqual(patterns({}), all);
   assert.deepEqual(patterns({ aiLevel: 1 }), all);
-  assert.deepEqual(patterns({ aiLevel: 2 }), all, "level 2 without an approval is level 1");
-  const approval = "Docent X, per mail, 5 januari 2027";
-  assert.deepEqual(patterns({ aiLevel: 2, approval: "kort", approvedPaths: [work] }), all, "an approval says who and when");
-  assert.deepEqual(patterns({ aiLevel: 2, approval }), all, "and it is for the assignments of that moment");
-  assert.deepEqual(patterns({ aiLevel: 2, approval, approvedPaths: [work] }), all.slice(2));
+  assert.deepEqual(patterns({ aiLevel: 0 }), all);
+  assert.deepEqual(patterns({ aiLevel: 2, approval: "Docent X, per mail, 5 januari 2027", approvedPaths: [work] }), all, "a setting of an earlier version opens nothing");
   const other = path.join(p.root, "anders", "Makerlab-2");
-  assert.deepEqual(patterns({ aiLevel: 2, approval, approvedPaths: [work], paths: [work, other] }), ["/Makerlab-2/**", "/Makerlab-2", ...all.slice(2)], "a later assignment stays closed");
+  assert.deepEqual(patterns({ logDir: undefined, paths: [work, other] }), ["/Makerlab/**", "/Makerlab", "/Makerlab-2/**", "/Makerlab-2", ...all.slice(2), "/Makerlab-2/ai-verantwoording/**", "/Makerlab-2/ai-verantwoording"], "each with its own log");
 });

@@ -300,13 +300,13 @@ export async function build(project, { previous = null, todo = null } = {}) {
   // come from the harness itself (lib.workKeyOf, core/work.mjs), so an older task has one too when the log can tell.
   const known = new Map(lib.allTasks({ voided: true }).filter((x) => x.tid).map((x) => [x.tid, x]));
   const sessionsOf = lib.gradedSessionsOf(events), G = lib.gradedOf(data);
-  const workFile = await import("./core/work.mjs");
+  const workFile = await import("./core/work.mjs"), { delegations } = await import("./core/delegate.mjs");
   const items = workFile.loadWork().items;
   // The title of a PBI, a design or own work, and the names of its parts, can name an employer's product: they stay home,
   // and so do the names of the project folders. Graded work of the course is shown, because its tasks are shown too.
   const SHOWN = new Set(["exercises", "graded"]);
   const staysHome = (key) => typeof key === "string" && key !== "" && !SHOWN.has(key.split(":")[0]);
-  const assignmentOf = (key) => G?.list.find((x) => key === x.key || key.startsWith(`${x.key}/`)) ?? G?.list[0] ?? null;
+  const assignmentOf = (key) => G?.list.find((x) => key === x.key || key.startsWith(`${x.key}/`)) ?? null;
   const works = [], workIds = new Map(), repos = new Map();
   // Which works are from the same project, as r1, r2: the dashboard counts kinds of work like the harness, without a name.
   const repoId = (key) => { const r = lib.repoOf(key); if (!r) return null; if (!repos.has(r)) repos.set(r, `r${repos.size + 1}`); return repos.get(r); };
@@ -317,16 +317,18 @@ export async function build(project, { previous = null, todo = null } = {}) {
     if (!["exercises", "graded", "pbi", "design", "own", "repo"].includes(kind)) return null;
     const shown = SHOWN.has(kind) && kind !== "exercises";
     const item = items.find((x) => x.key === key);
-    const assignment = assignmentOf(key);
-    const title = shown ? scrub(item?.title ?? assignment?.name ?? null, "work.title") : null;
-    // builder: who built it once it is done, and until then who may build it now.
-    const builtBy = (p) => (p.state !== "done" ? workFile.builderOf(data, p, { graded: shown, aiLevel: assignment?.aiLevel ?? 1 })
+    const graded = kind === "graded", at = graded ? assignmentOf(key) : null;
+    const title = shown ? scrub(item?.title ?? (at ?? G?.list[0])?.name ?? null, "work.title") : null;
+    // builder: who built it once it is done, and until then who may build it now. An assignment that is no longer in the
+    // setting has no approvals.
+    const builtBy = (p) => (p.state !== "done" ? (graded && !at ? "learner" : workFile.builderOf(data, p, { at }))
       : events.some((e) => e.type === "delegated" && e.work === key && lib.slug(e.part) === lib.slug(p.name)) ? "claude" : "learner");
     const parts = (item?.parts ?? []).map((p) => ({
       name: shown ? scrub(p.name, "work.part") : null, state: p.state === "done" ? "done" : "open", doneAt: Number(p.doneAt) ? new Date(Number(p.doneAt)).toISOString() : null,
       builder: builtBy(p), skills: (p.skills ?? []).filter(knownSkill), claudeLines: workFile.claudeLinesIn(key, p.name, events),
     }));
-    const w = { id: `w${works.length + 1}`, kind, repo: repoId(key), title, parts };
+    // delegated: the skills Claude may build there now, with the teacher's approval. Never who approved it, or the link.
+    const w = { id: `w${works.length + 1}`, kind, repo: repoId(key), title, parts, ...(at ? { delegated: delegations(data, G, { at }).filter((x) => x.ok).map((x) => x.skill.id) } : {}) };
     const entry = { id: w.id, item, w };
     works.push(w);
     workIds.set(key, entry);
@@ -343,7 +345,7 @@ export async function build(project, { previous = null, todo = null } = {}) {
     tk.familyRung = x && Number.isFinite(x.familyRung) ? x.familyRung : null;
     tk.uses = (x?.uses ?? []).filter((u) => knownSkill(u.skill)).map((u) => ({ skill: u.skill, rung: Number(u.rung) || 0, by: ["hint", "code", "part"].includes(u.by) ? u.by : null, explained: u.explained === true }));
   }
-  // What Claude built itself, for skills the learner has on L4: numbers and ids, no file names.
+  // What Claude built itself: numbers and ids, no file names.
   const delegated = events.filter((e) => e.type === "delegated").map((e) => {
     const entry = workOf(e.work);
     return { at: e.at, skill: knownSkill(e.skill), work: entry?.id ?? null, part: partIndex(entry, e.part), skills: (e.skills ?? []).filter(knownSkill), lines: Number(e.lines) || 0 };
@@ -545,10 +547,9 @@ export async function build(project, { previous = null, todo = null } = {}) {
     skills, tasks, reviews, regressions, overrides, signals,
     activity: [...activity.values()].sort((a, b) => a.date.localeCompare(b.date)).map((a) => ({ ...a, sessions: a.sessions.size })),
     diary, reviewHelp, helpDropped, transfers, conceptHelp, microProposals,
-    // Review of 24 Dec (#86-#88): the works with their parts, what Claude built, and the AI level of graded work (never who
-    // approved level 2). exports: every moment the dashboard was updated and the number of diary sessions then, for "what is
+    // Review of 24 Dec (#86-#88): the works with their parts, what Claude built, and the AI level of graded work. exports: every moment the dashboard was updated and the number of diary sessions then, for "what is
     // new since the previous update".
-    works, delegated, graded: G ? { aiLevel: Math.max(...G.list.map((x) => x.aiLevel)) } : null, exports: [],
+    works, delegated, graded: G ? { aiLevel: G.aiLevel } : null, exports: [],
   };
   const before = Array.isArray(previous?.exports) ? previous.exports : [{ at: previous?.exportedAt, diary: previous?.diary?.length }];
   out.exports = [...before, { at: out.exportedAt, diary: diary.length }].filter((x) => typeof x?.at === "string" && !Number.isNaN(Date.parse(x.at)))

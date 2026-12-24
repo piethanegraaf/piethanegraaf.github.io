@@ -17,12 +17,17 @@
 //                                                           dashboardRepo <absolute path>|off)
 //   node .claude/hooks/skill.mjs setting graded add|remove "<path>" | maxRung 0..4 | aiLevel 0|1 | logDir "<path>" | off
 //                                                          (graded work: OER AI level 1, the hint ladder up to rung 4, Claude writes nothing there)
-//   node .claude/hooks/skill.mjs setting graded aiLevel 2 "<who approved it, and when>"
-//                                                          (Claude may build a confirmed part of which you have every skill on L4; only with approval)
+//   node .claude/hooks/skill.mjs setting graded teacher <GitHub user>|off | plan add|remove "<path>" | approvals "<path>"|off
+//                                                          (the gray zone of 24 Dec 2026: the teacher of Delegate, the planning files)
 //   node .claude/hooks/skill.mjs paths <id> add|remove "<glob>"   (which exercise folders belong to a skill)
 //   node .claude/hooks/skill.mjs replay <transcript.jsonl> [--dry-run]   (recover explanations a hook missed)
 //   node .claude/hooks/skill.mjs since-export              what is new since the last dashboard export, and after /diary
 //                                                           the question "Update the dashboard now?" (nothing when it is off)
+//   node .claude/hooks/skill.mjs setting configRepo <owner/name>|off   (the private repo of the settings page)
+//   node .claude/hooks/skill.mjs sync                      the rules per mode now, and how to fetch new ones
+//   node .claude/hooks/skill.mjs sync --from <file>|- [--yes]   check a config.json of the settings page (a file, or stdin
+//                                                           from `gh api ...`) and show what changes; --yes takes it over
+//                                                           (the harness itself never goes on the network: see core/config.mjs)
 // The guard blocks Claude from running any command except list, status, work and since-export (they only read).
 // There is deliberately NO command to mark a task as explained: that only happens via
 // an explanation in your own words in the chat (checked by reflect-gate.mjs). `replay` does not
@@ -37,11 +42,15 @@ import {
   lapseTasks, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
   readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
   sinceExportLine, dashboardAfterDiary, parseDashboardRepo, addMicro, conceptHelpOf, readEvents,
-  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf, gradedKeys, gradedPath, approvedNow,
+  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf, gradedKeys, readStdin,
 } from "../core/lib.mjs";
 import { EXPLAIN_MARK, idsIn } from "../core/patterns.mjs";
 import { completeTask, coveredUses, placeByUse, askAbout, titles } from "../core/task.mjs";
 import { currentWork, workLines, workForClaude, openParts, partByName, isWholePart, finishPart, workOfTask } from "../core/work.mjs";
+import { HOST } from "../core/host.mjs";
+import { loadConfig, syncConfig, changeLine, configRepoOf, deviationText } from "../core/config.mjs";
+import { REPO_RE, SETTINGS_PAGE, syncCommand } from "../core/ruleset.mjs";
+import { delegations, readApprovals, approvalPaths, USER_RE } from "../core/delegate.mjs";
 
 const [cmd, ...args] = process.argv.slice(2);
 const data = loadSkills();
@@ -69,6 +78,21 @@ function status() {
   const pend = pendingTasks();
   console.log(t("cli.status.today", { day: today() }) +
     (data.settings?.examDate ? t("cli.status.exam", { exam: data.settings.examDate }) : t("cli.status.noExam")));
+  // The rules of the settings page, when the learner changed any (skill.mjs sync shows them).
+  const cfg = loadConfig();
+  const changed = deviationText(cfg).length;
+  if (cfg.invalid) console.log(t("cli.sync.invalid"));
+  else if (changed) console.log(t("cli.status.settings", { n: changed }));
+  // Delegate in graded work (24 Dec 2026): every skill with an approval, and whether it is in force now.
+  const G = gradedOf(data);
+  for (const at of G?.list ?? []) {
+    const dl = delegations(data, G, { cfg, at }), problems = readApprovals(G, at).problems;
+    if (!dl.length && !problems.length) continue;
+    console.log("\n" + t("cli.status.delegate.head") + (G.list.length > 1 ? ` ${at.name}` : ""));
+    for (const d of dl) console.log(t("cli.status.delegate.row", { skill: d.id, state: t(`delegate.state.${d.code}`), teacher: d.approval?.teacher ?? "-",
+      pr: d.approval?.pr ?? "-", until: d.approval?.until ? t("cli.status.delegate.until", { until: d.approval.until }) : "" }));
+    for (const p of problems) console.log(t("cli.status.delegate.problem", { file: p.file.split("/").pop(), code: p.code }));
+  }
   console.log("\n" + t("cli.status.reviews", { list: due.length ? due.map((s) => s.id).join(", ") : t("cli.none") }));
   const lapsed = allTasks().filter((x) => x.lapsed).slice(-5);
   if (lapsed.length) console.log(t("cli.status.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
@@ -355,14 +379,30 @@ switch (cmd) {
       console.log(`${key} = ${r.value}`);
       break;
     }
+    if (key === "configRepo") {
+      // The private repo of the settings page (settings page of 23 Dec 2026): owner/name (or its GitHub URL), or off.
+      // The event does not name it: a repo name holds a user name.
+      const v = value.trim().replace(/^https:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+      if (v !== "off" && !REPO_RE.test(v)) exit("cli.setting.badConfigRepo", { value });
+      data.settings = data.settings ?? {};
+      data.settings.configRepo = v === "off" ? null : v;
+      saveSkills(data);
+      logEvent({ type: "setting", key, value: v === "off" ? "off" : "set" });
+      console.log(`${key} = ${v}`);
+      if (v !== "off") console.log(t("cli.sync.how", { cmd: syncCommand(v, { host: HOST }), page: SETTINGS_PAGE }));
+      break;
+    }
     if (key === "graded") {
       // Graded work (setup of 13 Nov, #49, #50, #54): only the learner sets it, and it is logged.
       //   setting graded add|remove "<path or glob>"   absolute (also outside this project), or relative to it
       //   setting graded maxRung 0..4 | aiLevel 0|1 | logDir "<absolute path>" | off
+      //   setting graded teacher <GitHub user>|off | plan add|remove "<path>" | approvals "<absolute path>"|off (24 Dec 2026)
       const [sub, ...vals] = rest;
       const val = vals.join(" ").trim().replace(/^["']|["']$/g, "");
       const g = data.settings?.graded && typeof data.settings.graded === "object" ? { ...data.settings.graded } : {};
       g.paths = Array.isArray(g.paths) ? g.paths : [];
+      const [planSub, ...planVals] = sub === "plan" ? vals : [];
+      const planVal = planVals.join(" ").trim().replace(/^["']|["']$/g, "");
       const clean = (p) => p.replace(/\\/g, "/").replace(/(.)\/+$/, "$1");
       if (sub === "off") {
         data.settings = data.settings ?? {};
@@ -371,25 +411,18 @@ switch (cmd) {
         if (!val || /[\r\n<>|"]/.test(val) || val.length > 260) exit("cli.graded.usage");
         const p = clean(val);
         if (sub === "add" && !g.paths.includes(p)) g.paths.push(p);
-        // With the path its approval goes, also of a project inside it: when it comes back, it starts on level 1 again.
-        if (sub === "remove") {
-          const at = gradedPath(p).toLowerCase();
-          g.paths = g.paths.filter((x) => x !== p);
-          if (Array.isArray(g.approvedPaths)) g.approvedPaths = g.approvedPaths.filter((x) => x.toLowerCase() !== at && !x.toLowerCase().startsWith(`${at}/`));
-        }
+        if (sub === "remove") g.paths = g.paths.filter((x) => x !== p);
         g.keys = gradedKeys(g.paths, g.keys);
       } else if (sub === "maxRung" && /^[0-4]$/.test(val)) g.maxRung = Number(val);
       else if (sub === "aiLevel" && /^[01]$/.test(val)) g.aiLevel = Number(val);
-      else if (sub === "aiLevel" && /^2(\s|$)/.test(val)) {
-        // AI level 2 (review of 24 Dec, #87): Claude may build what the learner has on L4. The rules of the course decide
-        // that, not the harness: so it asks who approved it and when, and keeps that text for the AI-use log. The approval
-        // is for the assignments of now: one that is added later needs its own.
-        const approval = val.replace(/^2\s*/, "").replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
-        if (approval.length < 10 || approval.length > 300 || /[<>|]/.test(approval)) exit("cli.graded.approval");
-        if (!g.paths.length) exit("cli.graded.noPath");
-        Object.assign(g, { aiLevel: 2, approval, approvedAt: today(), approvedPaths: approvedNow({ settings: { ...data.settings, graded: g } }) });
-      }
       else if (sub === "logDir" && val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))) g.logDir = clean(val);
+      else if (sub === "teacher" && (val === "off" || USER_RE.test(val))) { if (val === "off") delete g.teacher; else g.teacher = val; }
+      else if (sub === "approvals" && (val === "off" || (val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))))) { if (val === "off") delete g.approvals; else g.approvals = clean(val); }
+      else if (sub === "plan" && (planSub === "add" || planSub === "remove") && planVal && !/[\r\n<>|"]/.test(planVal) && planVal.length <= 260) {
+        const p = clean(planVal);
+        const list = Array.isArray(g.planFiles) ? g.planFiles.filter((x) => x !== p) : [];
+        g.planFiles = planSub === "add" ? [...list, p] : list;
+      }
       else exit("cli.graded.usage");
       if (sub !== "off") {
         data.settings = data.settings ?? {};
@@ -398,12 +431,9 @@ switch (cmd) {
       saveSkills(data);
       logEvent({ type: "setting", key, value: sub === "off" ? "off" : `${sub} ${val}`.trim() });
       const G = gradedOf(data);
-      console.log(G ? t(G.aiLevel === 2 ? "cli.graded.now2" : "cli.graded.now", { paths: G.list.filter((x) => x.aiLevel === G.aiLevel).map((x) => x.project ?? x.path).join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
+      console.log(G ? t("cli.graded.now", { paths: G.paths.join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
+        + "\n" + t("cli.graded.extra", { teacher: G.teacher ?? "-", plan: G.planFiles.length ? G.planFiles.join(", ") : "-", approvals: approvalPaths(G)[0] })
         : t("cli.graded.off"));
-      // An assignment without the approval of the others stays on level 1.
-      const others = G ? G.list.filter((x) => x.aiLevel !== G.aiLevel).map((x) => x.path) : [];
-      if (others.length) console.log(t("cli.graded.others", { paths: others.join(", "), level: G.aiLevel === 2 ? 1 : 2 }));
-      if (G?.aiLevel === 2 && sub === "aiLevel" && fs.existsSync(path.join(G.logDir, "README.md"))) console.log(t("cli.graded.readme2", { file: path.join(G.logDir, "README.md") }));
       break;
     }
     const allowed = {
@@ -423,6 +453,57 @@ switch (cmd) {
     saveSkills(data);
     logEvent({ type: "setting", key, value });
     console.log(`${key} = ${value}`);
+    break;
+  }
+  case "sync": {
+    // The rules per mode from the settings page (core/config.mjs). The harness does not go on the network: the
+    // learner's own gh fetches the file (or the learner downloads it from the page), sync only reads it.
+    const k = args.indexOf("--from");
+    const apply = args.includes("--yes");
+    const unknown = args.filter((a, i) => /^-/.test(a) && a !== "-" && !["--from", "--yes"].includes(a) && !(k !== -1 && i === k + 1));
+    if (unknown.length) exit("cli.sync.usage");
+    if (k === -1) {
+      const cfg = loadConfig();
+      const repo = configRepoOf(data);
+      console.log(cfg.invalid ? t("cli.sync.invalid") : cfg.synced ? t("cli.sync.state", { day: String(cfg.appliedAt ?? "").slice(0, 10) || "-", hash: cfg.hash }) : t("cli.sync.never"));
+      const lines = deviationText(cfg);
+      // "never" and "invalid" already say that every rule has its default.
+      if (lines.length) console.log(t("cli.sync.deviations", { n: lines.length }) + "\n" + lines.join("\n"));
+      else if (cfg.synced && !cfg.invalid) console.log(t("cli.sync.defaults"));
+      console.log("\n" + (repo ? t("cli.sync.how", { cmd: syncCommand(repo, { host: HOST }), page: SETTINGS_PAGE }) : t("cli.sync.noRepo", { page: SETTINGS_PAGE })));
+      break;
+    }
+    const from = args[k + 1];
+    if (!from) exit("cli.sync.usage");
+    let text = null;
+    try {
+      if (from === "-") text = await readStdin();
+      else {
+        const file = path.resolve(from);
+        const st = fs.statSync(file);
+        if (st.isFile() && st.size <= 256 * 1024) text = fs.readFileSync(file, "utf8");
+      }
+    } catch { text = null; }
+    if (text === null) exit("cli.sync.badFile", { file: from });
+    const r = syncConfig(data, text, { apply, source: from === "-" ? "stdin" : "file" });
+    for (const w of r.warnings) console.log(t("cli.sync.warning", { text: w }));
+    if (!r.ok) {
+      for (const e of r.errors) console.error(t("cli.sync.error", { text: e }));
+      process.exit(1);
+    }
+    if (r.changes.length) {
+      console.log(t("cli.sync.changes", { n: r.changes.length }));
+      for (const c of r.changes) console.log("  " + changeLine(c));
+    } else console.log(t(r.applied ? "cli.sync.firstSync" : "cli.sync.upToDate"));
+    if (!apply) {
+      if (r.changes.length) console.log("\n" + t("cli.sync.dryRun"));
+      break;
+    }
+    if (r.applied) {
+      console.log("\n" + t("cli.sync.applied", { hash: r.hash }));
+      if (r.logged) console.log(t("cli.sync.logged", { n: r.logged }));
+      for (const f of r.files) console.log(t("cli.sync.rulesFile", { file: f }));
+    }
     break;
   }
   default:

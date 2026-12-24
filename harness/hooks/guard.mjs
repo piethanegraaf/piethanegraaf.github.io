@@ -15,8 +15,8 @@ let input;
 try { input = JSON.parse(await readStdin()); } catch { process.exit(0); }
 const tool = input.tool_name ?? "";
 
-const denyOut = (reason) => process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason },
+const denyOut = (reason, decision = "deny") => process.stdout.write(JSON.stringify({
+  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision, permissionDecisionReason: reason },
 }));
 
 // Claude Code treats a crashed hook as "no objection". So for the tools this guard judges,
@@ -42,11 +42,12 @@ function todoText() {
   return { before: edits.map((e) => e.old_string ?? "").join("\n"), after: edits.map((e) => e.new_string ?? "").join("\n") };
 }
 
-// The same write as edits in order, so the guard can judge the whole file (a piece of a line, replace_all).
+// The same write as edits in order, so the core guard can judge the whole file (a piece of a line, replace_all, the gray
+// zone of graded work): it applies them to the file on disk itself. { old, new, all }, or { whole, new } for a Write.
 function editList() {
-  if (tool === "Write") return [{ whole: true, new: ti.content ?? "" }];
+  if (tool === "Write") return [{ whole: true, new: String(ti.content ?? "") }];
   if (tool === "NotebookEdit") return null;
-  return (tool === "MultiEdit" ? (ti.edits ?? []) : [ti]).map((e) => ({ old: e.old_string ?? "", new: e.new_string ?? "", all: e.replace_all === true }));
+  return (tool === "MultiEdit" ? (Array.isArray(ti.edits) ? ti.edits : []) : [ti]).map((e) => ({ old: String(e?.old_string ?? ""), new: String(e?.new_string ?? ""), all: e?.replace_all === true }));
 }
 
 let req;
@@ -65,4 +66,6 @@ if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(tool)) {
 
 const result = guard(req);
 if (result.decision === "deny") denyOut(result.reason);
+// An action in the cloud of a delegated skill (Delegate, decision 22): Claude Code asks the learner first.
+else if (result.decision === "ask") denyOut(result.reason, "ask");
 process.exit(0);

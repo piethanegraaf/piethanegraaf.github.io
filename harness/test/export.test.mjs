@@ -424,8 +424,10 @@ test("export --dry-run counts the missing translations and writes neither file; 
 // ---------- What the tasks were for (review of 24 December, #83-#88) ----------
 const at = (d) => `2026-12-0${d}T10:00:00.000Z`;
 function workProject() {
-  const skills = fakeSkills({ language: "nl", graded: { paths: ["/tmp/opleiding/Makerlab"], aiLevel: 2, approval: "Jan Jansen, docent, per mail", approvedAt: "2026-12-01", approvedPaths: ["/tmp/opleiding/Makerlab"] } });
+  const skills = fakeSkills({ language: "nl", graded: { paths: ["/tmp/opleiding/Makerlab"], aiLevel: 1 } });
   const p = makeProject({ skills, events: [
+    { at: at(1), type: "task", tid: "zz", skill: "demo.l4", success: true, maxRung: 0, source: "check", what: "Alleen", session: SID, work: "graded:makerlab" },
+    { at: at(1), type: "task-explained", tid: "zz", skill: "demo.l4", text: "omdat het klopt", session: SID },
     { at: at(1), type: "task", tid: "aa", skill: "demo.l2", success: true, maxRung: 4, familyRung: 0, source: "check", what: "Overlap", session: SID, work: "graded:makerlab", part: "Overlap weigeren",
       uses: [{ skill: "demo.l3", rung: 4, by: "hint", level: "L3" }, { skill: "weg.vaardigheid", rung: 0, by: "code" }] },
     { at: at(1), type: "task-explained", tid: "aa", skill: "demo.l2", text: "omdat het klopt", skills: ["demo.l3"], session: SID },
@@ -437,8 +439,17 @@ function workProject() {
     { at: at(4), type: "claude-write", file: "Web/Acme/Knop.cs", lines: 15, part: "Geheime klantknop", work: "pbi:acme-webshop/4127", built: true, session: SID },
     { at: at(4), type: "delegated", skill: "demo.l4", part: "Geheime klantknop", skills: ["demo.l4"], work: "pbi:acme-webshop/4127", what: "Geheime klantknop", lines: 40, files: 2, session: SID },
   ] });
+  // Delegate: the rule, and the teacher's approval of one skill of two (the file is elsewhere here: the setting `approvals`).
+  fs.writeFileSync(path.join(p.state, "config.json"), JSON.stringify({ schemaVersion: 1, rules: { "graded.delegate": { graded: true } } }));
+  const approvals = path.join(p.root, "ok.json");
+  fs.writeFileSync(approvals, JSON.stringify({ approvals: ["demo.l4", "demo.l3"].map((skill) => ({ skill, teacher: "janjansen", pr: "https://github.com/school/geheime-repo/pull/7" })) }));
+  const data = p.skills();
+  data.settings.graded.approvals = approvals;
+  fs.writeFileSync(path.join(p.learn, "skills.json"), JSON.stringify(data));
   fs.writeFileSync(path.join(p.state, "work.json"), JSON.stringify({ current: {}, asked: {}, items: [
-    { key: "graded:makerlab", kind: "graded", title: "Makerlab", parts: [{ name: "Overlap weigeren", skills: ["demo.l2"], files: ["Domain/**"], state: "done", doneAt: Date.parse(at(1)) }] },
+    { key: "graded:makerlab", kind: "graded", title: "Makerlab", parts: [{ name: "Overlap weigeren", skills: ["demo.l2"], files: ["Domain/**"], state: "done", doneAt: Date.parse(at(1)) },
+      { name: "Lijst", skills: ["demo.l4"], files: ["Web/**"], state: "open" }, { name: "Prijs", skills: ["demo.l3", "demo.l4"], files: ["Prijs/**"], state: "open" }] },
+    { key: "graded:oude-opdracht", kind: "graded", title: "Oude opdracht", parts: [{ name: "Oud", skills: ["demo.l4"], files: ["Oud/**"], state: "open" }] },
     { key: "pbi:acme-webshop/4127", kind: "pbi", title: "PBI 4127 Acme klantknop", parts: [{ name: "Geheime klantknop", skills: ["demo.l4"], files: ["Web/Acme/**"], state: "open" }] },
   ] }));
   return p;
@@ -451,19 +462,21 @@ test("the works: kinds, skills and numbers go along; titles, parts and folders o
     const r = run(EXPORT, [p.root, "--out", out, "--allow-untranslated"], { env: p.env });
     assert.equal(r.code, 0, r.stderr);
     const raw = fs.readFileSync(out, "utf8");
-    assert.doesNotMatch(raw, /acme|webshop|4127|klantknop|Jan Jansen|Domain\//i, "no name, number, file or approval");
+    assert.doesNotMatch(raw, /acme|webshop|4127|klantknop|janjansen|geheime-repo|Domain\//i, "no name, number, file, teacher or link");
     const json = JSON.parse(raw);
     assert.deepEqual(json.works.map((w) => [w.id, w.kind, w.repo, w.title]), [["w1", "graded", "r1", "Makerlab"], ["w2", "pbi", "r2", null], ["w3", "exercises", null, null]]);
     assert.deepEqual([json.works[0].parts[0].name, json.works[0].parts[0].state, json.works[1].parts[0].name, json.works[1].parts[0].builder, json.works[1].parts[0].claudeLines],
       ["Overlap weigeren", "done", null, "claude", 40]);
-    const [a, b, c] = json.tasks;
+    // In graded work only a delegated skill may be built by Claude, whatever its level.
+    assert.deepEqual([json.works[0].delegated, json.works[0].parts.map((x) => x.builder), json.works[1].delegated], [["demo.l4"], ["learner", "claude", "learner"], undefined]);
+    const [a, b, c] = json.tasks.filter((x) => x.id !== "zz");
     assert.deepEqual([a.work, a.part, a.maxRung, a.familyRung, a.uses], ["w1", 0, 4, 0, [{ skill: "demo.l3", rung: 4, by: "hint", explained: true }]]);
     assert.deepEqual([b.work, b.part, b.familyRung, b.uses], ["w2", 0, null, []]);
     assert.deepEqual([b.what, b.explained, b.explanation, b.withheld], [null, true, null, true], "a test name or an explanation can name the product too");
     assert.ok(a.what && a.explanation && c.what, "course work keeps its names");
     assert.equal(c.work, "w3", "an older task: from its exercise folder");
     assert.deepEqual(json.delegated, [{ at: at(4), skill: "demo.l4", work: "w2", part: 0, skills: ["demo.l4"], lines: 40 }]);
-    assert.deepEqual(json.graded, { aiLevel: 2 });
+    assert.deepEqual(json.graded, { aiLevel: 1 });
     assert.ok(missingTranslations(json).some((m) => m.text === "Overlap weigeren" && m.fields.includes("work.part")), "the name of a part is translated too");
   } finally { p.cleanup(); }
 });

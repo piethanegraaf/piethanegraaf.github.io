@@ -243,6 +243,8 @@ export function createPlugin({ node = "node", hooksDir = HOOKS } = {}) {
           for (const req of requests) {
             const r = guard(req);
             if (r.decision === "deny") { event.effect = "deny"; event.message = r.reason; return; }
+            // Delegate asks the learner before an action in the cloud; opencode cannot ask here yet: deny, and say so.
+            if (r.decision === "ask") { event.effect = "deny"; event.message = `${r.reason} ${t("oc.ask")}`; return; }
           }
         } catch (e) {
           // Fail closed for what can change code; reads stay allowed, as on Claude Code.

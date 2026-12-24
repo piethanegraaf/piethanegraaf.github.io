@@ -3,29 +3,35 @@
 // other skills in the learner's new code and the part of the work, and logs the task.
 import {
   logTask, logEvent, afterTask, taskRung, taskLogged, settleHelp, effectiveLevel, findSkill, familyIds, familyOf, isMicro, LEVELS,
-  activeMinutesSince, startTask, hintConcepts, promotionAdvice, progressOf, isPlacementPending, placeAfterExplanation, wordCount,
+  activeMinutesSince, startTask, hintConcepts, promotionAdvice, progressOf, isPlacementPending, placeAfterExplanation, wordCount, readEvents,
 } from "./lib.mjs";
 import { codeDelta, claudeDelta, learnerChanged, saveBaseline, taskUses, skillsIn, hasPattern } from "./code-skills.mjs";
-import { currentWork, workOfTask, activePart, claudeLinesIn, shortTitle } from "./work.mjs";
+import { currentWork, workOfTask, activePart, claudeLinesIn, shortTitle, buildLevel } from "./work.mjs";
+import { ruleOn, skillMode } from "./config.mjs";
 
+// Could Claude have written this skill since the last task? What it may build: L4, or delegated in graded work (`at`). Also at a
+// level where the learner switched the guard off (settings page), or with an override.
+const couldBeClaudes = (data, s, at, since) => buildLevel(data, s, { at }) === "L4" || !ruleOn("guard.write-code", skillMode(data, s, effectiveLevel(data, s)))
+  || readEvents().some((e) => e.type === "override-used" && (e.skill === s.id || e.skill === "*") && Date.parse(e.at) >= since);
 // Whose work is this green? Without code of Claude since the last task it is the learner's. With it, and nothing changed by
 // the learner, it is Claude's, whatever the level: an existing test that turns green on Claude's code is no success of the
 // learner. When the learner reports the work ("af: ...", done), that only holds for the part Claude wrote in; other work can
-// be without a file here (a design on paper). Otherwise: Claude may only write what the learner has on L4 (guard.mjs), so a
-// task about a skill below L4 is the learner's. For an L4 skill the skill must be in the learner's own new lines. If not,
-// the task is about the skill the learner did type, or it is Claude's work: null.
-function ownSkill(data, skill, delta, { wrote, inPart, reported }) {
+// be without a file here (a design on paper). Otherwise: a task about a skill the guard keeps closed for Claude is the
+// learner's. A skill Claude could write must be in the learner's own new lines. If it is not, the task is about the skill the
+// learner did type, or it is Claude's work: null.
+function ownSkill(data, skill, delta, { byClaude, inPart, reported, at }) {
   // Written since the last task in any session, or in an earlier one for this part.
-  if (!wrote && !inPart) return skill;
+  if (!byClaude.files && !inPart) return skill;
   if ((!reported || inPart) && learnerChanged(data) === false) return null;
-  if (effectiveLevel(data, skill) !== "L4") return skill;
+  const could = (s) => couldBeClaudes(data, s, at, byClaude.since);
+  if (!could(skill)) return skill;
   if (!delta.known || delta.big || !delta.n) return null;
   if (!hasPattern(skill)) return skill;
   const mine = skillsIn(data, delta.files).map((x) => findSkill(data, x.id)).filter(Boolean);
   const family = new Set(familyIds(data, familyOf(skill)));
   if (mine.some((s) => family.has(s.id))) return skill;
   const lowest = mine.sort((a, b) => LEVELS.indexOf(effectiveLevel(data, a)) - LEVELS.indexOf(effectiveLevel(data, b)))[0] ?? null;
-  return lowest && effectiveLevel(data, lowest) !== "L4" ? lowest : null;
+  return lowest && !could(lowest) ? lowest : null;
 }
 
 // Logs a finished task. Returns { task, after, rung, uses, part } or, when Claude built it, { delegated: true, part }:
@@ -41,7 +47,7 @@ export function completeTask(data, st, { skill, source, what = undefined, sessio
   // What the learner reports ("af: ...", done) is only about a part when it names that part.
   const reported = source === "af" || source === "done";
   const partLines = claudeLinesIn(work.key, (reported ? part : p)?.name);
-  const own = ownSkill(data, skill, delta, { wrote: byClaude.files > 0, inPart: partLines > 0, reported });
+  const own = ownSkill(data, skill, delta, { byClaude, inPart: partLines > 0, reported, at: work.at ?? null });
   if (!own) {
     const lines = Math.max(byClaude.lines, partLines);
     logEvent({ type: "delegated", skill: skill.id, ...(p ? { part: p.name, skills: p.skills } : {}), work: key, what, lines, files: byClaude.files, source, session });

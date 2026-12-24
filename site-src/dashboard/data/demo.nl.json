@@ -1839,7 +1839,7 @@
       "corrections": [],
       "void": true,
       "voidReason": "herstel van een eigen regressie, geen nieuwe taak",
-      "work": null,
+      "work": "w2",
       "part": null,
       "familyRung": null,
       "uses": []
@@ -2956,6 +2956,10 @@
           ],
           "claudeLines": 0
         }
+      ],
+      "delegated": [
+        "cs.basis",
+        "ood.klassen-properties"
       ]
     },
     {
@@ -3042,7 +3046,7 @@
     }
   ],
   "graded": {
-    "aiLevel": 2
+    "aiLevel": 1
   },
   "exports": [
     {

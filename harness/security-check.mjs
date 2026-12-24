@@ -152,8 +152,10 @@ function webRules(file, text, { built = false } = {}) {
   const out = [];
   const add = (level, rule, line, detail) => out.push({ level, rule, file, line, detail });
   const lineOf = (idx) => text.slice(0, idx).split("\n").length;
-  const isDashboard = /(^|\/)dashboard\//.test(file);
-  const strict = isDashboard;
+  // The two apps of the site are held to the strict rules: the dashboard, and the settings page (23 Dec 2026), which
+  // handles a GitHub token.
+  const isApp = /(^|\/)(dashboard|settings)\//.test(file);
+  const strict = isApp;
   if (/\.html?$/i.test(file)) {
     for (const m of text.matchAll(/<script\b([^>]*)>/gi)) {
       const attrs = m[1];
@@ -170,7 +172,7 @@ function webRules(file, text, { built = false } = {}) {
       if (m[1].toLowerCase() === "link" && !/\brel\s*=\s*["']?[^"'>]*\b(stylesheet|preload|modulepreload|prefetch|preconnect|icon|manifest)\b/i.test(m[2])) continue;
       if (!/^(https?:)?\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)(\/|$)/i.test(url)) add(T, "web.external-resource", lineOf(m.index), `externe bron: ${url}`);
     }
-    // Built pages must all have a CSP (site-csp.mjs adds it); sources only for the dashboard (the rest is TWIJFEL).
+    // Built pages must all have a CSP (site-csp.mjs adds it); sources only for the two apps (the rest is TWIJFEL).
     const level = built || strict ? B : T;
     const csp = text.match(/<meta[^>]+http-equiv\s*=\s*["']?Content-Security-Policy["']?[^>]*content\s*=\s*(["'])(.*?)\1/i);
     if (!csp) add(level, "web.csp", 1, "geen Content-Security-Policy-meta-tag");

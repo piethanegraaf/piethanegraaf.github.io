@@ -30,7 +30,8 @@
     for (const w of data.works ?? []) {
       const old = used.has(w.kind) ? null : (history?.works ?? []).find((o) => o.kind === w.kind);
       used.add(w.kind);
-      out.set(w.id, old ? { id: `h-${w.kind}`, kind: w.kind, title: old.title } : { id: w.id, kind: w.kind, title: w.title ?? null });
+      const delegated = Array.isArray(w.delegated) ? w.delegated : []; // graded work: what the teacher approved for Claude
+      out.set(w.id, old ? { id: `h-${w.kind}`, kind: w.kind, title: old.title, delegated } : { id: w.id, kind: w.kind, title: w.title ?? null, delegated });
     }
     return out;
   }
@@ -68,7 +69,10 @@
       const times = [...p.tasks.map((x) => x.at), ...p.built.map((x) => x.at), p.doneAt].filter(Boolean).sort();
       p.from = times[0] ?? null;
       p.to = times[times.length - 1] ?? null;
-      p.byClaude = p.built.length > 0 || (p.claudeLines > 0 && !p.tasks.length);
+      // Built by Claude, or partly: next to a task of the learner Claude's lines are always said too.
+      const claude = p.built.length > 0 || p.claudeLines > 0;
+      p.byClaude = claude && !p.tasks.length;
+      p.mixed = claude && p.tasks.length > 0;
     }
     return out.filter((p) => p.to).sort((a, b) => b.to.localeCompare(a.to) || b.from.localeCompare(a.from));
   }
@@ -278,6 +282,12 @@
     return first.length <= max ? first : `${first.slice(0, max).replace(/\s+\S*$/, "")} …`;
   }
 
+  // The assignments with at least one part. The work of the export knows what was approved, a part from history.json does not.
+  function gradedOf(parts, works) {
+    const known = new Map([...works.values()].map((w) => [w.id, w]));
+    return [...new Set(parts.filter((p) => p.work.kind === "graded").map((p) => p.work.id))].map((id) => known.get(id) ?? parts.find((p) => p.work.id === id).work);
+  }
+
   // ---------- Everything together ----------
   function build(data, history = null) {
     const h = matches(data, history) ? history : null;
@@ -288,7 +298,7 @@
     const parts = partsOf(data, h, tasks, works);
     const days = daysOf(tasks, data.delegated ?? []);
     return { history: h, tasks, works, parts, updates: updatesOf(data, h, tasks, parts, work, works), days, stretches: stretchesOf(days, work, works), weeks: weeksOf(days), compare: compareOf(tasks, work),
-      board: boardOf(data, tasks), workOf: work, graded: [...new Map(parts.filter((p) => p.work.kind === "graded").map((p) => [p.work.id, p.work])).values()], aiLevel: data.graded?.aiLevel ?? 1 };
+      board: boardOf(data, tasks), workOf: work, graded: gradedOf(parts, works), aiLevel: data.graded?.aiLevel ?? 1 };
   }
 
   root.LearnModel = { build, bucketOf, evidenceBucket, cardsOf, openDots, standOf, skillAt, readable, sentenceOf, momentsOf, localDay, count };

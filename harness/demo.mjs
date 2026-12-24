@@ -132,6 +132,8 @@ const PARTS = {
     ["Betalen", "Paying", ["ood.encapsulatie"], -6]],
   [PBI]: [["Filter op prijs", "Filter by price", ["cs.basis"], -4], ["Productkaart", "Product card", ["ood.klassen-properties"], -4], ["Bestellen", "Ordering", ["ood.exceptions"], null], ["Bestelregels", "Order lines", ["test.unit-tests", "ood.associaties"], null]],
 };
+// What Claude may build in the graded assignment: approved by a made-up teacher.
+const DELEGATED = ["cs.basis", "ood.klassen-properties"];
 // What Claude built, for skills on L4: [day, work, part, lines].
 const BUILT = [[-12, LIB, 4, 46], [-4, PBI, 0, 28], [-4, PBI, 1, 35]];
 // The moments the dashboard was updated.
@@ -187,9 +189,10 @@ function makeProject(lang) {
       if (extra.corrected) events.push({ at: at(offset, base, 30), type: "task-correct", tid, skill, from: rung, maxRung: extra.corrected, reason: X.corrections[0] });
     });
   });
-  // What Claude built for skills on L4 (#86, #87); in the graded assignment with the teacher's approval (AI level 2).
+  // What Claude built for skills on L4 (#86, #87); in the graded assignment with the teacher's approval.
   for (const [offset, work, part, lines] of BUILT) {
     const [nl, en, ids] = PARTS[work][part], name = lang === "nl" ? nl : en;
+    events.push({ at: at(offset, 14, 10 * part), type: "claude-write", file: "demo.cs", lines, part: name, work, built: true, session: sid(offset) });
     events.push({ at: at(offset, 14, 10 * part), type: "delegated", skill: ids[0], part: name, skills: ids, work, what: name, lines, files: 1, source: "af", session: sid(offset) });
   }
   events.push({ at: at(-28, 16), type: "deny", tool: "Write", session: sid(-28) }, { at: at(-24, 16), type: "deny", tool: "Bash", session: sid(-24) });
@@ -220,11 +223,11 @@ function makeProject(lang) {
   const learn = path.join(root, ".learning");
   fs.mkdirSync(path.join(learn, "state"), { recursive: true });
   fs.mkdirSync(path.join(learn, "diary"), { recursive: true });
-  const graded = { paths: ["/demo/bibliotheek"], aiLevel: 2, approval: "demo: approved by a made-up teacher", approvedAt: day(-15) };
+  const graded = { paths: ["/demo/bibliotheek"], aiLevel: 1 };
   fs.writeFileSync(path.join(learn, "skills.json"), JSON.stringify({ settings: { ...map.settings, course: X.course, language: lang, examDate: "2027-01-20", graded }, skills }, null, 2));
   fs.writeFileSync(path.join(learn, "state", "events.jsonl"), events.map((e) => JSON.stringify(e)).join("\n") + "\n");
   const items = Object.entries(PARTS).map(([key, list]) => ({ key, kind: key.split(":")[0], title: key === LIB ? X.libraryTitle : "4127", ref: null,
-    parts: list.map(([nl, en, ids, done], i) => ({ name: lang === "nl" ? nl : en, skills: ids, files: [], state: done === null ? "open" : "done", doneAt: done === null ? null : Date.parse(at(done, 16)), claudeLines: BUILT.find((b) => b[1] === key && b[2] === i)?.[3] ?? 0 })) }));
+    parts: list.map(([nl, en, ids, done]) => ({ name: lang === "nl" ? nl : en, skills: ids, files: [], state: done === null ? "open" : "done", doneAt: done === null ? null : Date.parse(at(done, 16)) })) }));
   fs.writeFileSync(path.join(learn, "state", "work.json"), JSON.stringify({ items, current: {}, asked: {} }, null, 2));
   X.sessions.forEach(([planText, before, learned, confusing, after, next, calib], i) => {
     const d = SESSION_DAYS[i];
@@ -247,6 +250,8 @@ if (target) {
     out.generatedAt = ANCHOR;
     // Deterministic: a fixed export moment, and no translation table (each language has its own file).
     out.exportedAt = `${ANCHOR}T16:00:00.000Z`;
+    // The approvals are of that moment too: a review that falls due later would take one away.
+    for (const w of out.works) if (w.kind === "graded") w.delegated = DELEGATED;
     out.exports = [...EXPORTS.map(([d, hh]) => ({ at: at(d, hh), diary: SESSION_DAYS.filter((x) => x <= d).length })), { at: out.exportedAt, diary: SESSION_DAYS.length }];
     delete out.translations;
     fs.mkdirSync(OUT_DIR, { recursive: true });

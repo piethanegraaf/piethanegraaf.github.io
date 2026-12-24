@@ -1824,7 +1824,7 @@
       "corrections": [],
       "void": true,
       "voidReason": "repair of my own regression, not a new task",
-      "work": null,
+      "work": "w2",
       "part": null,
       "familyRung": null,
       "uses": []
@@ -2941,6 +2941,10 @@
           ],
           "claudeLines": 0
         }
+      ],
+      "delegated": [
+        "cs.basis",
+        "ood.klassen-properties"
       ]
     },
     {
@@ -3027,7 +3031,7 @@
     }
   ],
   "graded": {
-    "aiLevel": 2
+    "aiLevel": 1
   },
   "exports": [
     {

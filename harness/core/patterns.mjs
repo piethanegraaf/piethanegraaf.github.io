@@ -222,6 +222,9 @@ export const REVIEW_RUNG_MARK = /\[(?:review-trede|review-rung) ([1-5])(?:\s+#([
 // [uitleg-ok <tid> #cs.basis.datum-tijd]. The Stop hook only counts an id it saw in that task itself.
 export const EXPLAIN_MARK = /\[(?:uitleg|explain)-(ok|nee|no) ([a-z0-9]+)((?:\s+#[\w.-]+)*)\s*\]/gi;
 export const idsIn = (text) => [...String(text ?? "").matchAll(/#([\w.-]+)/g)].map((m) => m[1].toLowerCase().replace(/\.+$/, ""));
+// Help from the gray zone of graded work in the chat (24 Dec 2026): [grijs hand.translate], [gray order.outline]. The
+// id of a rule under Organise or Manual work, with or without "graded."; the Stop hook gives it a row in the AI-use log.
+export const GRAY_MARK = /\[(?:grijs|gray|grey)\s+(?:graded\.)?((?:order|hand)\.[a-z][a-z-]{1,40})\]/gi;
 // The transfer task of /mastery-check (§9.4): start, passed or not passed, with the skill id.
 export const TRANSFER_MARK = /\[transfer-(start|ok|nee|no) ([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*)\]/gi;
 // A check question at the end of a session (review of 13 Nov, night, #58b): [controlevraag <id> goed|half|open]

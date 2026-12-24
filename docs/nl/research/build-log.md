@@ -476,7 +476,40 @@ flowchart TD
 - **De securitycheck** van de repository staat C#-bestanden alleen toe in de oefeningen van een kaart, en controleert hun inhoud zoals elk ander tekstbestand.
 - **Niet gebouwd:** het dashboard leest één oefenmap, dus een tweede oefenmap staat er nog niet op. De kaart is nog niet in een echte oefensessie gebruikt.
 
-### 10.12 Herziening van 24 december 2026: sneller door, en uitbesteden wat je kunt
+### 10.12 Herziening van 24 december 2026: de grijze zone van beoordeeld werk
+
+De pilotstudent vroeg welk werk in beoordeeld werk op AI-niveau 1 alleen vorm is en zou mogen, zoals tests of methodes hernoemen en bestanden ordenen, en wilde dat als keuzes op de [instellingenpagina](../settings-page.md#de-grijze-zone-besluiten-van-24-december-2026). Er kwam een inventaris van 40 items, gewogen tegen de OER (art. 7.11 en 1.41), de opdracht en het beoordelingsformulier, en de student besliste per item. Het setupdocument blijft privé, omdat het over de eigen opdracht van de student gaat.
+
+Elk item is gewogen met vier vragen:
+
+1. Maakt de AI inhoud die wordt ingeleverd, zoals code, tekst, een diagram, een test of de pipeline? Dan nee (art. 1.41 lid 3c).
+2. Is het mechanisch werk zonder nieuwe inhoud, of ideeën en structuur buiten wat de student bij het assessment verdedigt? Dan ja, als keuze (art. 7.11: "structuur aan te brengen").
+3. Wordt de handeling zelf beoordeeld, zoals de commitgeschiedenis of de pipeline? Dan alleen met de eigen tekst van de student, of nee.
+4. Kan de guard het controleren, of blijft het een afspraak met Claude?
+
+#### 10.12.1 Besluiten: drie categorieën
+
+| Categorie | Wat Claude doet | Wie zet het aan | Standaard |
+|---|---|---|---|
+| Ordenen | Brengt orde in het werk van de student, zonder nieuwe inhoud: namen, bestanden, opmaak, vaste tools, projectinstellingen, de opmaak van een tekst, een planningsbestand. | De student | Aan |
+| Handwerk | Werk dat de student zelf kan, maar dat veel tijd kost, zonder nieuwe inhoud: test-ID's, tikfouten, APA, bronnen, vertalen, feedback, het eigen diagram in code, overzichten. | De student, want die weet zelf of het lukt | Aan |
+| Uitbesteden | Bouwt werk van een vaardigheid die de student in dit project zelfstandig liet zien (een uitgelegde taak zonder hint, op L4, of op L3 als keuze), in de bestanden die de student noemt; de student controleert het. | De student vraagt; de docent keurt goed met een pull request in de repo van de opdracht | Uit |
+
+Voor elke keuze geldt: alleen op AI-niveau 1, alleen als de student erom vraagt, en elke handeling wordt een regel in het AI-logboek. Niet in de grijze zone: verslagtekst, het testplan en de laatste kolom van het logboek, ontwerpideeën en de indeling van het project (die blijven op de hintladder), een README, en geheimen.
+
+#### 10.12.2 Zoals gebouwd
+
+De guard vergelijkt elke wijziging van Ordenen en Handwerk met het bestand op schijf: een hernoeming verandert alleen namen, overal hetzelfde, in namen die nog niet in het bestand stonden; opmaken alleen witruimte en de volgorde van de usings; weghalen alleen hele, gebalanceerde regels; verplaatsen alleen de namespace, of hele members in een andere volgorde; een nieuw bestand alleen code die al in de opdracht staat; een tekst alleen de opmaak of tikfouten. Hulp die in de chat blijft, krijgt de markering `[grijs <id>]` en de Stop-hook logt hem. Uitbesteden leest de goedkeuringen offline, uit een bestand naast het logboek. Het controleert het account van de docent, de datum, het niveau en de eigen taak van de student, en logt bij elke wijziging de link naar de pull request. Een actie in de cloud vraagt de student elke keer om een ja.
+
+#### 10.12.3 Open punten
+
+- **Voor deze herziening is geen literatuurtoets gedaan.** De keuzes rusten op de woorden van de OER en het oordeel van de pilotstudent. Te evalueren: nemen Ordenen en Handwerk oefening weg die de student nodig heeft voor de uitbreiding bij het assessment, die zonder AI gaat (niveau 0)?
+- **De harnas kan een goedkeuring niet op GitHub nagaan.** De docent controleert de link in het logboek.
+- **Of docenten een verzoek via een pull request accepteren,** is nog niet getest.
+
+---
+
+### 10.13 Herziening van 24 december 2026: sneller door, en uitbesteden wat je kunt
 
 Na zes weken keek de pilotstudent naar zijn eigen dashboard. Hij scrolde altijd naar de taken per dag, begreep de signalen niet, gebruikte de kalibratie niet, en de leerfasen motiveerden hem niet om door te groeien. Hij noemde zijn doel opnieuw: zo snel mogelijk genoeg vaardigheid, zodat het werk agentic kan. Ook zijn werk was veranderd. In plaats van oefeningen in een vaste volgorde was er één grote opdracht, en op het werk komen er PBI's en functionele ontwerpen, waarbij je vooraf niet weet welke vaardigheden langskomen.
 
@@ -484,7 +517,7 @@ De data lieten zien waarom omhoog gaan traag ging. Na 47 dagen en 71 uitgelegde 
 
 De student koos ervoor om alles in één keer te laten bouwen. Dat zet de regel van hooguit één fix per sessie (R12) opzij, vier weken voor het assessment. De wijzigingen staan op een aparte branch, dus hij beslist wanneer ze live gaan.
 
-#### 10.12.1 Besluiten
+#### 10.13.1 Besluiten
 
 | # | Besluit | Getoetst aan | Oordeel |
 |---|---|---|---|
@@ -492,10 +525,10 @@ De student koos ervoor om alles in één keer te laten bouwen. Dat zet de regel 
 | 84 | **Een taak telt voor elke vaardigheid die erin zit.** De harnas kijkt naar de regels die de lerende toevoegde (patronen per vaardigheid, voor C#), naar hints met een id en naar het onderdeel. De uitleg moet de andere vaardigheid dekken, ongeveer één zin per stuk. Met hulp op trede 3 of hoger telt de taak daar altijd mee, als niet gelukt. | In een conjunctief model laat een goed antwoord zien dat alle vaardigheden zijn toegepast, maar een fout antwoord niet welke faalde ([van de Sande, 2016](https://www.educationaldatamining.org/EDM2016/proceedings/paper_84.pdf)). Een succes vraagt dus de code én de uitleg, en een mislukking een hint met een id. | **In principe ondersteund**; de herkenning is een vuistregel. Een studie van precies deze regel is niet gevonden. |
 | 85 | **Ander werk telt als transfer.** L3 → L4 is drie keer zonder hint, op twee dagen en in twee soorten werk: de oefeningen, een opdracht, een PBI, een ontwerp of eigen werk. De transfertaak blijft, voor wie geen ander werk heeft. | Transfer heeft veel dimensies, en voor veel omstandigheden ontbreekt het bewijs ([Barnett & Ceci, 2002](https://doi.org/10.1037/0033-2909.128.4.612)). | **Aannemelijk, niet getest.** Het is een zwakkere controle dan de transfertaak: het andere werk kan dicht bij het eerste liggen, en de drie waarom-vragen vervallen. Daarom vraagt Claude op L3 naar het ontwerp, en zijn de herhalingen op L4 en automatisch omlaag het vangnet. |
 | 86 | **De harnas herkent het werk en verdeelt het in onderdelen.** Een oefening aan haar map, beoordeeld werk aan het pad, een PBI aan het nummer in de branch, een ontwerp aan het pad dat de lerende noemt; anders vraagt hij het één keer. Claude stelt hooguit 7 onderdelen voor met hun vaardigheden en bestanden, de harnas rekent uit wie elk onderdeel bouwt, en alleen "ja, klopt" van de lerende laat het gelden. De guard volgt de onderdelen. | Nabije subdoelen winnen het van een ver doel ([Bandura & Schunk, 1981](https://doi.org/10.1037/0022-3514.41.3.586)), zoals in #57. Azure Boards koppelt een commit via [`AB#` en een nummer](https://learn.microsoft.com/en-us/azure/devops/boards/github/link-to-from-github) en zegt niets over branchnamen, dus het nummer in een branch is een gok die de lerende kan verbeteren. | **Gebouwd.** In beoordeeld werk noemt de lerende de onderdelen. |
-| 87 | **Bouwen in beoordeeld werk, op AI-niveau 2, standaard uit.** Claude mag een onderdeel bouwen waarvan de lerende elke vaardigheid op L4 heeft, zodra de lerende het akkoord van de opleiding heeft vastgelegd. Een L4 die met de hand is gezet, telt daar als L3. Het logboek noemt elk bestand, en `niveau-2.md` noemt het akkoord. | OER art. 7.11 kent drie AI-niveaus, en AI-inhoud die niet is toegestaan is fraude (art. 1.41 lid 3c). De tekst van de opdracht staat niveau 0 en 1 toe. | **Beleid, gebouwd, uitgeschakeld.** Zonder vastgelegd akkoord blijft het niveau 1. Het advies is om het akkoord eerst op schrift te krijgen. |
+| 87 | **Bouwen in beoordeeld werk gaat via Uitbesteden, ook per onderdeel.** Eerst was dit gebouwd als een eigen instelling: AI-niveau 2, met een vastgelegd akkoord. Dezelfde dag koos de student voor Uitbesteden ([§10.12](#1012-herziening-van-24-december-2026-de-grijze-zone-van-beoordeeld-werk)): de docent keurt per vaardigheid goed, met een pull request. Dat is strenger en beter na te gaan, dus die instelling is eruit gehaald voordat ze online ging. Claude bouwt een onderdeel als élke vaardigheid erin is uitbesteed. | OER art. 7.11 kent drie AI-niveaus, en AI-inhoud die niet is toegestaan is fraude (art. 1.41 lid 3c). De tekst van de opdracht staat niveau 0 en 1 toe. | **Beleid, gebouwd, standaard uit.** Of het mag, beslist de docent, per vaardigheid en zichtbaar in de repo. |
 | 88 | **Een dashboard dat opent op de laatste update**, met drie weergaven: voor mij (wat omhoog ging, wat af is, wat Claude nu kan doen), voor docenten (de onderdelen, de hulp die ze kostten en de eigen woorden van de lerende), en alle gegevens. | Het eigen gebruik van de student, en alleen met jezelf vergelijken (#45). | **Gebouwd.** |
 
-#### 10.12.2 Een onderdeel van begin tot eind, zoals gebouwd
+#### 10.13.2 Een onderdeel van begin tot eind, zoals gebouwd
 
 ```mermaid
 flowchart TD
@@ -503,7 +536,7 @@ flowchart TD
     P -->|"nee"| C["Claude stelt onderdelen voor,<br/>met vaardigheden en bestanden"]
     C --> Y{"lerende:<br/>ja, klopt?"}
     Y -->|"nee"| C
-    Y -->|"ja"| W{"elke vaardigheid<br/>op L4?"}
+    Y -->|"ja"| W{"elke vaardigheid op L4?<br/>in beoordeeld werk: ook<br/>goedgekeurd door de docent?"}
     P -->|"ja"| W
     W -->|"ja"| B["Claude bouwt, alleen in de bestanden<br/>van het onderdeel; de lerende controleert"]
     W -->|"nee"| L["de lerende bouwt,<br/>met de hulp van het niveau"]
@@ -514,30 +547,44 @@ flowchart TD
     U -->|"nog niet"| N["het volgende onderdeel"]
 ```
 
-#### 10.12.3 Grenzen, en waar de bouw afwijkt van het plan
+#### 10.13.3 Grenzen, en waar de bouw afwijkt van het plan
 
 - **De patronen kennen alleen C#.** Een vaardigheid zonder patroon, of code in een andere taal, telt alleen via een hint met een id of via het onderdeel.
 - **De harnas bewaart een vingerafdruk per coderegel**, in `.learning/state/`, niet de code zelf. Na een pull, een merge of een wissel van branch weet hij niet welke regels nieuw zijn, en dan zegt hij niets.
 - **Claude mag niet elke regel van zijn eigen onderdeel schrijven.** Laten de regels een vaardigheid zien die niet op L4 staat, dan weigert de guard ze. Claude laat dan een `TODO(human)` staan, of stelt er een eigen onderdeel voor voor. Regels van de lerende met zo'n vaardigheid haalt Claude ook niet weg.
 - **In zijn eigen onderdeel schrijft Claude alleen met Edit of Write.** Bij de shell ziet de guard de regels niet. Wat een zelfgeschreven script doet, ziet hij nog steeds niet; dat was al een grens (§10.8.3).
-- **Commit en push blijven van de lerende**, ook op AI-niveau 2.
+- **Commit en push blijven van de lerende**, ook in een onderdeel van Claude. In beoordeeld werk kan git alleen via de vaardigheid Git.
 - **De namen in een PBI, een ontwerp of eigen werk blijven thuis:** de titel, de onderdelen, de taaknamen en de uitleg gaan niet mee in de export. Het dagboek wel, dus vraagt de dagboekskill om geen klant, product of collega te noemen.
 - **De tijd vóór vandaag is achteraf ingevuld.** `data/history.json` bevat leesbare namen, de eerdere updatemomenten en een verdeling van de opdracht in 12 onderdelen. Claude maakte die verdeling uit de taken en het dagboek; de student moet haar nog nakijken.
 - **Niet getest:** op de echte code van de opdracht, in een echte sessie met opencode, en of een vaardigheid die sneller op L4 komt net zo sterk is. Die laatste vraag past bij het [experiment voor onderzoekers](../researchers.md): vergelijk een latere toets zonder AI na L4 via ander werk en na L4 via de transfertaak.
 
-#### 10.12.4 Een controle voordat het online ging
+#### 10.13.4 Een controle voordat het online ging
 
-Een tweede agent probeerde op een verzonnen opdracht om de regels heen te komen. Alles wat hij vond is opgelost, met een test per punt (`review-2412-check.test.mjs`). Het belangrijkste:
+Een tweede agent probeerde op een verzonnen opdracht om de regels heen te komen, en controleerde daarna ook de verbeterde versie. Alles wat hij vond is opgelost, met een test per punt (`review-2412-check.test.mjs`). Het belangrijkste:
 
 - **Een ja was niet altijd een ja.** "Ja klopt, behalve Gebruikers" bevestigde de hele verdeling. Nu telt alleen een bericht dat niets anders zegt, meteen na de verdeling. Anders vraagt de harnas het opnieuw.
 - **Niet elk bestand haalde het AI-logboek:** niet als een sessie halverwege stopte, en niet als Claude veel bestanden tegelijk schreef. De regels komen nu uit de gebeurtenissen van de guard. Kan de guard er geen vastleggen, dan mag Claude niet schrijven.
-- **Een akkoord gold ook voor de volgende opdracht.** Akkoord, onderdelen en logboek horen nu bij één opdracht.
+- **Een akkoord gold ook voor de volgende opdracht.** Goedkeuring, onderdelen, logboek en eigen taken horen nu bij één opdracht, ook als twee opdrachten dezelfde mapnaam hebben. Dekt een pad meer projecten, dan opent het niets.
 - **Er waren omwegen om de onderdelen:** een stukje van een regel wijzigen, de shell, `dotnet format`, of een bestandspatroon zonder echte naam. De guard beoordeelt nu de hele regel in het hele bestand.
-- **Code van Claude telde soms als succes van de lerende**, bijvoorbeeld als een bestaande test groen werd op alleen Claude's code. Dat is nu uitbesteed werk.
+- **Code van Claude telde soms als succes van de lerende**, bijvoorbeeld als een bestaande test groen werd op alleen Claude's code, of als een andere sessie die code schreef. Dat is nu uitbesteed werk. Andersom telt een regel die de lerende weghaalt of verplaatst nu ook als eigen werk.
+- **Twee hooks tegelijk schreven door elkaar** in het logboek, bijvoorbeeld bij `/clear` of twee sessies in één opdracht. Ze wachten nu op elkaar.
 - **`af: … #id` wiste de hulp van net.** Een taak met een voorbeeld telde dan als zonder hint. Dat zat er al langer in.
 - **De naam van een teruggenomen taak uit een PBI ging mee in de export.** Die blijft nu thuis, net als de redenen die je daar intypt.
 
 Wat blijft: een script dat Claude elders schrijft en dan draait, ziet de guard niet (§10.8.3), en in Claude Code beoordeelt hij geen MCP-tools. De harnas helpt je om je aan je eigen plan te houden; het is geen beveiliging.
+
+#### 10.13.5 Samengevoegd met de grijze zone
+
+De grijze zone ([§10.12](#1012-herziening-van-24-december-2026-de-grijze-zone-van-beoordeeld-werk)) en deze herziening werden op dezelfde dag gebouwd, in twee sessies. Bij het samenvoegen is dit vastgelegd:
+
+- **De regels gelden ook als de lerende een bestand noemt.** Zit er in de regels die Claude toevoegt of weghaalt een vaardigheid die niet is uitbesteed, dan weigert de guard ze. Eerst telde alleen of het bestand genoemd was.
+- **De guard schrijft alleen gebeurtenissen, en de hooks maken er regels van.** De grijze zone hield handelingen in de sessie bij. Schreef Claude meer bestanden tegelijk, dan overschreef de ene de andere en ontbraken er regels in het AI-logboek.
+- **Een wijziging van de vorm verandert niet wiens werk het is.** Hernoemt Claude iets in een regel die de lerende typte, dan blijft die regel van de lerende.
+- **Een tekst blijft van de lerende.** In een Markdown-bestand mag een uitbestede diagramvaardigheid alleen het diagram veranderen.
+- **Staat `graded.no-write` uit**, dan krijgt elke schrijfactie van Claude in beoordeeld werk toch een regel in het logboek.
+- **In opencode blijven de grijze zone en Uitbesteden dicht.** Daar zet de harnas vaste regels per sessie, en een vaste regel kan niet naar de wijziging kijken.
+
+Open: of docenten een verzoek via een pull request accepteren, en hoe dit uitpakt op echte code van de opdracht.
 
 ---
 
@@ -676,15 +723,23 @@ Deze delen van het ontwerp zijn vervangen. Ze stonden op de [ontwerppagina](desi
 
 ### 24 december 2026: sneller door, uitbesteden per onderdeel, en een dashboard dat op je update opent
 
-De pilotstudent bekeek het dashboard en de weg omhoog, en liet punt 83–88 bouwen ([§10.12](#1012-herziening-van-24-december-2026-sneller-door-en-uitbesteden-wat-je-kunt)).
+De pilotstudent bekeek het dashboard en de weg omhoog, en liet punt 83–88 bouwen ([§10.13](#1013-herziening-van-24-december-2026-sneller-door-en-uitbesteden-wat-je-kunt)).
 
 - **#83–#85 Omhoog op eerlijk bewijs.** Alleen hulp over de vaardigheid zelf telt, een taak telt voor elke vaardigheid erin die de uitleg dekt, en ander werk telt als transfer. De transfertaak blijft als alternatief.
 - **#86 Werk en onderdelen.** De harnas herkent een oefening, beoordeeld werk, een PBI of een ontwerp. Claude stelt de onderdelen voor, de harnas rekent uit wie wat bouwt, en de lerende bevestigt.
-- **#87 AI-niveau 2 in beoordeeld werk.** Standaard uit; alleen met een vastgelegd akkoord, per onderdeel, en alleen voor vaardigheden die op bewijs op L4 staan.
+- **#87 Uitbesteden per onderdeel in beoordeeld werk.** Claude bouwt een onderdeel als de docent elke vaardigheid erin goedkeurde. Regels met een andere vaardigheid weigert de guard. Een eerdere versie met een AI-niveau 2 is niet online geweest.
 - **#88 Het dashboard** heeft de weergaven Voor mij, Voor docenten en Alle gegevens. Twee fouten zijn hersteld: een transfersignaal heette een terugval, en een onbeantwoorde vraag naar het zelfvertrouwen kon als getal in de grafiek komen.
 - **Bronnen erbij:** Koedinger et al. (2011) en van de Sande (2016) over taken met meerdere vaardigheden, en Barnett & Ceci (2002) over transfer.
-- **Vooraf gecontroleerd:** een tweede agent probeerde om de regels heen te komen. Wat hij vond, is opgelost (§10.12.4).
+- **Vooraf gecontroleerd:** een tweede agent probeerde om de regels heen te komen. Wat hij vond, is opgelost (§10.13.4).
+- **Samengevoegd met de grijze zone** van dezelfde dag (§10.13.5).
 - **Gewijzigd in het ontwerp:** §5.2 (het criterium voor L4) en de maatregelen bij R2 en R11.
+
+### 24 december 2026: de grijze zone van beoordeeld werk
+
+De pilotstudent besliste welk werk in beoordeeld werk op AI-niveau 1 alleen vorm is (40 items van een privé setupdocument).
+
+- **§10.12 (nieuw):** de vier vragen, de drie categorieën (Ordenen, Handwerk, Uitbesteden), hoe de guard ze controleert, en de open punten.
+- **Niet veranderd:** de conclusies van §2.
 
 ### 18 november 2026: een echte oefentaak in opencode 2, op Windows
 

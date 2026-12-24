@@ -34,13 +34,15 @@ import {
   verdictFromAgent, t, gradedOf, isGradedPath, isGradedDir, mentionsGraded, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro, allTasks,
 } from "../core/lib.mjs";
 import path from "node:path";
-import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK, idsIn } from "../core/patterns.mjs";
+import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, GRAY_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK, idsIn } from "../core/patterns.mjs";
 import { coveredUses, placeByUse, titles } from "../core/task.mjs";
 import { currentWork, partsFrom, previewOffer, workLines } from "../core/work.mjs";
 import { logAnswer, logOpenRows, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
 import { turnOf } from "../core/transcript.mjs";
 import { codeFloor } from "../core/floor.mjs";
 import { fromClaudeCode } from "./cc-transcript.mjs";
+import { ruleOn, sessionMode } from "../core/config.mjs";
+import { ruleById } from "../core/ruleset.mjs";
 
 let input;
 try { input = JSON.parse(await readStdin()); } catch { process.exit(0); }
@@ -394,8 +396,11 @@ if (data) {
 // learner's own "ja, klopt" makes them count (prompt-gate).
 let partBlock = null;
 {
-  const found = data ? partsFrom(data, answer) : null;
-  const key = found ? `parts:${JSON.stringify(found).length}:${found.parts.map((p) => p.name).join("|").slice(0, 200)}:${promptKey}` : null;
+  // After a refusal Claude answers again in the same turn, with every part once more: then only that last answer counts, or the
+  // refused marker of the first one would keep the new division away from the learner.
+  const again = Boolean(input.stop_hook_active) && data && lastMessage ? partsFrom(data, lastMessage) : null;
+  const found = again ?? (data ? partsFrom(data, answer) : null);
+  const key = found ? `parts${again ? 2 : ""}:${JSON.stringify(found).length}:${found.parts.map((p) => p.name).join("|").slice(0, 200)}:${promptKey}` : null;
   if (found && !st.explainChecked.includes(key)) {
     st.explainChecked = [...st.explainChecked.slice(-50), key];
     const work = currentWork(data);
@@ -403,6 +408,7 @@ let partBlock = null;
     else if (found.errors.length) {
       logEvent({ type: "parts-rejected", errors: found.errors, session: sid });
       partBlock = t("rg.partBad", { error: found.errors.join("; ") });
+      if (input.stop_hook_active) notices.push(t("rg.partBadAgain", { error: found.errors.join("; ") })); // a second time is not blocked
     } else {
       st.planOffer = { parts: found.parts, fresh: true, at: Date.now() };
       const text = workLines(data, previewOffer(work, found.parts), { ask: true });
@@ -479,8 +485,16 @@ if (G && st.graded) {
     logEvent({ type: "graded-over-max", rung, max: G.maxRung, session: sid });
     notice(t("rg.graded.overMax", { rung, max: G.maxRung }));
   }
-  const r = logAnswer(G, st, { sid, entries, lastMessage, key: String(promptKey), skill: rungSkill, rung, review });
+  // Help from the gray zone in the chat ([grijs <id>]): a row each; a choice that is off says so in its row.
+  const chatGray = [...new Set([...answer.matchAll(GRAY_MARK)].map((m) => `graded.${m[1].toLowerCase()}`))]
+    .filter((id) => ruleById(id)).map((id) => ({ rule: id, chat: true, ...(ruleOn(id, "graded") && G.aiLevel === 1 ? {} : { off: true }) }));
+  const r = logAnswer(G, st, { sid, entries, lastMessage, key: String(promptKey), skill: rungSkill, rung, review, chatGray });
   if (!r.ok) logEvent({ type: "graded-log-error", error: r.error, session: sid });
+  // An older README of the log says that Claude wrote nothing here. Once, after the first act that makes that untrue.
+  if (r.readme && !readEvents().some((e) => e.type === "graded-readme-note" && e.work === G.list[0].key)) {
+    logEvent({ type: "graded-readme-note", work: G.list[0].key, session: sid });
+    notice(t("rg.graded.readme", { file: "README.md" }));
+  }
   if (r.ok && st.endRequested && openRows(G, sid) > 0 && !st.gradedReminded) {
     st.gradedReminded = true;
     notice(t("rg.graded.fillIn", { n: openRows(G, sid), file: path.basename(r.log) }));
@@ -558,6 +572,13 @@ if (diaryHasSession(sid)) {
 if (ASKS_CONFIDENCE.test(answer) && st.diaryAsked !== String(promptKey)) {
   st.diaryAsked = String(promptKey);
   logEvent({ type: "diary-asked", session: sid });
+  done();
+}
+
+// session.diary off (settings page): closing does not wait for the diary. A diary the learner still writes counts
+// as before (above: open tasks lapse, the end request ends).
+if (!ruleOn("session.diary", sessionMode(Boolean(G && st.graded)))) {
+  if (!st.diaryOptional) { st.diaryOptional = true; logEvent({ type: "diary-optional", session: sid }); }
   done();
 }
 
