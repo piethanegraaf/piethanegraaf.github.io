@@ -23,7 +23,7 @@ import {
   ROOT, TESTS_FILE, STATE_DIR, loadSkills, skillForPath, rel, keywordMap, findSkill, isMicro, familyIds, familyOf,
   pickSession, loadSession, saveSession, touch, logEvent, levelAdvice, taskStats,
   lapseTasks, newWorkSignal, beginNewWork, changedCodeFiles, progressOf, progressLine, t,
-  settingsOf, SECURITY_ANALYZER_ARGS, securityWarnings, keywordHits,
+  settingsOf, SECURITY_ANALYZER_ARGS, securityWarnings, keywordHits, readEvents,
 } from "../core/lib.mjs";
 import { completeTask, askAbout, titles } from "../core/task.mjs";
 import { ensureBaseline } from "../core/code-skills.mjs";
@@ -178,38 +178,34 @@ for (const f of trxFiles) {
 
 // ---------- 3. Compare with the previous run ----------
 const nowIso = new Date().toISOString();
-const newlyGreen = [], restored = [], newlyRed = [], baseline = [];
+const newlyGreen = [], restored = [], counted = [], newlyRed = [], baseline = [];
 // After a compile error, a test without an earlier outcome counts as red: green now is new green.
 const afterBuildError = Boolean(store[BUILD_KEY]);
 delete store[BUILD_KEY];
 // The first run in this folder is all green, and code in this folder was changed in this session:
 // the learner wrote the code before the first run. That green is new work, not a baseline
 // (setup review of 11 Nov, S4). Code from an earlier session stays a baseline.
-// The same test in a run of a folder above or below this one ("check.mjs Domain.Test", then "check.mjs .") is no other
-// test: its outcome there counts here, and the new outcome goes in both. A test with the same name in another exercise is.
-const under = (a, b) => b === "" || a.startsWith(`${b}/`); // "" is the project itself
-const overlaps = (d) => d !== relDir && (under(d, relDir) || under(relDir, d));
-const idOf = (r) => `${r.className}.${r.name}`;
-const twins = new Map();
-for (const k of Object.keys(store)) {
-  const i = k.indexOf("::");
-  if (i !== -1 && overlaps(k.slice(0, i))) twins.set(k.slice(i + 2), [...(twins.get(k.slice(i + 2)) ?? []), k]);
-}
-const prevOf = (r) => store[`${relDir}::${idOf(r)}`] ?? (twins.get(idOf(r)) ?? []).map((k) => store[k]).sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)))[0];
-const firstRun = results.length > 0 && !afterBuildError && results.every((r) => !prevOf(r));
+const firstRun = results.length > 0 && !afterBuildError && results.every((r) => !store[`${relDir}::${r.className}.${r.name}`]);
 const allGreen = results.length > 0 && results.every((r) => r.outcome === "Passed");
 const writtenFirst = firstRun && allGreen && sessionStart !== null && relDir !== dir &&
   changedCodeFiles(data0, sessionStart, { under: relDir, limit: 1 }).length > 0;
 for (const r of results) {
-  const key = `${relDir}::${idOf(r)}`;
-  const prev = prevOf(r);
+  const key = `${relDir}::${r.className}.${r.name}`;
+  const prev = store[key];
   const passed = r.outcome === "Passed";
   if (!prev && (afterBuildError || writtenFirst)) { if (passed) newlyGreen.push(r); }
   else if (!prev) baseline.push(r);
   // Green before (firstPassAt), then red, now green again: a repaired regression, not a new task.
   else if (passed && prev.outcome !== "Passed") (prev.firstPassAt ? restored : newlyGreen).push(r);
   else if (!passed && prev.outcome === "Passed") newlyRed.push(r);
-  for (const k of [key, ...(twins.get(idOf(r)) ?? [])]) store[k] = { outcome: r.outcome, lastAt: nowIso, firstPassAt: prev?.firstPassAt ?? (passed ? nowIso : undefined) };
+  store[key] = { outcome: r.outcome, lastAt: nowIso, firstPassAt: prev?.firstPassAt ?? (passed ? nowIso : undefined) };
+}
+// "check.mjs Domain.Test" and then "check.mjs ." runs the same test twice, with an outcome per folder. A success that was
+// logged in a folder above or below this one is no new task. The same name in another exercise is another test.
+{
+  const under = (a, b) => b === "" || a.startsWith(`${b}/`); // "" is the project itself
+  const logged = new Set(readEvents().filter((e) => e.type === "test-green" && typeof e.dir === "string" && e.dir !== relDir && (under(e.dir, relDir) || under(relDir, e.dir))).flatMap((e) => e.tests ?? []));
+  for (const r of newlyGreen.splice(0)) (logged.has(`${r.className}.${r.name}`) ? counted : newlyGreen).push(r);
 }
 fs.mkdirSync(STATE_DIR, { recursive: true });
 fs.writeFileSync(TESTS_FILE, JSON.stringify(store, null, 2) + "\n");
@@ -234,6 +230,7 @@ if (restored.length) {
   console.log("\n" + t("check.restored", { tests: restored.map((r) => r.name).join(", ") }));
   logEvent({ type: "regression-fixed", tests: fullNames(restored), dir: relDir, session: sid });
 }
+if (counted.length) console.log("\n" + t("check.counted", { tests: counted.map((r) => r.name).join(", ") }));
 if (baseline.length && baseline.length === results.length) console.log("\n" + t("check.baseline"));
 if (writtenFirst) console.log("\n" + t("check.writtenFirst"));
 
@@ -292,7 +289,9 @@ if (newlyGreen.length) {
   // the review of the previous task counts too when it was about this task's concept (S3).
   const done = completeTask(data, st, { skill, source: "check", what, session: sid, dir: relDir });
   if (st) saveSession(sid, st);
+  const green = { tests: newlyGreen.map((r) => `${r.className}.${r.name}`), dir: relDir, ...(writtenFirst ? { firstRun: true } : {}) };
   if (done.delegated) {
+    logEvent({ type: "test-green", skill: skill.id, delegated: true, ...green });
     // Claude wrote this, for skills the learner has on L4: no task and no explanation (#87).
     console.log("\n" + t("check.newGreen", { tests: what }));
     console.log("  " + t("check.delegated", { part: done.part?.name ?? skill.title }));
@@ -301,7 +300,7 @@ if (newlyGreen.length) {
   const { task, after } = done;
   skill = done.skill;
   const maxRung = done.rung;
-  logEvent({ type: "test-green", skill: skill.id, tid: task.tid, tests: newlyGreen.map((r) => `${r.className}.${r.name}`), dir: relDir, ...(writtenFirst ? { firstRun: true } : {}) });
+  logEvent({ type: "test-green", skill: skill.id, tid: task.tid, ...green });
   // Where the learning was (#37, #39): the concept of the highest hint. Help about a concept of another
   // family ([trede N #id]) names that concept; otherwise it is this skill.
   const helpConcept = (task.uses ?? []).filter((u) => u.by === "hint" && Number(u.rung) >= maxRung).map((u) => u.skill).pop() ?? null;

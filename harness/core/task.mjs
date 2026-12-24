@@ -3,21 +3,21 @@
 // other skills in the learner's new code and the part of the work, and logs the task.
 import {
   logTask, logEvent, afterTask, taskRung, taskLogged, settleHelp, effectiveLevel, findSkill, familyIds, familyOf, isMicro, LEVELS,
-  activeMinutesSince, startTask, hintConcepts, promotionAdvice, progressOf, isPlacementPending, placeAfterExplanation, wordCount, claudeWritesOf,
+  activeMinutesSince, startTask, hintConcepts, promotionAdvice, progressOf, isPlacementPending, placeAfterExplanation, wordCount,
 } from "./lib.mjs";
-import { codeDelta, saveBaseline, taskUses, skillsIn, hasPattern } from "./code-skills.mjs";
+import { codeDelta, claudeDelta, learnerChanged, saveBaseline, taskUses, skillsIn, hasPattern } from "./code-skills.mjs";
 import { currentWork, workOfTask, activePart, claudeLinesIn, shortTitle } from "./work.mjs";
 
-// Whose work is this green? Without code of Claude since the last task it is the learner's. With it, and nothing new from
+// Whose work is this green? Without code of Claude since the last task it is the learner's. With it, and nothing changed by
 // the learner, it is Claude's, whatever the level: an existing test that turns green on Claude's code is no success of the
-// learner. When the learner reports the work ("af: ...", done), that holds for the part Claude wrote in; other work can be
-// without code (a design on paper). Otherwise: Claude may only write what the learner has on L4 (guard.mjs), so a task about
-// a skill below L4 is the learner's. For an L4 skill the skill must be in the learner's own new lines. If not, the task is
-// about the skill the learner did type, or it is Claude's work: null.
+// learner. When the learner reports the work ("af: ...", done), that only holds for the part Claude wrote in; other work can
+// be without a file here (a design on paper). Otherwise: Claude may only write what the learner has on L4 (guard.mjs), so a
+// task about a skill below L4 is the learner's. For an L4 skill the skill must be in the learner's own new lines. If not,
+// the task is about the skill the learner did type, or it is Claude's work: null.
 function ownSkill(data, skill, delta, { wrote, inPart, reported }) {
-  // Written in this session, or in an earlier one for this part.
-  if (!wrote.length && !inPart) return skill;
-  if (delta.known && delta.sinceTask && !delta.n && (!reported || inPart)) return null;
+  // Written since the last task in any session, or in an earlier one for this part.
+  if (!wrote && !inPart) return skill;
+  if ((!reported || inPart) && learnerChanged(data) === false) return null;
   if (effectiveLevel(data, skill) !== "L4") return skill;
   if (!delta.known || delta.big || !delta.n) return null;
   if (!hasPattern(skill)) return skill;
@@ -37,14 +37,14 @@ export function completeTask(data, st, { skill, source, what = undefined, sessio
   const work = currentWork(data, { dir });
   const p = part ?? activePart(work, { text: what ?? "", files, st });
   const key = workOfTask(data, { dir, inGraded });
-  const wrote = claudeWritesOf(st, session);
+  const byClaude = claudeDelta();
   // What the learner reports ("af: ...", done) is only about a part when it names that part.
   const reported = source === "af" || source === "done";
   const partLines = claudeLinesIn(work.key, (reported ? part : p)?.name);
-  const own = ownSkill(data, skill, delta, { wrote, inPart: partLines > 0, reported });
+  const own = ownSkill(data, skill, delta, { wrote: byClaude.files > 0, inPart: partLines > 0, reported });
   if (!own) {
-    const lines = Math.max(wrote.reduce((n, x) => n + (Number(x.lines) || 0), 0), partLines);
-    logEvent({ type: "delegated", skill: skill.id, ...(p ? { part: p.name, skills: p.skills } : {}), work: key, what, lines, files: new Set(wrote.map((x) => x.file)).size, source, session });
+    const lines = Math.max(byClaude.lines, partLines);
+    logEvent({ type: "delegated", skill: skill.id, ...(p ? { part: p.name, skills: p.skills } : {}), work: key, what, lines, files: byClaude.files, source, session });
     if (st) startTask(st, now);
     saveBaseline(data, now);
     return { delegated: true, task: null, part: p, after: { messages: [], pending: null } };

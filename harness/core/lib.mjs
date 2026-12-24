@@ -166,7 +166,8 @@ export function saveSkills(data) {
   keepGraded(data);
 }
 // The setting for graded work, once more in the state folder: when skills.json cannot be read, the guard still knows
-// which folders are graded (guard.mjs). On AI level 1 at most: without the record nobody knows what is on L4.
+// which folders are graded (guard.mjs). On AI level 1 at most: without the record nobody knows what is on L4. When a record
+// in another folder is gone as a whole, this project counts as graded: that is what such a record is for (#53).
 const GRADED_COPY = path.join(STATE_DIR, "graded.json");
 export function keepGraded(data) {
   try {
@@ -177,7 +178,8 @@ export function keepGraded(data) {
   } catch { /* never break a hook */ }
 }
 export function keptGraded() {
-  try { const g = JSON.parse(fs.readFileSync(GRADED_COPY, "utf8")); return g ? { ...g, aiLevel: String(g.aiLevel) === "0" ? 0 : 1 } : null; } catch { return null; }
+  try { const g = JSON.parse(fs.readFileSync(GRADED_COPY, "utf8")); return g ? { ...g, aiLevel: String(g.aiLevel) === "0" ? 0 : 1 } : null; }
+  catch { return LEARN_ELSEWHERE ? { paths: [ROOT], aiLevel: 1 } : null; }
 }
 
 export function findSkill(data, id) {
@@ -421,7 +423,10 @@ export function isUserHarnessPath(p, { gone = false } = {}) {
 //   that text level 2 is level 1. The approval is for the paths that were there when it was given (approvedPaths): an
 //   assignment that is added later starts on level 1.
 // - logDir: where the AI-use log goes (#50). Default: <the assignment>/ai-verantwoording (en: ai-use).
-// With more than one assignment, the one this project is in comes first in paths and bases: its name, level and log count.
+// - keys: the name of each path in the events and the parts of the work ("graded:makerlab"), given when the path was added.
+//   Two assignments can have the same folder name, and a name is never given twice.
+// With more than one assignment, the one this project is in comes first: its name, level and log count. One path can also
+// cover several projects (a folder with the repos of a year): then each project is an assignment of its own.
 // On level 0 and 1 Claude writes nothing in these paths, at no level of a skill. Only the hooks write the log.
 
 // An absolute path with forward slashes, as a shell sees it: ~ and $HOME are the home folder, and on
@@ -455,35 +460,75 @@ function matchersOf(p) {
   return [...new Set([p, real])].map((x) => new RegExp(`^${escapeRe(x)}(?:/.*)?$`, "i"));
 }
 
-// The graded setting, checked: null when it is off or has no paths.
+// The names of the paths: the ones that were given when they were added (keys), and for the others the folder name, with a
+// number when it is taken. Also the names of paths that were removed stay taken.
+export function gradedKeys(paths, known = {}) {
+  const keys = { ...(known && typeof known === "object" ? known : {}) };
+  for (const p of paths) {
+    if (typeof keys[p] === "string" && keys[p]) continue;
+    const name = slug(baseOf(gradedPath(p)).split("/").pop()), taken = new Set(Object.values(keys));
+    let key = name;
+    for (let n = 2; taken.has(key); n++) key = `${name}-${n}`;
+    keys[p] = key;
+  }
+  return keys;
+}
+const lastPart = (p) => p.split("/").pop();
+const samePath = (a, b) => a.toLowerCase() === b.toLowerCase();
+// The project a folder belongs to, when it lies inside this path: its repo, or without any repo the folder itself. null:
+// the path is the project (also when the harness is in a folder of that repo).
+function projectIn(base, dir) {
+  if (!dir.toLowerCase().startsWith(`${base.toLowerCase()}/`)) return null;
+  for (let d = dir; d.length >= base.length; d = d.slice(0, d.lastIndexOf("/"))) {
+    if (fs.existsSync(`${d}/.git`)) return samePath(d, base) ? null : d;
+    if (samePath(d, base) || !d.includes("/")) break;
+  }
+  return dir;
+}
+// The graded setting, checked: null when it is off or has no paths. `list` has the assignments, the one of this project
+// first: { path, base, key, name, logDir, aiLevel, res }. The other fields are those of the first one.
 export function gradedOf(data, root = ROOT) {
   const g = settingsOf(data).graded;
   if (!g || typeof g !== "object" || Array.isArray(g)) return null;
-  const list = (Array.isArray(g.paths) ? g.paths : []).filter((x) => typeof x === "string" && x.trim())
-    .map((x) => { const p = gradedPath(x); return { p, base: baseOf(p), res: matchersOf(p) }; });
-  if (!list.length) return null;
-  const at = [absPath(root), realPath(root).split(path.sep).join("/")].map((x) => `${x}/__probe__`);
-  const here = list.findIndex((x) => at.some((r) => x.res.some((re) => re.test(r))));
-  if (here > 0) list.unshift(...list.splice(here, 1));
+  const typed = (Array.isArray(g.paths) ? g.paths : []).filter((x) => typeof x === "string" && x.trim());
+  if (!typed.length) return null;
+  const keys = gradedKeys(typed, g.keys);
+  const list = typed.map((x) => { const p = gradedPath(x), base = baseOf(p); return { path: p, base, key: `graded:${keys[x]}`, name: lastPart(base), res: matchersOf(p) }; });
+  // This project: the deepest path it is in.
+  const at = [...new Set([absPath(root), realPath(root).split(path.sep).join("/")])];
+  const fits = list.filter((x) => at.some((r) => x.res.some((re) => re.test(`${r}/__probe__`)))).sort((a, b) => b.base.length - a.base.length);
+  const here = fits[0] ?? null;
+  if (here) { list.splice(list.indexOf(here), 1); list.unshift(here); }
+  const project = here ? at.map((r) => projectIn(here.base, r)).find(Boolean) ?? null : null;
+  if (project) { here.key = `${here.key}/${slug(project.slice(here.base.length))}`; here.name = lastPart(project); here.project = project; }
   const approval = typeof g.approval === "string" && g.approval.trim().length >= 10 ? g.approval.trim().slice(0, 300) : null;
-  const approved = new Set((Array.isArray(g.approvedPaths) ? g.approvedPaths : []).filter((x) => typeof x === "string").map((x) => gradedPath(x).toLowerCase()));
+  const approved = (Array.isArray(g.approvedPaths) ? g.approvedPaths : []).filter((x) => typeof x === "string" && x.trim()).map((x) => gradedPath(x));
+  const yes = (p) => approved.some((x) => samePath(x, p));
   const want2 = String(g.aiLevel) === "2" && approval;
-  for (const x of list) x.aiLevel = String(g.aiLevel) === "0" ? 0 : want2 && approved.has(x.p.toLowerCase()) ? 2 : 1;
+  const logDir = typeof g.logDir === "string" && g.logDir.trim() ? gradedPath(g.logDir) : null;
+  for (const x of list) {
+    x.aiLevel = String(g.aiLevel) === "0" ? 0 : want2 && (yes(x.path) || (x.project && yes(x.project))) ? 2 : 1;
+    x.logDir = logDir ?? `${x.base}/${t("graded.dirName")}`;
+  }
   const { aiLevel } = list[0];
   const want = Number(g.maxRung);
   const maxRung = aiLevel === 0 ? 0 : g.maxRung != null && Number.isInteger(want) && want >= 0 && want <= 4 ? want : 4;
-  const logDir = typeof g.logDir === "string" && g.logDir.trim() ? gradedPath(g.logDir) : `${list[0].base}/${t("graded.dirName")}`;
-  return { paths: list.map((x) => x.p), bases: list.map((x) => x.base), levels: list.map((x) => ({ res: x.res, aiLevel: x.aiLevel })), here: here !== -1, aiLevel, maxRung, logDir,
-    res: [...list.flatMap((x) => x.res), ...matchersOf(logDir)], approval, approvedAt: typeof g.approvedAt === "string" ? g.approvedAt : null };
+  return { list, paths: list.map((x) => x.path), bases: list.map((x) => x.base), here: Boolean(here), aiLevel, maxRung, logDir: list[0].logDir,
+    res: [...list.flatMap((x) => x.res), ...list.flatMap((x) => matchersOf(x.logDir))], approval, approvedAt: typeof g.approvedAt === "string" ? g.approvedAt : null };
 }
-// Which assignment is this path in? Its index in paths and bases, or -1.
-export function gradedIndex(G, p, cwd = ROOT) {
-  if (!G || !p) return -1;
+// The paths an approval of now is for, as they are stored: absolute, because "." is another folder in another project. When
+// this project is one of several inside a path, only this project.
+export const approvedNow = (data, root = ROOT) => (gradedOf(data, root)?.list ?? []).map((x) => x.project ?? x.path);
+// The assignments a path is in, the deepest first.
+function assignmentsAt(G, p, cwd = ROOT) {
+  if (!G || !p) return [];
   const a = absPath(p, cwd), real = realPath(a).split(path.sep).join("/");
-  return G.levels.findIndex((x) => [a, `${a}/__probe__`, real, `${real}/__probe__`].some((s) => x.res.some((re) => re.test(s))));
+  return G.list.filter((x) => [a, `${a}/__probe__`, real, `${real}/__probe__`].some((s) => x.res.some((re) => re.test(s)))).sort((x, y) => y.base.length - x.base.length);
 }
-// The AI level of a path: that of its own assignment. A path that no assignment names has the level of the first one.
-export const aiLevelAt = (G, p, cwd = ROOT) => { const i = gradedIndex(G, p, cwd); return i === -1 ? G.aiLevel : G.levels[i].aiLevel; };
+export const gradedAt = (G, p, cwd = ROOT) => assignmentsAt(G, p, cwd)[0] ?? null;
+// The AI level of a path: the lowest of the assignments it is in, so an approved folder opens nothing in a stricter one
+// inside it. A path that no assignment names has the level of the first one.
+export const aiLevelAt = (G, p, cwd = ROOT) => { const l = assignmentsAt(G, p, cwd); return l.length ? Math.min(...l.map((x) => x.aiLevel)) : G.aiLevel; };
 
 // Is p (relative to cwd) graded work, or the AI-use log? The record itself (learningDir, with the diary) is not.
 export function isGradedPath(data, p, cwd = ROOT, G = gradedOf(data)) {
@@ -1064,10 +1109,38 @@ export function readEvents() {
 // first, so it does not take the new event with it.
 export function logEvent(event) {
   try {
+    // A record in another folder that is gone (renamed, not mounted): do not make an empty one in its place.
+    if (LEARN_ELSEWHERE && !fs.existsSync(LEARN)) return false;
     fs.mkdirSync(STATE_DIR, { recursive: true });
     fs.appendFileSync(EVENTS_FILE, `${endsHalfway(EVENTS_FILE) ? "\n" : ""}${JSON.stringify({ at: new Date().toISOString(), ...event })}\n`);
     return true;
   } catch { return false; }
+}
+// One hook at a time for a file that is read, changed and written again: two sessions can answer at the same moment. The
+// lock is a file in the state folder. Without it after 3 seconds the work goes on: a lock must never stop a hook.
+export function withLock(name, fn) {
+  const file = path.join(STATE_DIR, `${name}.lock`), end = Date.now() + 3000;
+  let fd = null;
+  try { fs.mkdirSync(STATE_DIR, { recursive: true }); } catch { /* no record: no lock */ }
+  while (fd === null) {
+    try { fd = fs.openSync(file, "wx"); } catch (e) {
+      if (e?.code !== "EEXIST" && e?.code !== "EPERM" && e?.code !== "EBUSY") break;
+      // Left behind by a hook that was stopped.
+      try { if (Date.now() - fs.statSync(file).mtimeMs > 10000) fs.rmSync(file, { force: true }); } catch { /* gone already */ }
+      if (Date.now() > end) break;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15);
+    }
+  }
+  try { return fn(); } finally {
+    if (fd !== null) { try { fs.closeSync(fd); } catch { /* closed */ } try { fs.rmSync(file, { force: true }); } catch { /* the next one waits it out */ } }
+  }
+}
+// Writes a file as a whole: nobody ever reads a half one. Windows refuses the rename while another program has the file
+// open; then it is written directly.
+export function writeWhole(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, file); }
+  catch { try { fs.rmSync(tmp, { force: true }); } catch { /* not made */ } fs.writeFileSync(file, text); }
 }
 function endsHalfway(file) {
   let fd = null;
@@ -1198,9 +1271,8 @@ export const slug = (s) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u
 const EXERCISE_SEGMENT = /^(?:(?:week|les|lesson|opdracht|assignment|oefening|exercise|lab|hoofdstuk|chapter|deel|part)[-_ ]?)?\d{1,3}(?:[-_ ]|\*|$)/i;
 export const isExercisePattern = (p) => typeof p === "string" && !p.startsWith("**") && p.split("/").some((x) => EXERCISE_SEGMENT.test(x));
 export const isExerciseDir = (data, dir) => Boolean(dir) && data.skills.some((s) => s.kind !== "zone" && (s.paths ?? []).some((p) => isExercisePattern(p) && globToRegex(p).test(`${dir}/x.cs`)));
-// The assignment of this project, or the one a path is in.
-export const gradedName = (G, p = null) => { const i = p === null ? 0 : gradedIndex(G, p); return G.bases[Math.max(0, i)].split("/").pop(); };
-export const gradedKey = (G, p = null) => (G ? `graded:${slug(gradedName(G, p))}` : "graded");
+// The name of the assignment of this project, or of the one a path is in.
+export const gradedKey = (G, p = null) => (G ? ((p === null ? null : gradedAt(G, p)) ?? G.list[0]).key : "graded");
 export function workKeyOf(data, x, gradedSessions, G = gradedOf(data)) {
   if (typeof x?.work === "string" && x.work) return x.work;
   // A session in the graded project itself: every task is about it, also in a folder with a path of a skill.
@@ -1216,6 +1288,8 @@ export const repoOf = (key) => { const m = String(key).match(/^(?:repo|graded|pb
 export function distinctWorks(keys) {
   const set = new Set([...keys].filter(Boolean));
   for (const k of [...set]) if (k.startsWith("repo:") && [...set].some((o) => o !== k && repoOf(o) === repoOf(k))) set.delete(k);
+  // An older task only knows the path of the assignment, not which project inside it.
+  for (const k of [...set]) if (k.startsWith("graded:") && [...set].some((o) => o.startsWith(`${k}/`))) set.delete(k);
   return set.size;
 }
 

@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import {
-  ROOT, STATE_DIR, t, slug, findSkill, effectiveLevel, isPlacementPending, levelName, globToRegex, gradedOf, gradedKey, gradedName, gradedIndex, aiLevelAt,
+  ROOT, STATE_DIR, t, slug, findSkill, effectiveLevel, isPlacementPending, levelName, globToRegex, gradedOf, gradedKey, gradedAt,
   isExerciseDir, isExercisePattern, exerciseDirs, isReviewDue, skillForPath, allTasks, EXERCISES, rel, logEvent, readEvents, lastChangeEntry,
 } from "./lib.mjs";
 import { branchOf } from "./git.mjs";
@@ -60,6 +60,8 @@ export function branchWork(name) {
 export const exerciseFolders = (data) => [...new Set(data.skills.filter((s) => s.kind !== "zone")
   .flatMap((s) => exerciseDirs({ paths: (s.paths ?? []).filter(isExercisePattern) })))];
 
+// An assignment in a folder of this project.
+const assignmentUnder = (G) => G?.list.find((x) => rel(x.base)) ?? null;
 // The work of this project now: { key, kind, title, item, graded }. `item` is the stored work with its parts, or null.
 // kind: "exercise" | "graded" | "pbi" | "design" | "own" | "repo". "repo": the harness only knows the project.
 // Graded is only a project that is in the assignment itself. A session elsewhere that names the assignment gets its hint
@@ -71,11 +73,11 @@ export function currentWork(data, { dir = null, w = loadWork() } = {}) {
   if (dir && !graded && isExerciseDir(data, dir)) return { key: EXERCISES, kind: "exercise", title: dir.split("/").pop(), item: null, graded: false };
   const cur = w.current[rootKey()] ? find(w.current[rootKey()]) : null;
   if (cur) return { key: cur.key, kind: cur.kind, title: cur.title, item: cur, graded };
-  if (graded) { const key = gradedKey(G); return { key, kind: "graded", title: oneLine(gradedName(G)), item: find(key), graded: true }; }
+  if (graded) { const { key, name } = G.list[0]; return { key, kind: "graded", title: oneLine(name), item: find(key), graded: true }; }
   if (exerciseFolders(data).length) return { key: EXERCISES, kind: "exercise", title: null, item: null, graded: false };
   // An assignment in a folder of this project, and nothing else to do here.
-  const under = G?.bases.find((b) => rel(b));
-  if (under) { const key = gradedKey(G, under); return { key, kind: "graded", title: oneLine(gradedName(G, under)), item: find(key), graded: true }; }
+  const under = assignmentUnder(G);
+  if (under) return { key: under.key, kind: "graded", title: oneLine(under.name), item: find(under.key), graded: true };
   const b = branchWork(branchOf());
   if (b) { const key = `pbi:${repoName()}/${b.nr}`; const item = find(key); return { key, kind: "pbi", title: item?.title ?? [`PBI ${b.nr}`, b.title].filter(Boolean).join(" "), item, graded: false }; }
   const own = find(`repo:${repoName()}`);
@@ -87,8 +89,8 @@ export function currentWork(data, { dir = null, w = loadWork() } = {}) {
 export function workOfTask(data, { dir = null, inGraded = false } = {}) {
   const G = gradedOf(data);
   if (G?.here) return gradedKey(G);
-  const at = G && dir ? gradedIndex(G, dir) : -1;
-  if (at !== -1) return gradedKey(G, dir);
+  const at = G && dir ? gradedAt(G, dir) : null;
+  if (at) return at.key;
   return inGraded && G ? gradedKey(G) : currentWork(data, { dir }).key;
 }
 
@@ -253,7 +255,7 @@ export function finishPart(workKey, name, { now = Date.now() } = {}) {
 // ---------- 3. Who builds what? ----------
 // "claude": every skill of the part is on L4 and no review is due. "try": a skill without a level yet (the first task
 // places it). "learner": the rest. In graded work Claude only builds on AI level 2 (settings.graded, #87).
-const levelHere = (G) => { if (!G) return 1; const under = G.here ? null : G.bases.find((b) => rel(b)); return under ? aiLevelAt(G, under) : G.aiLevel; };
+const levelHere = (G) => (G ? ((G.here ? null : assignmentUnder(G)) ?? G.list[0]).aiLevel : 1);
 export function builderOf(data, part, { graded = false, aiLevel = null } = {}) {
   const skills = (part.skills ?? []).map((id) => findSkill(data, id)).filter(Boolean);
   if (!skills.length) return "learner";

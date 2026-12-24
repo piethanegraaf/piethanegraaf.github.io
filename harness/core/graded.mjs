@@ -16,7 +16,7 @@
 // (learnerText), and so is the output of "!" commands.
 import fs from "node:fs";
 import path from "node:path";
-import { LEARN, t, language, readTranscript, isLearnerEntry, learnerEntryText, entryText, readEvents, logEvent, gradedKey } from "./lib.mjs";
+import { LEARN, t, language, readTranscript, isLearnerEntry, learnerEntryText, entryText, readEvents, logEvent, withLock, writeWhole } from "./lib.mjs";
 import { logFilters } from "./privacy.mjs";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -127,11 +127,17 @@ const stampOf = (at) => `${localDay(at)} ${localTime(at)}`;
 // (review of 13 Nov, night, #55) and for every file Claude wrote there on AI level 2 (review of 24 Dec, #87). The hooks
 // turn those events into rows: after an answer, at the end of a session and at the start of the next one. So a file is
 // also in the log when the session stopped halfway, had no session file (an agent), or wrote many files at once.
-// { type: "graded-logged", key, n }: the first n of those events have their row.
+// { type: "graded-logged", key, n }: the first n events of that assignment have their row.
+// Returns [{ key, n, rows, at }]: what is still open per assignment, and `at`, the assignment with its log (null when it was
+// taken out of the setting: then the rows wait).
 export function unlogged(G, events = readEvents()) {
-  const key = gradedKey(G), all = events.filter((e) => e.row === key);
-  const n = Number(events.filter((e) => e.type === "graded-logged" && e.key === key).pop()?.n) || 0;
-  return { key, n: all.length, rows: all.slice(n) };
+  const all = new Map(), done = new Map();
+  for (const e of events) {
+    if (typeof e.row === "string") all.set(e.row, [...(all.get(e.row) ?? []), e]);
+    else if (e.type === "graded-logged") done.set(e.key, Number(e.n) || 0);
+  }
+  return [...all].map(([key, list]) => ({ key, n: list.length, rows: list.slice(done.get(key) ?? 0), at: G?.list.find((x) => key === x.key || key.startsWith(`${x.key.split("/")[0]}/`)) ?? null }))
+    .filter((x) => x.rows.length);
 }
 // "tooling (no AI content): <command>" per command, and one row per file and part Claude wrote, with all its lines.
 function eventRows(G, events, scrub, { sid = null, sessionFile = null } = {}) {
@@ -159,18 +165,29 @@ function logLines(G) {
   const file = logFile(G);
   return (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : t("graded.logHead")).replace(/\s+$/, "").split(/\r?\n/);
 }
-const writeLog = (G, lines) => fs.writeFileSync(logFile(G), lines.join("\n") + "\n");
-// The rows that are still open, without an answer. Never throws. Returns the number of events that got a row.
+const writeLog = (G, lines) => writeWhole(logFile(G), lines.join("\n") + "\n");
+// The rows that are still open, without an answer, each in the log of its own assignment. Never throws. Returns the number
+// of events that got a row. One hook at a time: the log also holds the student's own column.
+const LOCK = "graded-log";
 export function logOpenRows(G) {
   try {
-    const open = G ? unlogged(G) : { rows: [] };
-    if (!open.rows.length) return 0;
-    const scrub = logScrubber();
-    ensureLevel2(G, { scrub });
-    writeLog(G, [...logLines(G), ...eventRows(G, open.rows, scrub)]);
-    logEvent({ type: "graded-logged", key: open.key, n: open.n });
-    return open.rows.length;
+    if (!G || !unlogged(G).some((x) => x.at)) return 0;
+    return withLock(LOCK, () => openRowsTo(G));
   } catch { return 0; }
+}
+// `skip`: the assignment whose rows came along with an answer (logAnswer).
+function openRowsTo(G, { skip = null } = {}) {
+  const scrub = logScrubber();
+  let count = 0;
+  for (const { key, n, rows, at } of unlogged(G)) {
+    if (!at || key === skip) continue;
+    const X = { ...G, logDir: at.logDir, aiLevel: at.aiLevel };
+    ensureLevel2(X, { scrub });
+    writeLog(X, [...logLines(X), ...eventRows(X, rows, scrub)]);
+    logEvent({ type: "graded-logged", key, n });
+    count += rows.length;
+  }
+  return count;
 }
 
 // One row per answer. A second Stop for the same prompt (the hook blocked, Claude went on) replaces the
@@ -219,7 +236,8 @@ export function openRows(G, sid) {
 // The learner's own words in the empty last column of the rows of a session (review of 13 Nov, night, #59).
 // Only the Stop hook calls this, with text it checked is part of what the learner typed. Rows that already
 // have text are left alone. Returns the number of rows filled.
-export function fillLastColumn(G, sid, text) {
+export const fillLastColumn = (G, sid, text) => withLock(LOCK, () => fillRows(G, sid, text));
+function fillRows(G, sid, text) {
   let src;
   try { src = fs.readFileSync(logFile(G), "utf8"); } catch { return 0; }
   let n = 0;
@@ -228,7 +246,7 @@ export function fillLastColumn(G, sid, text) {
     n++;
     return l.replace(/\|\s*\|\s*$/, `| ${cell(text)} |`);
   }).join("");
-  if (n) fs.writeFileSync(logFile(G), out);
+  if (n) writeWhole(logFile(G), out);
   return n;
 }
 
@@ -240,9 +258,13 @@ export function logAnswer(G, st, { sid, transcriptPath, entries = null, lastMess
     const exp = writeSessionExport(G, { sid, entries: all, lastMessage, startedAt: st.startedAt, scrub });
     ensureReadme(G, { model: exp.model });
     ensureLevel2(G, { scrub });
-    const open = unlogged(G);
-    const log = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, rows: eventRows(G, open.rows, scrub, { sid, sessionFile: exp.file }) });
-    if (open.rows.length) logEvent({ type: "graded-logged", key: open.key, n: open.n });
+    const log = withLock(LOCK, () => {
+      const mine = G.list[0].key, open = unlogged(G).find((x) => x.key === mine);
+      const file = writeLogRow(G, st, { sid, key, skill, rung, review, sessionFile: exp.file, rows: open ? eventRows(G, open.rows, scrub, { sid, sessionFile: exp.file }) : [] });
+      if (open) logEvent({ type: "graded-logged", key: mine, n: open.n });
+      openRowsTo(G, { skip: mine });
+      return file;
+    });
     return { ok: true, log, session: exp.file };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e).slice(0, 200) };

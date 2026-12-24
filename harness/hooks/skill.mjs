@@ -37,7 +37,7 @@ import {
   lapseTasks, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
   readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
   sinceExportLine, dashboardAfterDiary, parseDashboardRepo, addMicro, conceptHelpOf, readEvents,
-  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf,
+  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf, gradedKeys, gradedPath, approvedNow,
 } from "../core/lib.mjs";
 import { EXPLAIN_MARK, idsIn } from "../core/patterns.mjs";
 import { completeTask, coveredUses, placeByUse, askAbout, titles } from "../core/task.mjs";
@@ -371,8 +371,13 @@ switch (cmd) {
         if (!val || /[\r\n<>|"]/.test(val) || val.length > 260) exit("cli.graded.usage");
         const p = clean(val);
         if (sub === "add" && !g.paths.includes(p)) g.paths.push(p);
-        // With the path its approval goes: when it comes back, it starts on level 1 again.
-        if (sub === "remove") for (const k of ["paths", "approvedPaths"]) if (Array.isArray(g[k])) g[k] = g[k].filter((x) => x !== p);
+        // With the path its approval goes, also of a project inside it: when it comes back, it starts on level 1 again.
+        if (sub === "remove") {
+          const at = gradedPath(p).toLowerCase();
+          g.paths = g.paths.filter((x) => x !== p);
+          if (Array.isArray(g.approvedPaths)) g.approvedPaths = g.approvedPaths.filter((x) => x.toLowerCase() !== at && !x.toLowerCase().startsWith(`${at}/`));
+        }
+        g.keys = gradedKeys(g.paths, g.keys);
       } else if (sub === "maxRung" && /^[0-4]$/.test(val)) g.maxRung = Number(val);
       else if (sub === "aiLevel" && /^[01]$/.test(val)) g.aiLevel = Number(val);
       else if (sub === "aiLevel" && /^2(\s|$)/.test(val)) {
@@ -382,7 +387,7 @@ switch (cmd) {
         const approval = val.replace(/^2\s*/, "").replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
         if (approval.length < 10 || approval.length > 300 || /[<>|]/.test(approval)) exit("cli.graded.approval");
         if (!g.paths.length) exit("cli.graded.noPath");
-        Object.assign(g, { aiLevel: 2, approval, approvedAt: today(), approvedPaths: [...g.paths] });
+        Object.assign(g, { aiLevel: 2, approval, approvedAt: today(), approvedPaths: approvedNow({ settings: { ...data.settings, graded: g } }) });
       }
       else if (sub === "logDir" && val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))) g.logDir = clean(val);
       else exit("cli.graded.usage");
@@ -393,10 +398,10 @@ switch (cmd) {
       saveSkills(data);
       logEvent({ type: "setting", key, value: sub === "off" ? "off" : `${sub} ${val}`.trim() });
       const G = gradedOf(data);
-      console.log(G ? t(G.aiLevel === 2 ? "cli.graded.now2" : "cli.graded.now", { paths: G.paths.filter((p, i) => G.levels[i].aiLevel === G.aiLevel).join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
+      console.log(G ? t(G.aiLevel === 2 ? "cli.graded.now2" : "cli.graded.now", { paths: G.list.filter((x) => x.aiLevel === G.aiLevel).map((x) => x.project ?? x.path).join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
         : t("cli.graded.off"));
       // An assignment without the approval of the others stays on level 1.
-      const others = G ? G.paths.filter((p, i) => G.levels[i].aiLevel !== G.aiLevel) : [];
+      const others = G ? G.list.filter((x) => x.aiLevel !== G.aiLevel).map((x) => x.path) : [];
       if (others.length) console.log(t("cli.graded.others", { paths: others.join(", "), level: G.aiLevel === 2 ? 1 : 2 }));
       if (G?.aiLevel === 2 && sub === "aiLevel" && fs.existsSync(path.join(G.logDir, "README.md"))) console.log(t("cli.graded.readme2", { file: path.join(G.logDir, "README.md") }));
       break;

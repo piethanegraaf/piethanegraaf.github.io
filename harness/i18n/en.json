@@ -299,6 +299,7 @@
   "check.result.other": " · {n} not run",
   "check.regression": "⚠ Was green, now red: {tests}",
   "check.restored": "↺ Green again: {tests}. These were green before, so this is a repair after a relapse and does not count as a new task.",
+  "check.counted": "≡ Already counted: {tests}. It turned green before, in a run of another folder, so there is no new task.",
   "check.baseline": "(First run for this folder: this is the baseline, nothing is logged as a task yet.)",
   "check.writtenFirst": "(First run in this folder, and the code was written in this session: this green counts as new green. Tip: from now on, run check.mjs first, before you write code.)",
   "check.sec.building": "Security analyser: rebuilding {dir} with the security rules of the .NET SDK…",

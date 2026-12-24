@@ -138,8 +138,8 @@ export const CAUSAL = any(
 // counts, and only at its start: "ja, doorzetten" (optionally with the skill id) confirms. A bare
 // "nee" or "later" declines, but prompt-gate only listens for that right after a proposal.
 const PROMOTE_YES = any(
-  String.raw`^\s*ja,?\s+(doorzetten|zet\s+(het\s+|maar\s+)?door)\b`,
-  String.raw`^\s*yes,?\s+(promote|go up)\b`,
+  String.raw`^\s*(ja|jep|jup|yep),?\s*(doorzetten|zet\s+(het\s+|maar\s+)?door)\b`,
+  String.raw`^\s*(yes|yep|yeah),?\s*(promote|go up)\b`,
 );
 const PROMOTE_NO = any(
   String.raw`^\s*(nee|later|nee,?\s+later|nee,?\s+niet\s+doorzetten|niet\s+doorzetten|nog\s+niet)[\s.!]*$`,
@@ -149,10 +149,11 @@ const SKILL_ID = /#?\b([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\b/i;
 // A doubt, a condition or a "not" behind the yes: "ja, doorzetten lijkt me nog te vroeg" (review of 24 Dec). Then it is no
 // yes ("unclear") and the harness asks again. "Ja, doorzetten maar" and "ja, doorzetten en verder met 09" are.
 const DOUBT = any(
-  String.raw`\b(niet|nog|geen|niets|behalve|liever|eerst|later|straks|morgen|vroeg|wacht|twijfel\w*|misschien|lijkt|denk|alleen|pas|tenzij|als|mits|toch|bijna)\b|\bmaar\s+\S`,
+  String.raw`\b(niet|nog|geen|niets|behalve|liever|eerst|later|straks|morgen|vroeg|wacht|twijfel\w*|misschien|lijkt|denk|alleen|pas|tenzij|als|mits|toch|bijna)\b|\bmaar\s+[a-z]`,
   String.raw`\b(not|yet|but|except|rather|first|later|tomorrow|early|wait|maybe|perhaps|think|only|unless|if|almost|however)\b|n't\b`,
 );
-const yesOrDoubt = (s, re) => { const m = s.match(re); return !m ? null : DOUBT.test(s.slice(m.index + m[0].length)) ? "unclear" : "yes"; };
+// Without the id of the skill: "cs.basis.if-else" and "linq.first-or-default" have such a word in it.
+const yesOrDoubt = (s, re) => { const m = s.match(re); return !m ? null : DOUBT.test(s.slice(m.index + m[0].length).replace(SKILL_ID, " ")) ? "unclear" : "yes"; };
 export function promotionAnswer(text) {
   const s = String(text ?? "");
   const yes = yesOrDoubt(s, PROMOTE_YES);
@@ -183,7 +184,7 @@ const CATCHUP_YES = any(
 );
 const BARE_YES = /^\s*(ja|yes|ok[eé]?|graag|sure)[\s.!]*$/i;
 // "ja", "klopt" or "that's right" as the answer to a question of the harness, without a "not" or a doubt behind it.
-const AGREES = any(String.raw`^\s*(ja,?\s+)?((dat|dit|het)\s+)?klopt\b`, String.raw`^\s*(yes,?\s+)?(that'?s\s+)?(correct|right)\b`);
+const AGREES = any(String.raw`^\s*((ja|jep|jup),?\s*)?((dat|dit|het)\s+)?klopt\b`, String.raw`^\s*((yes|yep|yeah),?\s*)?(that'?s\s+)?(correct|right)\b`);
 export const agrees = (text) => BARE_YES.test(String(text ?? "")) || yesOrDoubt(String(text ?? ""), AGREES) === "yes";
 export function catchUpAnswer(text, { first = false } = {}) {
   const s = String(text ?? "");
@@ -251,10 +252,10 @@ export function parsePartMark(name, body) {
 // else: "ja, klopt" or "yes, correct" (review of 24 Dec: "ja klopt, behalve Gebruikers" confirmed everything). A yes with
 // something added, or a bare "ja", is "unclear"; a yes later than the next message is "again". Then the harness asks.
 const PLAN_YES = any(
-  String.raw`^\s*(ja,?\s+)?((dat|dit|het|zo)\s+)?klopt(\s+(zo|helemaal|allemaal|precies))?(\W+(dank\s?je(\s?wel)?|bedankt|top|prima|mooi|super|perfect))?[^a-z0-9?]*$`,
-  String.raw`^\s*(yes,?\s+)?((that|this|it)('?s|\s+is)\s+)?(all\s+)?(correct|right)(\W+(thanks|thank\s+you|great|perfect))?[^a-z0-9?]*$`,
+  String.raw`^\s*((ja|jep|jup|yep|ok[eé]?),?\s*)*((dat|dit|het|zo|alles|allemaal)\s+)?klopt(\s+(ja|zo|helemaal|allemaal|precies|hoor))?(\W+(dank\s?je(\s?wel)?|bedankt|top|prima|mooi|super|perfect))?[^a-z0-9?]*$`,
+  String.raw`^\s*((yes|yep|yeah|ok(ay)?),?\s*)*((that|this|it)('?s|\s+is)\s+)?(all\s+)?(correct|right)(\W+(yes|thanks|thank\s+you|great|perfect))?[^a-z0-9?]*$`,
 );
-const PLAN_LIKE = any(String.raw`^\s*(ja\b[^?]{0,40}\bklopt\b|(dat\s+)?klopt\s*([,.!]|(maar|behalve|bijna|niet)\b))`, String.raw`^\s*(yes\b[^?]{0,40}|that'?s\s+)\b(right|correct)\b`);
+const PLAN_LIKE = any(String.raw`^\s*((ja|jep|jup)\b[^?]{0,40}\bklopt\b|(dat\s+)?klopt\s*([,.!]|(maar|behalve|bijna|niet)\b))`, String.raw`^\s*((yes|yep|yeah)\b[^?]{0,40}|that'?s\s+)\b(right|correct)\b`);
 export function planAnswer(text, { fresh = false } = {}) {
   const s = String(text ?? "");
   if (PLAN_YES.test(s)) return { answer: fresh ? "yes" : "again" };

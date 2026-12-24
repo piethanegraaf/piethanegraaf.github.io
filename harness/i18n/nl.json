@@ -299,6 +299,7 @@
   "check.result.other": " · {n} niet uitgevoerd",
   "check.regression": "⚠ Was groen, nu rood: {tests}",
   "check.restored": "↺ Weer groen: {tests}. Deze waren eerder al groen, dus dit is herstel na een terugval en telt niet als nieuwe taak.",
+  "check.counted": "≡ Al geteld: {tests}. Deze werd al groen in een run van een andere map, dus er komt geen nieuwe taak bij.",
   "check.baseline": "(Eerste meting voor deze map: dit is de basislijn, er wordt nog niets als taak gelogd.)",
   "check.writtenFirst": "(Eerste run in deze map, en de code is in deze sessie geschreven: dit groen telt als nieuw groen. Tip: draai check.mjs voortaan eerst, vóór je code schrijft.)",
   "check.sec.building": "Security-analyser: {dir} opnieuw bouwen met de securityregels van de .NET SDK…",

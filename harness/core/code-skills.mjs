@@ -14,9 +14,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { ROOT, STATE_DIR, codeExtRe, skillForPath, isSensitive, isMicro, isOtherFamily, familyOf, findSkill, effectiveLevel } from "./lib.mjs";
+import { ROOT, LEARN, STATE_DIR, codeExtRe, skillForPath, isSensitive, isMicro, isOtherFamily, familyOf, findSkill, effectiveLevel, gradedOf, rel } from "./lib.mjs";
 import { movedSince } from "./git.mjs";
 
+// Files a learner works in, also without a pattern: a page, a setting, a script, a drawing.
+const SOURCE = /\.(md|razor|cshtml|html?|s?css|[mc]?jsx?|tsx?|json|xml|xaml|sql|ya?ml|csv|txt|http|puml|drawio|props|targets|config|py|java|kt|go|rs|php|rb|vue|svelte)$|^Dockerfile$/i;
 const SKIP_DIR = /^(bin|obj|\.vs|\.vscode|\.idea|\.git|\.claude|\.opencode|\.learning|node_modules|TestResults|packages)$/i;
 const MAX_ENTRIES = 6000, MAX_FILES = 800, MAX_BYTES = 512 * 1024;
 // More new lines than this at once is not typing: a copied project, a generator. Then nothing is read from it.
@@ -41,8 +43,10 @@ const take = (known, h) => { const n = known.get(h) ?? 0; if (!n) return false; 
 
 // ---------- Files ----------
 // The learner's files in this project: code (settings.codeExtensions, codeFiles) and Markdown (a diagram).
-function projectFiles(data) {
+function projectFiles(data, { source = false } = {}) {
   const code = codeExtRe(data), out = [];
+  // The AI-use log in the repo of an assignment is written by the hooks, and can quote a diagram from the chat. So is the record.
+  const byHooks = new Set([LEARN, ...(gradedOf(data)?.list ?? []).map((x) => x.logDir)].map((x) => rel(x)).filter(Boolean));
   let budget = MAX_ENTRIES;
   const walk = (dir) => {
     let entries = [];
@@ -50,8 +54,8 @@ function projectFiles(data) {
     for (const e of entries) {
       if (budget-- <= 0 || out.length >= MAX_FILES) return;
       const f = (dir ? dir + "/" : "") + e.name;
-      if (e.isDirectory()) { if (!SKIP_DIR.test(e.name)) walk(f); continue; }
-      if (!code.test(e.name) && !/\.md$/i.test(e.name)) continue;
+      if (e.isDirectory()) { if (!SKIP_DIR.test(e.name) && !byHooks.has(f)) walk(f); continue; }
+      if (!code.test(e.name) && !(source ? SOURCE : /\.md$/i).test(e.name)) continue;
       try { const s = fs.statSync(path.join(ROOT, f)); if (s.size <= MAX_BYTES) out.push({ file: f, mtime: s.mtimeMs }); } catch { /* gone */ }
     }
   };
@@ -64,16 +68,19 @@ const LAG = 50;
 const unchangedSince = (f, at) => f.mtime <= at - LAG;
 
 // ---------- The baseline ----------
-// What Claude wrote since the baseline (guard.mjs): one line per write, { at, f: file, l: hashes of its lines }, or without l
-// when the lines are not known (through the shell; f can be a folder, "src/", or "/" for the whole project). This file is
-// only ever added to, because the guard runs several times at once when Claude writes several files.
+// What Claude wrote since the baseline (guard.mjs): one line per write, { at, f: file, l: hashes of its lines, h: hash of the
+// whole file as it left it }, or without l and h when the lines are not known (through the shell; f can be a folder, "src/",
+// or "/" for the whole project). This file is only ever added to, because the guard runs several times at once when Claude
+// writes several files.
 const claudeFile = () => baselineFile().replace(/\.json$/, ".claude.jsonl");
 const CLAUDE_LAG = 5000; // a write is noted just before it happens, so also one from right before the baseline
 function claudeSince(at) {
   let text = "";
   try { text = fs.readFileSync(claudeFile(), "utf8"); } catch { return []; }
-  return text.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x && typeof x.f === "string" && Number(x.at) >= at - CLAUDE_LAG);
+  return text.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } })
+    .filter((x) => x && typeof x.f === "string" && Number(x.at) >= at - (typeof x.l === "string" ? CLAUDE_LAG : 0));
 }
+const wholeHash = (text) => sha(String(text).replace(/\r\n/g, "\n")).slice(0, 16);
 function noteClaude(list) {
   if (!list.length) return;
   const at = Date.now();
@@ -82,13 +89,15 @@ function noteClaude(list) {
     fs.appendFileSync(claudeFile(), list.map((x) => JSON.stringify({ at, ...x }) + "\n").join(""));
   } catch { /* never break a hook */ }
 }
-// The baseline with Claude's lines in it (files) and the files Claude changed through the shell (claude).
+// The baseline with Claude's lines in it (files), the files Claude changed through the shell (claude), and everything Claude
+// wrote since then, in any session (wrote).
 export function loadBaseline() {
   let b = null;
   try { b = JSON.parse(fs.readFileSync(baselineFile(), "utf8")); } catch { return null; }
   if (!b || typeof b !== "object" || !b.files || !Number.isFinite(b.at)) return null;
   b.claude = [];
-  for (const x of claudeSince(b.at)) { if (typeof x.l === "string") b.files[x.f] = (b.files[x.f] ?? "") + x.l; else b.claude.push(x.f); }
+  b.wrote = claudeSince(b.at);
+  for (const x of b.wrote) { if (typeof x.l === "string") b.files[x.f] = (b.files[x.f] ?? "") + x.l; else b.claude.push(x.f); }
   return b;
 }
 function store(b) {
@@ -119,11 +128,34 @@ export function addedLines(before, after) {
   return linesOf(after).filter((l) => !take(known, hashLine(l)));
 }
 // Lines Claude is allowed to write (guard.mjs): from now on known, so they never count as the learner's.
-export const noteClaudeLines = (file, lines) => noteClaude(lines.length ? [{ f: file, l: pack(lines) }] : []);
+// `after`: the whole file as Claude leaves it, when the guard knows it.
+export const noteClaudeLines = (file, lines, after = null) => noteClaude(lines.length || after !== null ? [{ f: file, l: pack(lines), ...(after !== null ? { h: wholeHash(after) } : {}) }] : []);
 
 // Files Claude changed through the shell (guard.mjs): there the lines are not known, so until the next baseline nothing in
 // them counts as typed by the learner. A name that ends in "/" is a folder ("" is the whole project).
 export const noteClaudeFile = (files) => noteClaude(files.map((f) => ({ f: f || "/" })));
+
+const covers = (x, f) => x.f === "/" || x.f === f || (x.f.endsWith("/") && f.startsWith(x.f));
+// What Claude wrote since the baseline, in any session: { lines, files }, both 0 when it wrote nothing.
+export function claudeDelta() {
+  const wrote = (loadBaseline()?.wrote ?? []).filter((x) => x.l !== "");
+  return { lines: wrote.reduce((n, x) => n + (x.l?.length ?? 0) / HASH, 0), files: new Set(wrote.map((x) => x.f)).size };
+}
+// Did the learner change anything since the baseline? A file counts when Claude did not write it, or when it is no longer
+// what Claude left. So a line taken out or moved, a page or a setting counts too, which gives no new line of code. null:
+// nobody knows (no baseline, or git moved the files).
+export function learnerChanged(data) {
+  const base = loadBaseline();
+  if (!base || base.git || movedSince(base.at)) return null;
+  const now = projectFiles(data, { source: true });
+  for (const f of now) {
+    if (unchangedSince(f, base.at)) continue;
+    const last = base.wrote.filter((x) => covers(x, f.file)).pop();
+    if (!last || (last.h && wholeHash(read(f.file)) !== last.h)) return true;
+  }
+  const present = new Set(now.map((f) => f.file));
+  return Object.keys(base.files).some((f) => !present.has(f) && !base.wrote.some((x) => covers(x, f)));
+}
 
 // { known, sinceTask, big, files: [{ file, lines }], n }: the lines that are new since the baseline. known: false without a
 // baseline, or when git moved the files since (then nobody knows what the learner typed). sinceTask: false when git moved
@@ -136,7 +168,7 @@ export function codeDelta(data) {
   const present = new Set(now.map((f) => f.file));
   const gone = new Map();
   for (const [f, packed] of Object.entries(base.files)) if (!present.has(f)) for (const [h, n] of unpack(packed)) gone.set(h, (gone.get(h) ?? 0) + n);
-  const byClaude = (f) => base.claude.some((c) => c === "/" || c === f || (c.endsWith("/") && f.startsWith(c)));
+  const byClaude = (f) => base.claude.some((c) => covers({ f: c }, f));
   const files = [];
   let n = 0;
   for (const f of now) {
