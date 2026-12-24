@@ -103,7 +103,7 @@
       evidence: { review: "review-hulp", concept: "hulp over een ander concept", task: "taak" }, mOutcome: { added: "toegevoegd", declined: "nee", noAnswer: "geen antwoord" },
       footAi: "De leerharnas, dit dashboard en de docs zijn gemaakt met hulp van Claude (Anthropic). De leerdata en de reflecties zijn van de student zelf; de vertalingen ervan zijn van Claude.", footAiLink: "AI-verklaring", footAiHref: "../nl/ai-statement/",
       footCode: "Code", footOr: "of een", footCommercial: "commerciële licentie", footTexts: "teksten en data",
-      footSource: "Broncode op GitHub", footDocs: "Uitleg bij het dashboard", footDocsHref: "../nl/progress-dashboard/", focus: "Ga naar {id}", tableRegion: "Tabel, scrollbaar",
+      footSource: "Broncode op GitHub", footDocs: "Uitleg bij het dashboard", footDocsHref: "../nl/progress-dashboard/", focus: "Ga naar {id}", tableRegion: "Tabel, scrollbaar", phasesRegion: "Tijdlijn van de leerfasen, scrollbaar",
     },
     en: {
       skip: "Skip to content", title: "Learning dashboard", brand: "Learning harness", brandHref: "../", real: "Real data", demo: "Demo", theme: "Toggle theme",
@@ -203,7 +203,7 @@
       evidence: { review: "review help", concept: "help about another concept", task: "task" }, mOutcome: { added: "added", declined: "no", noAnswer: "no answer" },
       footAi: "The learning harness, this dashboard and the docs were made with help from Claude (Anthropic). The learning data and the reflections are the learner's own; their translations are by Claude.", footAiLink: "AI statement", footAiHref: "../ai-statement/",
       footCode: "Code", footOr: "or a", footCommercial: "commercial licence", footTexts: "texts and data",
-      footSource: "Source code on GitHub", footDocs: "About the dashboard", footDocsHref: "../progress-dashboard/", focus: "Go to {id}", tableRegion: "Table, scrollable",
+      footSource: "Source code on GitHub", footDocs: "About the dashboard", footDocsHref: "../progress-dashboard/", focus: "Go to {id}", tableRegion: "Table, scrollable", phasesRegion: "Timeline of the learning phases, scrollable",
     },
   };
   const LEVELS = ["L0", "L1", "L2", "L3", "L4"];
@@ -556,7 +556,7 @@
       el("li", { text: t("phMarkUp") }), el("li", { text: t("phMarkDown") }), el("li", { text: t("phMarkStart") }));
     const body = el("div", {},
       el("p", { class: "ph-sentence", text: phaseSentence(changes, since) }),
-      el("div", { class: "phase-wrap", tabindex: "0", role: "region", "aria-label": t("phases") }, chart),
+      el("div", { class: "phase-wrap", tabindex: "0", role: "region", "aria-label": t("phasesRegion") }, chart),
       legend,
       notStarted ? el("p", { class: "muted", text: t("phNotStarted", { n: notStarted }) }) : null);
     const tableRows = () => table([t("date"), t("phSkill"), t("phChange"), t("phHow"), t("task")],

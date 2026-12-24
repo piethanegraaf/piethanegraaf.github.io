@@ -48,7 +48,7 @@
       },
       done: "Afgerond", busy: "Nog bezig", made: "Gemaakt", nothingDone: "In deze update is geen onderdeel afgerond.", part: (n) => `Onderdeel ${n}`, byClaude: "Claude bouwde dit, jij controleerde.", namesHome: "De namen in een PBI of ontwerp blijven op je eigen computer.", allParts: (n, work) => `Alle ${n} onderdelen van ${work}`,
       moreTasks: (n) => `en nog ${n}`,
-      perDay: "Taken per dag", perDayHint: "Elk blokje is een taak. Kies een dag om te zien wat je deed.", perDayTeacher: "Per week", noTasks: "Nog geen taken.",
+      perDay: "Taken per dag", perDayRegion: "Dagen, scrollbaar", perDayHint: "Elk blokje is een taak. Kies een dag om te zien wat je deed.", perDayTeacher: "Per week", noTasks: "Nog geen taken.",
       lastN: (n, where) => `Laatste ${n === 1 ? "taak" : `${n} taken`} ${where}`.trim(), inTitle: (title) => `in ${title}`,
       inKind: { exercises: "in de oefeningen", graded: "in de opdracht", pbi: "in deze PBI", design: "in dit ontwerp", own: "in eigen werk", repo: "in je eigen project" }, beforeN: (n) => `De ${n} daarvoor`, ofN: (z, n) => `${z} van ${n} zonder hint`,
       dayTitle: (date, tasks) => `${date}, ${tasks}`, dayAria: (date, tasks, solo) => `${date}: ${tasks}, ${solo} zonder hint`,
@@ -102,7 +102,7 @@
       },
       done: "Finished", busy: "In progress", made: "Done", nothingDone: "No part was finished in this update.", part: (n) => `Part ${n}`, byClaude: "Claude built this, you checked it.", namesHome: "The names in a backlog item or design stay on your own computer.", allParts: (n, work) => `All ${n} parts of ${work}`,
       moreTasks: (n) => `and ${n} more`,
-      perDay: "Tasks per day", perDayHint: "Every block is a task. Pick a day to see what you did.", perDayTeacher: "Per week", noTasks: "No tasks yet.",
+      perDay: "Tasks per day", perDayRegion: "Days, scrollable", perDayHint: "Every block is a task. Pick a day to see what you did.", perDayTeacher: "Per week", noTasks: "No tasks yet.",
       lastN: (n, where) => `Last ${n === 1 ? "task" : `${n} tasks`} ${where}`.trim(), inTitle: (title) => `in ${title}`,
       inKind: { exercises: "in the exercises", graded: "in the assignment", pbi: "in this backlog item", design: "in this design", own: "in own work", repo: "in your own project" }, beforeN: (n) => `The ${n} before that`, ofN: (z, n) => `${z} of ${n} without a hint`,
       dayTitle: (date, tasks) => `${date}, ${tasks}`, dayAria: (date, tasks, solo) => `${date}: ${tasks}, ${solo} without a hint`,
@@ -329,7 +329,7 @@
     const under = el("div", { class: "stretches" }, model.stretches.map((s) => { const n = el("div", { class: s.work.kind }, el("span", { text: h.workName(s.work) })); n.style.flexGrow = String(s.n); return n; }));
     const wide = el("div", { class: "wide" }, plot, labels, model.stretches.length ? under : null);
     wide.style.minWidth = `${all.length * 18}px`;
-    const scroller = el("div", { class: "scroller", tabindex: "0", role: "region", "aria-label": W.perDay, onscroll: () => { state.scroll = scroller.scrollLeft; } }, wide);
+    const scroller = el("div", { class: "scroller", tabindex: "0", role: "region", "aria-label": W.perDayRegion, onscroll: () => { state.scroll = scroller.scrollLeft; } }, wide);
     const c = model.compare;
     const row = (label, x) => el("div", {}, el("div", { class: "row" }, el("span", { text: label }), el("strong", { text: W.ofN(x.solo, x.n) })), h.bar(x, x.n));
     const compare = c ? el("div", { class: "compare" }, row(W.lastN(c.last.n, h.inWork(c.work)), c.last), c.prev ? row(W.beforeN(c.prev.n), c.prev) : null) : null;
