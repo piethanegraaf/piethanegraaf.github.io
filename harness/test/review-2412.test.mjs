@@ -520,14 +520,14 @@ test("#87 on AI level 2 Claude builds, tests and runs its part, but no command t
 test("#87 a document stays the student's: in its own diagram part Claude only changes the diagram", () => {
   const uml = { id: "uml.klassendiagram", title: "Klassendiagram", level: "L4", paths: [], placement: "done", ...EARNED };
   const design = "# Ontwerp\n\nIk koos aggregatie, omdat een lid zonder team blijft bestaan.\n\n```mermaid\nclassDiagram\nclass Lid\n```\n";
-  run({ extra: [uml], files: { "docs/ontwerp.md": design } }, (x) => {
+  run({ extra: [uml], files: { "docs/ontwerp.md": design.replace(/\n/g, "\r\n") } }, (x) => {
     graded(x, "add", x.p.root);
     graded(x, "aiLevel", "2", LEVEL2);
     x.prompt("ik ga verder");
     x.answer('[onderdeel "Diagram" #uml.klassendiagram "docs/**"]');
     x.prompt("ja, klopt");
     const edit = (old_string, new_string) => decision(x.guard("Edit", { file_path: x.p.abs("docs/ontwerp.md"), old_string, new_string }));
-    assert.equal(edit("class Lid", "class Lid\nclass Team\nTeam o-- Lid"), "allow", "inside the diagram");
+    assert.equal(edit("classDiagram\nclass Lid", "classDiagram\nclass Lid\nclass Team\nTeam o-- Lid"), "allow", "inside the diagram, in a file with Windows line ends");
     assert.equal(edit("Ik koos aggregatie, omdat", "Aggregatie past hier, want"), "deny", "the student's text");
     assert.equal(edit("```mermaid", "Een lid hoort bij een team.\n\n```mermaid"), "deny", "a new sentence next to it");
     const write = (f, content) => decision(x.guard("Write", { file_path: x.p.abs(f), content }));
@@ -581,7 +581,7 @@ test("#87 a practice session cannot build in the graded work of another folder",
     x.prompt("ja, klopt");
     assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Web/View.cs"), content: USER })), "allow");
     assert.equal(decision(x.guard("Bash", { command: "dotnet build" })), "allow", "its own project");
-    assert.equal(decision(x.guard("Bash", { command: `dotnet test ${x.p.abs("elders")}` })), "deny", "not the graded one");
+    assert.equal(decision(x.guard("Bash", { command: `dotnet test ${x.p.abs("elders").replace(/\\/g, "/")}` })), "deny", "not the graded one");
     assert.equal(decision(x.guard("Write", { file_path: x.p.abs("elders/Domain/User.cs"), content: USER })), "deny");
   });
 });

@@ -87,12 +87,13 @@ test("events: a ToolRequested event becomes guard requests with the same decisio
 
 // AI level 2 (review of 24 Dec, #87): a final deny cannot be lifted per part, so there the hook decides, except for the log.
 test("static rules: graded work is closed at AI level 1, and at level 2 only with an approval the log folder alone", () => {
-  const graded = { paths: ["/tmp/opleiding/Makerlab"], logDir: "/tmp/opleiding/Makerlab/ai-verantwoording" };
+  const work = path.join(p.root, "Makerlab");
+  const graded = { paths: [work], logDir: path.join(work, "ai-verantwoording") };
   const patterns = (extra) => {
     const data = fakeSkills({ graded: { ...graded, ...extra } });
-    return staticDenyRules(data).rules.filter((r) => r.why === "graded").map((r) => r.pattern);
+    return staticDenyRules(data).rules.filter((r) => r.why === "graded").map((r) => r.pattern.slice(r.pattern.lastIndexOf("/Makerlab")));
   };
-  const all = ["/tmp/opleiding/Makerlab/**", "/tmp/opleiding/Makerlab", "/tmp/opleiding/Makerlab/ai-verantwoording/**", "/tmp/opleiding/Makerlab/ai-verantwoording"];
+  const all = ["/Makerlab/**", "/Makerlab", "/Makerlab/ai-verantwoording/**", "/Makerlab/ai-verantwoording"];
   assert.deepEqual(patterns({}), all);
   assert.deepEqual(patterns({ aiLevel: 1 }), all);
   assert.deepEqual(patterns({ aiLevel: 2 }), all, "level 2 without an approval is level 1");

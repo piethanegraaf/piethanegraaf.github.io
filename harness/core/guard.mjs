@@ -187,10 +187,13 @@ function onlyLooks(name, args) {
 }
 // A Markdown file in graded work: Claude may only change its diagrams (```mermaid blocks) and headings, never a text.
 const besideDiagrams = (s) => String(s).replace(/```mermaid[\s\S]*?(```|$)/g, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^#{1,6}\s/.test(l)).join("\n");
-function onlyDiagram(file, before, after) {
-  if (typeof before !== "string" || typeof after !== "string") return false;
+function onlyDiagram(file, from, to) {
+  if (typeof from !== "string" || typeof to !== "string") return false;
+  // A file with Windows line ends is edited with \n in the old and new text.
+  const lf = (s) => s.replace(/\r\n/g, "\n");
+  const before = lf(from), after = lf(to);
   let old = "";
-  try { old = fs.readFileSync(path.resolve(ROOT, file), "utf8"); } catch { /* a new file */ }
+  try { old = lf(fs.readFileSync(path.resolve(ROOT, file), "utf8")); } catch { /* a new file */ }
   if (before && !old.includes(before)) return false;
   const next = before === old ? after : old.replace(before, () => after);
   return /```mermaid/.test(next) && besideDiagrams(next) === besideDiagrams(old);
