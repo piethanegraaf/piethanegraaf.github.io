@@ -365,7 +365,8 @@ test("a refused division that Claude corrects in the same turn is shown, and one
 });
 
 test("the files of a part need a real name", () => {
-  for (const [files, ok] of [["**/*.cs", false], ["**/*.cs*", false], ["*.c?", false], ["**/*{Test,Fake}.cs", false], ["src/**", true], ["Shop.Web/**", true], ["**/User*.cs", true]]) {
+  for (const [files, ok] of [["**/*.cs", false], ["**/*.cs*", false], ["*.c?", false], ["**/*.{cs,razor}", false], ["src/**", true], ["Shop.Web/**", true], ["**/User*.cs", true],
+    ["src/{User,Staff}.cs", true], ["src/{User.cs", false], ["{src,..}/**", false], ["{.claude,src}/**", false], ["{,/}etc/**", false], [`src/${"{a,b}".repeat(6)}.cs`, false], ["{,}".repeat(60), false]]) {
     run({ levels: KLASSEN }, (x) => {
       setting(x, "add", x.p.root);
       x.prompt("ik ga verder");
@@ -619,5 +620,110 @@ test("half a line in the log, or a damaged work file, hides nothing and stops no
     assert.match(fs.readFileSync(path.join(x.p.state, "events.jsonl"), "utf8"), /^\{"at":"2026\n\{.*"skill":"cs\.basis"/ms, "the next event starts on a line of its own");
     fs.writeFileSync(path.join(x.p.state, "work.json"), '{"items":[null,{"key":"pbi:x/1"}],"current":3}');
     assert.deepEqual([x.prompt("ik zit vast, hint?").code, x.start().code], [0, 0]);
+  });
+});
+
+// ---------- An assignment as it really is: every class in one folder, every test in one file, tasks named after a behaviour ----------
+const FLAT = { "Lib/Domain/Boek.cs": "public class Boek\n{\n}\n", "Lib/Domain/Lid.cs": "public class Lid\n{\n}\n", "Lib/Domain/Student.cs": "public class Student : Lid\n{\n}\n",
+  "Lib/Tests/UnitTest1.cs": "using NUnit.Framework;\npublic class Tests\n{\n}\n" };
+const FLAT_PARTS = '[onderdeel "R1 uitlenen" #ood.exceptions #ood.klassen-properties "Lib/Domain/Boek.cs"]\n[onderdeel "Soorten leden" #ood.overerving "Lib/Domain/{Lid,Student}.cs"]\n[onderdeel "Testplan" #test.unit-tests "Lib/Tests/**"]';
+const flat = (fn, { part = FLAT_PARTS, yes = "ja, klopt" } = {}) => run({ files: FLAT }, (x) => { assignment(x, { skills: null, part, yes }); fn(x); });
+const add = (x, file, line) => x.write(file, fs.readFileSync(x.p.abs(file), "utf8").replace(/\}\n$/, `    ${line}\n}\n`));
+const THROW = 'public void LeenUit(int dagen) { if (dagen > 21) throw new ArgumentException("te lang"); }';
+const TESTS = "[Test] public void TeLang_WordtGeweigerd() { Assert.That(1, Is.EqualTo(1)); }";
+
+test("braces in the files of a part are written out, and hold for the guard", () => {
+  run({ files: FLAT, levels: { "ood.overerving": { level: "L4", ...EARNED } } }, (x) => {
+    assignment(x, { skills: ["ood.overerving"], part: FLAT_PARTS });
+    assert.deepEqual(x.work().items[0].parts.map((p) => p.files), [["Lib/Domain/Boek.cs"], ["Lib/Domain/Lid.cs", "Lib/Domain/Student.cs"], ["Lib/Tests/**"]]);
+    assert.deepEqual(["Lid", "Student", "Boek"].map((n) => decision(write(x, `Lib/Domain/${n}.cs`, "public class X : Lid\n{\n}\n"))), ["allow", "allow", "deny"]);
+  });
+});
+
+test("'af: <behaviour>': the part of the changed file and the skill in the new code, without a question", () => {
+  flat((x) => {
+    add(x, "Lib/Domain/Boek.cs", THROW);
+    const r = x.prompt("af: te lang lenen weigeren");
+    assert.deepEqual([x.last("task").skill, x.last("task").part, x.of("af-asked").length], ["ood.exceptions", "R1 uitlenen", 0]);
+    assert.match(x.ctx(r), /de student bevestigde eerder waar Lib\/Domain\/Boek\.cs bij hoort \(onderdeel "R1 uitlenen"\)\. Zeg in je antwoord kort dat de taak voor ood\.exceptions telt/);
+    assert.notEqual(x.work().items[0].parts[0].state, "done", "a piece of the part, not the part");
+    // Not right? The learner says so, and the first task lapses.
+    x.prompt("af: te lang lenen weigeren #ood.klassen-properties");
+    assert.deepEqual([x.last("task").skill, x.of("task-lapsed").length], ["ood.klassen-properties", 1]);
+  });
+  // The second skill of the part, when only that one is in the new lines.
+  flat((x) => { add(x, "Lib/Domain/Boek.cs", "public string Titel { get; }"); x.prompt("af: de titel staat vast"); assert.equal(x.last("task").skill, "ood.klassen-properties"); });
+});
+
+test("'af: <behaviour>' with a new test and new code: the part of the code, and the test is in the task too", () => {
+  flat((x) => {
+    add(x, "Lib/Tests/UnitTest1.cs", TESTS); add(x, "Lib/Domain/Boek.cs", THROW);
+    x.prompt("af: te lang lenen weigeren");
+    assert.deepEqual([x.last("task").skill, x.last("task").part, x.last("task").uses.map((u) => u.skill)], ["ood.exceptions", "R1 uitlenen", ["test.unit-tests"]]);
+  });
+  // Only a test is new: then it is the part of the tests.
+  flat((x) => { add(x, "Lib/Tests/UnitTest1.cs", TESTS); x.prompt("af: de grens van 21 dagen"); assert.deepEqual([x.last("task").skill, x.last("task").part], ["test.unit-tests", "Testplan"]); });
+});
+
+test("'af: <behaviour>' with a word of a skill: no question when the part of the changed file has that skill", () => {
+  const part = FLAT_PARTS.replace("#ood.klassen-properties", "#cs.basis");
+  flat((x) => {
+    add(x, "Lib/Domain/Boek.cs", THROW); add(x, "Lib/Domain/Lid.cs", "public int Dagen() { return 21; }");
+    x.prompt("af: de tijd van het lenen");
+    assert.deepEqual([x.last("task").skill, x.last("task").part, x.of("af-asked").length], ["cs.basis.datum-tijd", "R1 uitlenen", 0]);
+  }, { part });
+  flat((x) => {
+    add(x, "Lib/Domain/Boek.cs", THROW);
+    assert.match(x.msg(x.prompt("af: de tijd van het lenen")), /loggen als taak van cs\.basis\.datum-tijd/, "no part has it");
+    assert.equal(x.of("task").length, 0);
+  });
+});
+
+test("'af: <behaviour>' asks when the harness has to guess: two parts changed, or no parts yet", () => {
+  flat((x) => {
+    add(x, "Lib/Domain/Boek.cs", THROW); add(x, "Lib/Domain/Lid.cs", "public virtual int Dagen() { return 21; }");
+    assert.match(x.msg(x.prompt("af: te lang lenen weigeren")), /loggen als taak van ood\.exceptions/);
+    assert.equal(x.of("task").length, 0);
+    x.prompt("ja");
+    assert.equal(x.last("task").skill, "ood.exceptions");
+  });
+  flat((x) => {
+    add(x, "Lib/Domain/Boek.cs", THROW);
+    assert.match(x.msg(x.prompt("af: te lang lenen weigeren")), /loggen als taak van ood\.exceptions/, "from the new code, where no folder has a skill");
+  }, { part: "Waar werk je vandaag aan?", yes: null });
+  // The part the learner named a moment ago decides between two.
+  flat((x) => {
+    x.prompt("ik ga verder met Soorten leden");
+    add(x, "Lib/Domain/Boek.cs", THROW); add(x, "Lib/Domain/Lid.cs", "public virtual int Dagen() { return 21; }");
+    x.prompt("af: dagen per soort");
+    assert.deepEqual([x.last("task").skill, x.last("task").part], ["ood.overerving", "Soorten leden"]);
+  });
+});
+
+test("the code of a requirement names the part: 'R1: ...' for 'R1 uitlenen'", async () => {
+  flat((x) => {
+    add(x, "Lib/Domain/Lid.cs", "public virtual int Dagen() { return 21; }"); add(x, "Lib/Domain/Boek.cs", THROW);
+    x.prompt("af: R1: te lang lenen weigeren");
+    assert.deepEqual([x.last("task").skill, x.last("task").part, x.work().items[0].parts[0].state], ["ood.exceptions", "R1 uitlenen", "open"]);
+    x.prompt("De exception is nodig omdat de aanroeper anders niet merkt dat het boek te lang weg is, en dan klopt de lijst niet.");
+    x.answer(`Goed. [uitleg-ok ${x.last("task").tid}]`);
+    x.prompt("af: R1");
+    assert.equal(x.work().items[0].parts[0].state, "done");
+  });
+  const { partByName, isWholePart } = await import("../core/work.mjs");
+  const item = { parts: ["Eigen exceptions R1-R4", "R5 schoonmaken", "US 12 inloggen", "Fase 2 rapport"].map((name) => ({ name, skills: [], files: [], state: "open" })) };
+  const by = (text) => { const p = partByName(item, text, { short: true }); return p && `${p.name}${isWholePart(p, text) ? "!" : ""}`; };
+  for (const [text, name] of [["R2 en R3: eigen melding", "Eigen exceptions R1-R4"], ["R1 t/m R4", "Eigen exceptions R1-R4!"], ["R5: op 15 minuten", "R5 schoonmaken"], ["R5 - 15 minuten", "R5 schoonmaken"], ["r5.", "R5 schoonmaken!"], ["US12: de knop", "US 12 inloggen"],
+    ["R4 en R5", null], ["R55: iets", null], ["minuut 5", null], ["CS0103 in mijn code", null]]) assert.equal(by(text), name, text);
+});
+
+test("a division the learner confirmed is shown again, but not asked again", () => {
+  flat((x) => {
+    x.prompt("laat de onderdelen nog eens zien");
+    const m = x.msg(x.answer(FLAT_PARTS));
+    assert.match(m, /jij bouwt: R1 uitlenen/); assert.doesNotMatch(m, /Klopt dit\?/);
+    x.prompt("dank je");
+    // A change is asked.
+    assert.match(x.msg(x.answer('[onderdeel "Testplan" #test.unit-tests "Lib/Tests/**, Lib/Plan/**"]')), /Klopt dit\?/);
   });
 });

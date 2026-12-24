@@ -249,7 +249,28 @@ export function parsePartMark(name, body) {
   const files = (String(body ?? "").match(/"([^"]*)"/) ?? [])[1] ?? "";
   const rest = String(body ?? "").replace(/"[^"]*"/g, " ");
   return { name: String(name).replace(/\s+/g, " ").trim(), ids: [...new Set(idsIn(rest))], drop: /(^|\s)(vervalt|dropped)(\s|$)/i.test(rest),
-    files: files.split(",").map((f) => f.trim().replace(/\\/g, "/")).filter(Boolean) };
+    files: globsIn(files) };
+}
+// "src/{User,Staff}.cs" is two files: a choice between braces is written out, and the comma in it separates no files. A
+// project with every class in one folder needs it. A list that is too long comes back one longer than the limit, so the
+// caller can refuse it; `steps` keeps "{,}{,}{,}..." from running on.
+export const MAX_GLOBS = 40;
+export function globsIn(text) {
+  const parts = [""], out = [];
+  let depth = 0, steps = 2000;
+  for (const c of String(text ?? "").replace(/\\/g, "/")) {
+    if (c === "{") depth++;
+    if (c === "}") depth = Math.max(0, depth - 1);
+    if (c === "," && !depth) parts.push(""); else parts[parts.length - 1] += c;
+  }
+  const add = (g) => {
+    if (out.length > MAX_GLOBS || steps-- <= 0) return;
+    const m = g.match(/\{([^{}]*)\}/);
+    if (!m) { if (g.trim()) out.push(g.trim()); return; }
+    for (const x of m[1].split(",")) add(g.slice(0, m.index) + x.trim() + g.slice(m.index + m[0].length));
+  };
+  parts.forEach(add);
+  return out.length > MAX_GLOBS || steps < 0 ? Array(MAX_GLOBS + 1).fill(out[0] ?? "") : [...new Set(out)];
 }
 // The learner's answer to the parts the harness showed. It opens files for Claude, so a yes is a message that says nothing
 // else: "ja, klopt" or "yes, correct" (review of 24 Dec: "ja klopt, behalve Gebruikers" confirmed everything). A yes with

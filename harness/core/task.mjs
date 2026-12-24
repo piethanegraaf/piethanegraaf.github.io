@@ -6,7 +6,7 @@ import {
   activeMinutesSince, startTask, hintConcepts, promotionAdvice, progressOf, isPlacementPending, placeAfterExplanation, wordCount, readEvents,
 } from "./lib.mjs";
 import { codeDelta, claudeDelta, learnerChanged, saveBaseline, taskUses, skillsIn, hasPattern } from "./code-skills.mjs";
-import { currentWork, workOfTask, activePart, claudeLinesIn, shortTitle, buildLevel } from "./work.mjs";
+import { currentWork, workOfTask, activePart, claudeLinesIn, shortTitle, buildLevel, openParts, isInPart } from "./work.mjs";
 import { ruleOn, skillMode } from "./config.mjs";
 
 // Could Claude have written this skill since the last task? What it may build: L4, or delegated in graded work (`at`). Also at a
@@ -32,6 +32,29 @@ function ownSkill(data, skill, delta, { byClaude, inPart, reported, at }) {
   if (mine.some((s) => family.has(s.id))) return skill;
   const lowest = mine.sort((a, b) => LEVELS.indexOf(effectiveLevel(data, a)) - LEVELS.indexOf(effectiveLevel(data, b)))[0] ?? null;
   return lowest && !could(lowest) ? lowest : null;
+}
+
+// "af: negatieve duur weigeren": the learner names the behaviour, not the skill or the part. What does the new code say? The
+// open part whose files changed since the last task, and of its skills the first one that the new lines show (else its first
+// one). `word`: a skill the words point at, which then picks the part. Returns { skill, part, files, sure } or null. sure: the
+// learner confirmed that these files belong to a part with that skill. Otherwise it is a guess, and the harness asks.
+export function reportedSkill(data, { word = null, st = null } = {}) {
+  const delta = codeDelta(data);
+  if (!delta.known || delta.big || !delta.n) return null;
+  const files = delta.files.map((f) => f.file), work = currentWork(data);
+  const same = (a, b) => familyOf(a) === familyOf(b);
+  const skillsOf = (p) => p.skills.map((id) => findSkill(data, id)).filter((s) => s && s.kind !== "zone");
+  const inWord = (p) => skillsOf(p).find((s) => same(s, word));
+  const touched = openParts(work.item).filter((p) => files.some((f) => isInPart(p, f)) && (!word || inWord(p)));
+  const part = activePart({ item: { parts: touched } }, { files, st });
+  const where = { part, files: part ? files.filter((f) => isInPart(part, f)) : files };
+  if (word) return { ...where, sure: touched.length > 0, skill: touched.length && !isMicro(word) ? inWord(part ?? touched[0]) : word };
+  const seen = skillsIn(data, delta.files).map((x) => findSkill(data, x.id)).filter(Boolean);
+  if (part) { const own = skillsOf(part), skill = own.find((s) => seen.some((x) => same(x, s))) ?? own[0]; return skill ? { ...where, sure: true, skill } : null; }
+  // More than one part, or none: the lowest skill in the new lines, of those parts when it can.
+  const theirs = touched.flatMap(skillsOf), known = seen.filter((s) => theirs.some((x) => same(x, s)));
+  const lowest = [...(known.length ? known : seen)].sort((a, b) => LEVELS.indexOf(effectiveLevel(data, a)) - LEVELS.indexOf(effectiveLevel(data, b)))[0] ?? theirs[0];
+  return lowest ? { ...where, sure: false, skill: lowest } : null;
 }
 
 // Logs a finished task. Returns { task, after, rung, uses, part } or, when Claude built it, { delegated: true, part }:

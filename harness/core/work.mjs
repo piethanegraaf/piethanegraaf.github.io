@@ -22,7 +22,7 @@ import {
 import { ruleOn } from "./config.mjs";
 import { delegationOf } from "./delegate.mjs";
 import { branchOf } from "./git.mjs";
-import { parsePartMark, PART_MARK, WORK_CLOSED } from "./patterns.mjs";
+import { parsePartMark, PART_MARK, MAX_GLOBS, WORK_CLOSED } from "./patterns.mjs";
 
 export const WORK_FILE = path.join(STATE_DIR, "work.json");
 const MAX_PARTS = 24, MAX_NAME = 60;
@@ -169,6 +169,7 @@ export function partsFrom(data, answer) {
     if (p.drop) { out.push({ name: p.name, drop: true }); continue; }
     const unknown = p.ids.filter((id) => { const s = findSkill(data, id); return !s || s.kind === "zone"; });
     if (!p.ids.length || unknown.length) { errors.push(t(p.ids.length ? "work.err.skill" : "work.err.noSkill", { name: p.name, ids: unknown.join(", ") })); continue; }
+    if (p.files.length > MAX_GLOBS) { errors.push(t("work.err.tooMany", { name: p.name, max: MAX_GLOBS })); continue; }
     const bad = p.files.filter(badGlob);
     if (bad.length) { errors.push(t("work.err.files", { name: p.name, files: bad.join(", ") })); continue; }
     out.push({ name: p.name, skills: p.ids.map((id) => findSkill(data, id).id), files: p.files });
@@ -192,6 +193,13 @@ function merged(item, offer, now) {
 }
 export const previewOffer = (work, offer) => ({ ...work, item: { ...(work.item ?? { key: work.key, kind: work.kind, title: work.title }), parts: merged(work.item, offer, Date.now()) } });
 
+// Does this offer change anything in what the learner confirmed? Claude may repeat the parts in a later answer.
+export function isNewOffer(work, offer) {
+  const key = (parts) => JSON.stringify(parts.map((p) => [slug(p.name), p.state ?? "open", [...p.skills], [...(p.files ?? [])]]));
+  const now = work.item?.parts ?? [];
+  return !now.length || key(merged(work.item, offer, 0)) !== key(now);
+}
+
 // The learner confirmed the parts ("ja, klopt"): only now they count.
 export function confirmParts(data, offer, { session = null, now = Date.now() } = {}) {
   const w = loadWork();
@@ -208,16 +216,36 @@ export function confirmParts(data, offer, { session = null, now = Date.now() } =
 
 // Words between dashes, without a limit on the length (a whole prompt).
 const flat = (s) => `-${String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}-`;
-// The open part a text names. In a prompt: its whole name occurs in it (at least 5 characters). With `short` ("af: ...",
-// done) the text may also be a piece of the name: "schoonmaaktijd" for "R5 schoonmaaktijd VR-sets".
+// The codes of requirements or stories in a text: "R5", "FR-3", "US 12", and "R1-R4" or "R1 t/m R4" as four codes.
+const CODE = /\b([a-z]{1,4})[-\s]?(\d{1,4})([a-z]?)\b(?:\s*(?:[-\u2013]|t\/m|tot en met|through|to)\s*\1[-\s]?(\d{1,4})\b)?/gi;
+function codesIn(text) {
+  const out = new Set();
+  for (const [, word, from, sub, to] of String(text ?? "").toLowerCase().matchAll(CODE)) {
+    const a = Number(from), b = to && Number(to) > a && Number(to) - a < 20 ? Number(to) : a;
+    for (let i = a; i <= b; i++) out.add(`${word}${i}${b > a ? "" : sub}`);
+  }
+  return out;
+}
+// The open part a text names. In a prompt: its whole name occurs in it (at least 5 characters), or a code that only one part
+// has ("R5: na de schoonmaaktijd" for "R5 schoonmaaktijd VR-sets"). With `short` ("af: ...", done) the text may also be a
+// piece of the name: "schoonmaaktijd".
 export function partByName(item, text, { short = false } = {}) {
   const s = flat(text), list = openParts(item);
-  return list.find((p) => flat(p.name) === s)
+  const named = list.find((p) => flat(p.name) === s)
     ?? list.filter((p) => { const n = flat(p.name); return (n.length >= 7 && s.includes(n)) || (short && s.length >= 7 && n.includes(s)); }).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+  if (named) return named;
+  const codes = codesIn(text), coded = codes.size ? list.filter((p) => [...codesIn(p.name)].some((c) => codes.has(c))) : [];
+  return coded.length === 1 ? coded[0] : null;
 }
-// Does the text name the part as a whole ("af: annuleerknop"), or only a piece of the work in it ("af: test voor de
-// annuleerknop")? Only the whole part is finished by it.
-export const isWholePart = (part, text) => { if (!part) return false; const n = flat(part.name), s = flat(text); return n === s || (s.length >= 7 && n.includes(s)); };
+// Does the text name the part as a whole ("af: annuleerknop", "af: R5"), or only a piece of the work in it ("af: test voor de
+// annuleerknop", "af: R5: na de schoonmaaktijd")? Only the whole part is finished by it.
+export const isWholePart = (part, text) => {
+  if (!part) return false;
+  const n = flat(part.name), s = flat(text);
+  if (n === s || (s.length >= 7 && n.includes(s))) return true;
+  const codes = codesIn(text), own = codesIn(part.name);
+  return codes.size > 0 && codes.size === own.size && [...codes].every((c) => own.has(c)) && !/[\p{L}\p{N}]/u.test(String(text).replace(CODE, " "));
+};
 // "Domain.Test" can be a file or a folder (a .NET project has a dot in its name): both match.
 const globsOf = (g) => { const x = g.replace(/\/+$/, ""); return x.endsWith("**") ? [x] : [x, `${x}/**`]; };
 const partMatches = (part, file) => (part.files ?? []).some((g) => globsOf(g).some((x) => globToRegex(x).test(file)));
@@ -233,13 +261,17 @@ export function partsUnder(item, dir) {
 }
 
 // The part of a task that is being logged: named in the text, else the one whose files changed most, else the last one
-// the learner named in this session, else the only open one. null: unknown.
+// the learner named in this session, else the only open one. null: unknown. A part with only tests gives way to the part of
+// the code they test: a new rule changes both.
+const onlyTests = (p) => p.skills.length > 0 && p.skills.every((id) => /^test\./.test(id));
 export function activePart(work, { text = "", files = [], st = null } = {}) {
   const item = work?.item;
   if (!item || !openParts(item).length) return null;
   const named = text ? partByName(item, text, { short: true }) : null;
   if (named) return named;
-  const score = openParts(item).map((p) => ({ p, n: files.filter((f) => partMatches(p, f)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  const touched = openParts(item).map((p) => ({ p, n: files.filter((f) => partMatches(p, f)).length })).filter((x) => x.n);
+  const code = touched.filter((x) => !onlyTests(x.p));
+  const score = (code.length ? code : touched).sort((a, b) => b.n - a.n);
   if (score.length && (score.length === 1 || score[0].n > score[1].n)) return score[0].p;
   const last = st?.activePart ? openParts(item).find((p) => sameName(p.name, st.activePart)) : null;
   if (last) return last;

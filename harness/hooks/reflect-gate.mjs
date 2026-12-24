@@ -36,7 +36,7 @@ import {
 import path from "node:path";
 import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, GRAY_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK, idsIn } from "../core/patterns.mjs";
 import { coveredUses, placeByUse, titles } from "../core/task.mjs";
-import { currentWork, partsFrom, previewOffer, workLines } from "../core/work.mjs";
+import { currentWork, partsFrom, previewOffer, isNewOffer, workLines } from "../core/work.mjs";
 import { logAnswer, logOpenRows, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
 import { turnOf } from "../core/transcript.mjs";
 import { codeFloor } from "../core/floor.mjs";
@@ -409,6 +409,10 @@ let partBlock = null;
       logEvent({ type: "parts-rejected", errors: found.errors, session: sid });
       partBlock = t("rg.partBad", { error: found.errors.join("; ") });
       if (input.stop_hook_active) notices.push(t("rg.partBadAgain", { error: found.errors.join("; ") })); // a second time is not blocked
+    } else if (!isNewOffer(work, found.parts)) {
+      // Claude names the parts the learner confirmed already: shown, but not asked again.
+      delete st.planOffer;
+      notices.push(workLines(data, work));
     } else {
       st.planOffer = { parts: found.parts, fresh: true, at: Date.now() };
       const text = workLines(data, previewOffer(work, found.parts), { ask: true });

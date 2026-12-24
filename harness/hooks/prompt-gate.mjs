@@ -12,7 +12,7 @@ import {
   taskRung, addMicro, recheckDemotion, openOfFamily, familyRungOf, solvedInFamily, keywordHits, isSolved, verdictKey, needsNextExercise, progressOf, progressLine, t,
   gradedOf, gradedWhy, gradedChangedFiles, skillForFile, lapseTasks, familyIds, rel,
 } from "../core/lib.mjs";
-import { completeTask, askAbout, titles } from "../core/task.mjs";
+import { completeTask, reportedSkill, askAbout, titles } from "../core/task.mjs";
 import { ensureBaseline, codeDelta } from "../core/code-skills.mjs";
 import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, previewOffer, builderOf, workOfTask, isInPart, claudeLinesIn } from "../core/work.mjs";
 import {
@@ -467,19 +467,23 @@ if (attempt) st.attempted = true;
 const TAG = /#([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)/i;
 const tagged = (() => { const id = prompt.match(TAG)?.[1]; const s = id ? findSkill(data, id.toLowerCase()) : null; return s && s.kind !== "zone" ? s : null; })();
 let afMsg = null;
-function guessAfSkill(what) {
-  let best = null;
+// The work the learner reports, without an id or the name of a part: { skill, part, files, sure } or null. First the words
+// ("af: exception voor overlap"), and then the part whose files changed: that link the learner confirmed, so it is sure (test
+// with a real assignment, 24 Dec: every class in one folder, and tasks named after a behaviour). Otherwise the harness asks.
+function guessAf(what) {
+  let word = null, best = 0;
   for (const [id, n] of keywordHits(what.toLowerCase(), keywordMap(data))) {
     const s = findSkill(data, id);
-    if (!s || s.kind === "zone") continue;
-    const score = n * (isMicro(s) ? 2 : 1);
-    if (!best || score > best.score) best = { s, score };
+    const score = !s || s.kind === "zone" ? 0 : n * (isMicro(s) ? 2 : 1);
+    if (score > best) { word = s; best = score; }
   }
-  if (best) return best.s;
-  // The newest changed file only: a file without a skill is an answer too ("unknown"), not a reason to look further.
+  // The new code of this project says something about graded work only when this project is the assignment.
+  const seen = !graded || G.here ? reportedSkill(data, { word, st }) : null;
+  if (seen?.sure || word) return seen ?? { skill: word, part: null, sure: false };
+  // The newest changed file only: a file without a skill is no reason to look at an older one.
   const newest = graded ? gradedChangedFiles(G, now - 14 * 86400000, { limit: 1 })[0] : null;
-  if (newest) return skillForFile(data, newest.file)?.skill ?? null;
-  return skill;
+  const s = newest ? skillForFile(data, newest.file)?.skill ?? seen?.skill : skill ?? seen?.skill;
+  return s ? { skill: s, part: null, sure: false } : null;
 }
 // The task that is finished now: logged by completeTask, with the other skills in the learner's new code and the part.
 // `also`: the skills the explanation can cover too (#84).
@@ -489,6 +493,7 @@ function finish(target, { source, what, part = null }) {
   if (r.delegated) ctx.push(t("pg.delegated", { part: part?.name ?? r.part?.name ?? target.title ?? target.id }));
   return r;
 }
+// True when a task was logged.
 function logAfTask(target, what, part = null) {
   const latest = graded ? gradedChangedFiles(G, now - 14 * 86400000, { limit: 20 }) : [];
   const famTasks = allTasks().filter((x) => familyIds(data, familyOf(target)).includes(x.skill));
@@ -503,7 +508,7 @@ function logAfTask(target, what, part = null) {
       finishPart(currentWork(data).key, part.name);
       logEvent({ type: "part-done", work: key, part: part.name, session: sid });
       ctx.push(t(claudeLinesIn(key, part.name) ? "pg.af.partDoneClaude" : "pg.af.partDone", { part: part.name }));
-      return;
+      return false;
     }
   }
   // The first task of a part: its own files changed lately, also when another part was reported a moment ago. After that
@@ -513,17 +518,18 @@ function logAfTask(target, what, part = null) {
   if (!evidence) {
     logEvent({ type: "af-refused", skill: target.id, what, why: "no-change", session: sid });
     ctx.push(t("pg.af.noEvidence", { what, id: target.id }));
-    return;
+    return false;
   }
   const lapsed = lapseTasks("other-exercise", (x) => familyOf(findSkill(data, x.skill)) === familyOf(target), sid);
   const r = finish(target, { source: "af", what, part });
   st.activeSkill = (r.skill ?? target).id;
   st.folderSkill = familyOf(r.skill ?? target); st.folderSkillAt = now;
   if (lapsed.length) ctx.push(t("pg.af.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
-  if (r.delegated) return;
+  if (r.delegated) return false;
   const verdict = t(verdictKey(r.task), { rung: r.rung });
   ctx.push(t("pg.af.logged", { id: r.task.skill, tid: r.task.tid, rung: r.rung, verdict, what }));
   if (r.after.messages.length) ctx.push(t("pg.notices", { list: r.after.messages.join("\n") }));
+  return true;
 }
 // The work of this moment, for the name of a part in "af: ..." and in the prompt.
 const work = currentWork(data);
@@ -536,9 +542,11 @@ if (doneMatch) {
   if (tagged) logAfTask(tagged, what, part);
   else if (partSkill) logAfTask(partSkill, what, part);
   else {
-    const guess = guessAfSkill(what);
+    const g = guessAf(what), guess = g?.skill ?? null;
     if (!guess) ctx.push(t("pg.af.noSkill", { what }));
-    else {
+    else if (g.sure) {
+      if (logAfTask(guess, what, g.part)) ctx.push(t("pg.af.byFiles", { part: g.part ? t("pg.af.inPart", { part: g.part.name }) : "", files: g.files.slice(0, 3).join(", "), id: guess.id, what }));
+    } else {
       st.afPending = { what, guess: guess.id, at: now };
       afMsg = t("pg.af.confirm", { what, id: guess.id, title: guess.title ?? guess.id });
       logEvent({ type: "af-asked", skill: guess.id, what, session: sid });

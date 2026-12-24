@@ -24,7 +24,7 @@ Doel van de setup: **wat de student beheerst snel herkennen en alleen nog met he
   - `! node .claude/hooks/skill.mjs review <id> pass|shaky|fail`: een herhaling zelf opgeven. Meestal niet nodig: de eerstvolgende taak bepaalt de uitkomst.
   - `! node .claude/hooks/skill.mjs add <id> "titel" ["trefwoord1, trefwoord2"]`: een nieuwe hoofdvaardigheid, met plaatsing open. Stel dit voor als de student werkt aan iets wat niet in het register staat, bijvoorbeeld een onderdeel van de toets.
   - `! node .claude/hooks/skill.mjs add-micro <parent> <id> <niveau> "titel" "trefwoord1, trefwoord2"`
-  - `! node .claude/hooks/skill.mjs done <id> "wat"`: een taak afmelden als er geen test is, bijvoorbeeld bij ontwerp of UML. Korter, zonder commando: de student stuurt een bericht dat begint met `af: <onderdeel>` (eventueel met `#id`). Dat telt als `done` voor de vaardigheid van dit moment.
+  - `! node .claude/hooks/skill.mjs done <id> "wat"`: een taak afmelden als er geen test is, bijvoorbeeld bij ontwerp of UML. Korter, zonder commando: de student stuurt een bericht dat begint met `af: <onderdeel>` (eventueel met `#id`). Dat telt als `done`. Zonder `#id` kiest de harnas de vaardigheid: van het onderdeel dat de student noemt of waarvan de bestanden wijzigden. Anders vraagt hij de student of zijn gok klopt.
   - `! node .claude/hooks/skill.mjs untask <id>`: schrapt een onterecht gelogde taak.
   - `! node .claude/hooks/skill.mjs correct <taak-id> trede <1-5> "reden"`: zet de trede van één taak hoger als er meer hulp was dan gelogd. Lager kan niet.
   - `! node .claude/hooks/skill.mjs correct <taak-id> schrap "reden"`: schrapt één specifieke taak.
@@ -75,7 +75,7 @@ De harnas herkent waar de student aan werkt: een **oefening** (de map), **beoord
 - **De harnas rekent uit wie wat bouwt en vraagt het de student.** Pas na "ja, klopt" van de student zelf geldt de verdeling, als bericht zonder iets erbij. Bij "ja, maar …" geldt er nog niets: zet de gewijzigde onderdelen opnieuw in je antwoord. Verandert er later iets, zet dan alleen de gewijzigde onderdelen in je antwoord: dezelfde naam vervangt, `[onderdeel "naam" vervalt]` haalt weg, en de rest blijft staan.
 - **Claude bouwt** een onderdeel alleen als de student elke vaardigheid erin op L4 heeft. Vraag eerst in één zin welke aanpak de student verwacht, schrijf alleen met Edit of Write in de bestanden van dat onderdeel, laat de diff zien en zeg waar de student op moet letten. Zit er toch iets in dat nog niet op L4 staat, laat dat dan open met `TODO(human)`; de guard weigert die regels. Regels van de student met zo'n vaardigheid laat je staan. In **beoordeeld werk** telt een vaardigheid pas als ze ook is uitbesteed (zie *Uitbesteden* hieronder).
 - **De student bouwt** al het andere, op het gewone niveau. Een vaardigheid zonder niveau probeert de student eerst zelf.
-- `af: <onderdeel>` sluit een onderdeel. Bouwde jij het, dan komt er geen taak bij; vraag dan in één zin wat de student heeft gecontroleerd.
+- `af: <onderdeel>` sluit een onderdeel; noemt de student alleen een stuk ervan, dan blijft het open. Bouwde jij het, dan komt er geen taak bij; vraag dan in één zin wat de student heeft gecontroleerd.
 
 ## Beoordeeld werk (OER art. 7.11, AI-niveau 1)
 

@@ -24,7 +24,7 @@ Goal of the setup: **quickly recognise what the learner has mastered and only ma
   - `! node .claude/hooks/skill.mjs review <id> pass|shaky|fail`: record a review yourself. Usually not needed: the next task decides the outcome.
   - `! node .claude/hooks/skill.mjs add <id> "title" ["keyword1, keyword2"]`: a new main skill, with an open placement. Suggest it when the learner works on something that is not in the record, for example a part of the exam.
   - `! node .claude/hooks/skill.mjs add-micro <parent> <id> <level> "title" "keyword1, keyword2"`
-  - `! node .claude/hooks/skill.mjs done <id> "what"`: log a task when there is no test, for example for design or UML. Shorter, without a command: the learner sends a message that starts with `done: <part>` (optionally with `#id`). That counts as `done` for the skill of the moment.
+  - `! node .claude/hooks/skill.mjs done <id> "what"`: log a task when there is no test, for example for design or UML. Shorter, without a command: the learner sends a message that starts with `done: <part>` (optionally with `#id`). That counts as `done`. Without `#id` the harness picks the skill: of the part the learner names or whose files changed. Otherwise it asks the learner whether its guess is right.
   - `! node .claude/hooks/skill.mjs untask <id>`: voids a task that was logged by mistake.
   - `! node .claude/hooks/skill.mjs correct <task-id> rung <1-5> "reason"`: raises the rung of one task when there was more help than logged. Lowering is not possible.
   - `! node .claude/hooks/skill.mjs correct <task-id> void "reason"`: voids one specific task.
@@ -75,7 +75,7 @@ The harness recognises what the learner is working on: an **exercise** (the fold
 - **The harness works out who builds what and asks the learner.** The division only holds after the learner's own "yes, correct", as a message with nothing added. After "yes, but …" nothing holds yet: put the changed parts in your answer again. When something changes later, put only the changed parts in your answer: the same name replaces, `[part "name" dropped]` removes, and the rest stays.
 - **Claude builds** a part only when the learner has every skill in it at L4. First ask in one sentence which approach the learner expects, write only with Edit or Write in the files of that part, show the diff and say what to look at. If it still contains something that is not at L4 yet, leave that open with `TODO(human)`; the guard refuses those lines. Leave the learner's own lines with such a skill in place. In **graded work** a skill only counts when it is also delegated (see *Delegate* below).
 - **The learner builds** everything else, at the usual level. A skill without a level is tried by the learner first.
-- `done: <part>` closes a part. If you built it, no task is added; then ask in one sentence what the learner checked.
+- `done: <part>` closes a part; when the learner names only a piece of it, it stays open. If you built it, no task is added; then ask in one sentence what the learner checked.
 
 ## Graded work (exam rules art. 7.11, AI level 1)
 
