@@ -4,7 +4,7 @@ description: "Options, trade-offs and the recommendation for per-user settings o
 ---
 # Architecture review: settings page with GitHub login
 
-*23 December 2026. Status: v1 is built (see [Settings page](settings-page.md)); the open decisions are at the end.*
+*23 December 2026, with the decisions of 24 December. Status: v1 is built (see [Settings page](settings-page.md)); the decisions are at the end.*
 
 ## Summary
 
@@ -169,12 +169,14 @@ What remains: the learner, or someone with their GitHub login, can still change 
 
 Not for v1. There is no secret and no new workflow, and the harness has no network code. Only option B, a one-click login, would add a client secret, in a function hosted outside the CI of the repository.
 
-## Open decisions
+## Decisions
 
-1. **One-click login (option B)**: a GitHub App with a small token-exchange function. Where would it run, and who manages its secret? Recommendation: not now; v1 works without it.
-2. **Learning data in one central place later?** Recommendation: keep the record local. If it ever moves, the same pattern (a private repository per user, synced by the user) avoids a central store.
-3. **One install per user instead of a copy per project** (finding 4): a separate review.
-4. **More rules**: the explanation as a required second key, and settings per course. Both need a design decision first.
+The open points of this review, decided on 24 December 2026:
+
+1. **One-click login (option B)**, a GitHub App with a small token-exchange function: **later**. v1 keeps the fine-grained token.
+2. **Learning data in one central place**: **no**. The record stays local, in the practice folder.
+3. **One install per user instead of a copy per project** (finding 4): **to be researched in depth**, and built if it holds up. That gets its own review.
+4. **More rules**: **agreed** that the two instructions `text.quiet-check-output` and `text.debug-first` stay off by default; the learner switches them on. The explanation as a required second key, and settings per course, need a design decision first.
 
 ## What was built
 

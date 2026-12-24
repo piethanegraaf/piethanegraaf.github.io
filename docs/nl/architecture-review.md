@@ -4,7 +4,7 @@ description: "Opties, afwegingen en de aanbeveling voor eigen instellingen per g
 ---
 # Architectuurreview: instellingenpagina met GitHub-login
 
-*23 december 2026. Status: v1 is gebouwd (zie [Instellingenpagina](settings-page.md)); de open beslissingen staan aan het eind.*
+*23 december 2026, met de beslissingen van 24 december. Status: v1 is gebouwd (zie [Instellingenpagina](settings-page.md)); de beslissingen staan aan het eind.*
 
 ## Samenvatting
 
@@ -169,12 +169,14 @@ Wat overblijft: de student, of iemand met diens GitHub-login, kan de repo nog st
 
 Niet voor v1. Er is geen geheim en geen nieuwe workflow, en de harnas heeft geen netwerkcode. Alleen optie B, inloggen met één klik, zou een client secret toevoegen, in een functie die buiten de CI van de repo draait.
 
-## Open beslissingen
+## Beslissingen
 
-1. **Inloggen met één klik (optie B)**: een GitHub App met een kleine functie die het token inwisselt. Waar draait die, en wie beheert het geheim? Aanbeveling: nu niet; v1 werkt zonder.
-2. **Leergegevens later centraal?** Aanbeveling: houd het register lokaal. Gaat het ooit verhuizen, dan voorkomt hetzelfde patroon (een privérepo per gebruiker, door de gebruiker gesynchroniseerd) een centrale opslag.
-3. **Eén installatie per gebruiker in plaats van een kopie per project** (bevinding 4): een aparte review.
-4. **Meer regels**: de uitleg als verplichte tweede sleutel, en instellingen per vak. Beide vragen eerst een ontwerpbeslissing.
+De open punten van deze review, besloten op 24 december 2026:
+
+1. **Inloggen met één klik (optie B)**, een GitHub App met een kleine functie die het token inwisselt: **later**. v1 houdt het fine-grained token.
+2. **Leergegevens centraal**: **nee**. Het register blijft lokaal, in de oefenmap.
+3. **Eén installatie per gebruiker in plaats van een kopie per project** (bevinding 4): **uitgebreid onderzoeken**, en bouwen als het standhoudt. Dat krijgt een eigen review.
+4. **Meer regels**: **akkoord** dat de twee instructies `text.quiet-check-output` en `text.debug-first` standaard uit staan; de student zet ze zelf aan. De uitleg als verplichte tweede sleutel, en instellingen per vak, vragen eerst een ontwerpbeslissing.
 
 ## Wat er is gebouwd
 
