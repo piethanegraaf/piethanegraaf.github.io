@@ -432,8 +432,11 @@ function changedSince(since) {
 
 const wantsSolution = SOLUTION.test(prompt);
 const textAttempt = ATTEMPT.test(prompt);
-// "werk: ..." is an instruction for the harness, not a question, an attempt or a result.
-const wantsHint = !workMatch && (HINT.test(prompt) || wantsSolution || textAttempt);
+// "werk: ..." is an instruction for the harness, not a question, an attempt or a result. "af: ..." reports finished work: a word
+// in it ("af: eigen exception voor overlap", "af: het nummer ligt vast") is no request for help, or the next task would start
+// with a hint that nobody gave. Only when it also asks something.
+const reports = DONE_PREFIX.test(prompt) && !/\?|\bhint\b/i.test(prompt);
+const wantsHint = !workMatch && !reports && (HINT.test(prompt) || wantsSolution || textAttempt);
 const isQuestion = /\?/.test(prompt) || CHECKING.test(prompt);
 const since = st.lastRungAt ?? st.taskStartedAt ?? st.startedAt;
 const weak = SOLVED_WEAK.test(prompt) && !TOOLING_RE.test(prompt) &&
@@ -781,7 +784,8 @@ if (skill || wantsHint || ctx.length) {
   const systemMessage = [catchUpMsg, workMsg, afMsg, promotedMsg, microMsg].filter(Boolean).join("\n\n");
   process.stdout.write(JSON.stringify({
     ...(systemMessage ? { systemMessage } : {}),
-    hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: [head, ...ctx].join("\n") },
+    // After "af: ..." the lines below name the skill of the task; the skill of a moment ago, or none, would contradict them.
+    hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: [...(doneMatch && ctx.length ? [] : [head]), ...ctx].join("\n") },
   }));
 }
 saveSession(sid, st);
