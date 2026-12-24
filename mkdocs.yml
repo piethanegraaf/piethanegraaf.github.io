@@ -117,6 +117,7 @@ plugins:
                     - Literatuurlijst: research/references.md
                 - Voor onderzoekers: researchers.md
                 - "Architectuurreview: instellingenpagina": architecture-review.md
+                - "Review: één installatie per gebruiker": shared-install-review.md
                 - Begrippen: key-terms.md
                 - Het onderzoek van Anthropic naar AI en vaardigheden: ai-coding-skills-study.md
             - Over dit project:
@@ -159,6 +160,7 @@ nav:
           - References: research/references.md
       - For researchers: researchers.md
       - "Architecture review: settings page": architecture-review.md
+      - "Review: one install per user": shared-install-review.md
       - Key terms: key-terms.md
       - Anthropic's study on AI and coding skills: ai-coding-skills-study.md
   - About this project:

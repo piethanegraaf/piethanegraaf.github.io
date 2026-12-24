@@ -25,6 +25,7 @@ The site is in English (at the root) and Dutch (under /nl/). The code is AGPL-3.
 - [Risks and mitigation](https://piethanegraaf.github.io/research/risks/): eighteen risks of practising with an agentic coding assistant, scored, with a mitigation plan
 - [Design of the harness](https://piethanegraaf.github.io/research/design/): the design principles and the Claude Code setup that enforces them
 - [Architecture review: settings page](https://piethanegraaf.github.io/architecture-review/): GitHub login on a static page, a private repository per user, and an offline sync
+- [Review: one install per user](https://piethanegraaf.github.io/shared-install-review/): why copies of the harness drift apart, four options, and --shared: the code once per user, a small stub per script in each folder
 - [Build log](https://piethanegraaf.github.io/research/build-log/): what the first sessions showed, the revisions and the change log
 - [References](https://piethanegraaf.github.io/research/references/): all sources of the review, by topic
 - [Research notes](https://piethanegraaf.github.io/notes/): dated evidence updates behind the review

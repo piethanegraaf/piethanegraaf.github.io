@@ -6,9 +6,10 @@ import {
   readStdin, loadSkills, loadOverrides, today, taskStats, levelName, DIARY_DIR, lapseTasks, readEvents,
   isMicro, pendingTasks, recentWins, levelAdvice, settingsOf, isPlacementPending, effectiveLevel, adviceCommand, openOffer, t,
   dashboardAfterDiary, hasNewSinceExport, sinceExportLine, recentUps, progressAll, progressLine, needsNextExercise, logEvent,
-  gradedOf, LEARN, LEARN_ELSEWHERE, catchUpSessions, gradedChangedFiles, skillForFile, isGradedDir, ROOT, STATE_DIR,
+  gradedOf, LEARN, LEARN_ELSEWHERE, catchUpSessions, gradedChangedFiles, skillForFile, isGradedDir, ROOT, STATE_DIR, HOST_DIR,
 } from "../core/lib.mjs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadConfig, ruleOn, sessionMode, refreshRulesFiles } from "../core/config.mjs";
 import { deviationLines } from "../core/ruleset.mjs";
 
@@ -164,6 +165,18 @@ const ctx = [
   t("ss.closeWithDiary"),
 ].join("\n");
 
+// The shared install (review of 24 Dec 2026): the code is shared by every folder that uses it, and was updated after
+// the rules and skills of this folder were written. The installer brings them up to date; the hook only says so.
+// The manifest next to this code is the shared one; in a folder with its own copy it is the folder's, without a hash.
+const sharedStale = (() => {
+  try {
+    const own = JSON.parse(fs.readFileSync(path.join(ROOT, HOST_DIR, "leerharnas.json"), "utf8"));
+    if (own?.shared !== true) return false;
+    const code = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "leerharnas.json"), "utf8"));
+    return typeof code?.hash === "string" && code.hash !== own.codeHash;
+  } catch { return false; }
+})();
+
 const { since } = dashboardAfterDiary(data);
 const msg = t("ss.msg", { n: skills.length }) +
   (pending.length ? t("ss.msg.pending", { n: pending.length }) : "") +
@@ -173,6 +186,7 @@ const msg = t("ss.msg", { n: skills.length }) +
   (cfg.invalid ? "\n" + t("ss.msg.settingsInvalid") : settingDevs.length ? "\n" + t("ss.msg.settings", { n: settingDevs.length }) : "") +
   (catchUp.length ? "\n" + t("ss.msg.catchUp", { sid8: sid8(catchUp[0].sid), day: dayOf(catchUp[0].last) }) : "") +
   (changedLines.length ? "\n" + t("ss.msg.changed", { n: changedLines.length }) : "") +
+  (sharedStale ? "\n" + t("ss.msg.sharedStale") : "") +
   // The explanation check wants a reason word; the learner hears it at every start (review of 17 Nov, #76).
   [upsLine, progressText, effortLine, fresh ? t("ss.because") : ""].filter(Boolean).map((l) => "\n" + l).join("") +
   // Only after a first export, only when something is new since then, and never with dashboardRepo off.

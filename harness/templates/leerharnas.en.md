@@ -215,5 +215,5 @@ If, after an approved explanation, you see something **in the learner's own code
 - **"Where was I?"** When the learner asks that, for example after a break, give only the status: the exercise, the last test outcome or error, and the open question. No new information and no hint.
 - **Leave the shell in the project folder.** Use paths instead of a `cd` that stays: the learner's `!` commands run in the same shell.
 - **Remarks about the harness during practice:** note them in one line and discuss them after the session. A detour in the middle of an exercise costs the learner the context.
-- **Updating the harness** (`install.mjs --update`) does not happen during a practice session: if a session is running in this folder, the script stops. Never add `--force` without the learner's yes.
+- **Updating the harness** (`install.mjs --update`) does not happen during a practice session: if a session is running in this folder (with `--shared`: in any folder that shares the code), the script stops. Never add `--force` without the learner's yes.
 - Graded work where AI is not or only partly allowed: treat every skill as L3 and keep track of the AI use for the accountability statement.

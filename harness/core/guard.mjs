@@ -85,6 +85,12 @@ const CLI_READ = new Set(["list", "status", "since-export"]);
 // The scripts in .claude/hooks/ that Claude may run itself: the CLI (read commands only), the test runner (a
 // build, judged below) and the scaffold of graded work. Every other hook script changes state when run by hand.
 const HOOK_SCRIPTS_RUNNABLE = new Set(["skill.mjs", "check.mjs", "scaffold.mjs", "commit-log.mjs"]);
+// The harness's own variables: the tests and the stubs of the shared install name the project with them. A command
+// that sets one could start a hook script from outside .claude/hooks/ on this folder's record (review of 24 Dec 2026).
+const HARNESS_ENV = /\bLEERHARNAS_(ROOT|DATA|HOST)\b/i;
+// The shared code (review of 24 Dec 2026) runs only through the stubs in .claude/hooks/, which name the folder.
+const SHARED_CODE = path.join(os.homedir(), ".claude", "leerharnas", "harness");
+const inSharedCode = (abs) => { const r = path.relative(SHARED_CODE, abs); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
 // Programs that only read the files they name (#71): "grep -c export .claude/hooks/patterns.mjs" was refused
 // as running a hook script. No sed or awk: both can run commands. Writes are still judged below.
 const HOOK_READERS = new Set(["grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "less", "more", "wc", "diff", "cmp",
@@ -259,6 +265,10 @@ function judge(req) {
     const parsed = parseCommand(cmd, { shell: req.shell === "powershell" ? "powershell" : "bash" });
     // eval, iex, Invoke-Expression, powershell -EncodedCommand: the guard cannot see what runs.
     if (parsed.opaque) deny(t("guard.opaque"), { tool, cmd: short });
+    // The harness's own variables, except in a line of programs that only read (grep -rn LEERHARNAS_ROOT, #71).
+    if (HARNESS_ENV.test(cmd) && !parsed.commands.every(({ argv }) => argv.length > 0 && HOOK_READERS.has(commandName(argv[0])))) {
+      deny(t("guard.harnessEnv"), { tool, cmd: short });
+    }
 
     // A path as the shell sees it: ~ and variables expanded, /c/... is C:/..., relative to cwd (security review V2:
     // `${HOME}/eindopdracht` and `$USERPROFILE/...` hid graded work). HOME and USERPROFILE are the home folder, PWD
@@ -342,6 +352,9 @@ function judge(req) {
         // program that runs code: "cat .claude/hooks/x.mjs | node" still runs it.
         const readsOnly = HOOK_READERS.has(name) && !runsCode;
         if (k !== -1 && !readsOnly && !HOOK_SCRIPTS_RUNNABLE.has(commandName(argv[k]))) deny(t("guard.harness"), { tool, cmd: short });
+        // The shared code (review of 24 Dec 2026) in a line that runs code: it would run without its folder. A program
+        // that writes there meets isUserHarnessPath below.
+        if (runsCode && argv.some((w) => /\.mjs$/i.test(w) && inSharedCode(resolvePath(cwd, w)))) deny(t("guard.sharedDirect"), { tool, cmd: short });
         // skill.mjs by name, wherever it is (a copy outside .claude/hooks/ writes the same record).
         const s = argv.findIndex((w) => commandName(w) === "skill.mjs");
         if (s !== -1) {

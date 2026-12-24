@@ -12,7 +12,9 @@ export { t, setLanguage, language };
 export { HOST, HOST_DIR, hostText, cliPath };
 
 // The core lives in <project>/.claude/core/ (next to .claude/hooks/), so the project is two levels up.
-// LEERHARNAS_ROOT and LEERHARNAS_DATA only exist for testing (a temporary project and data).
+// LEERHARNAS_ROOT names the project otherwise: in the tests (a temporary project), and in a folder with the shared
+// install (review of 24 Dec 2026), whose stubs in .claude/hooks/ set it before they start the code in
+// ~/.claude/leerharnas/harness/. LEERHARNAS_DATA only exists for testing. The guard refuses both in commands.
 export const ROOT = process.env.LEERHARNAS_ROOT
   ? path.resolve(process.env.LEERHARNAS_ROOT)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");

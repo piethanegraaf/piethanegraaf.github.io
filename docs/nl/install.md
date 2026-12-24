@@ -62,6 +62,23 @@ node harness/install.mjs ../mijn-oefenmap --update --yes
 
 Een oudere installatie zonder manifest (met absolute paden in `settings.json`) wordt ook herkend en omgezet.
 
+## Eén installatie voor al je mappen
+
+Oefen je in meer dan één map? Dan heeft elke map haar eigen kopie van de harnas, en een update bereikt één map tegelijk. Met `--shared` staat de code één keer in `~/.claude/leerharnas/harness/`, en elke map die haar gebruikt, draait dezelfde versie:
+
+```bash
+node harness/install.mjs ../mijn-oefenmap --update --shared --dry-run
+node harness/install.mjs ../mijn-oefenmap --update --shared
+```
+
+- De map houdt een klein verwijsbestand per script in `.claude/hooks/`, en haar eigen regels, skills, instellingen en register. De commando's blijven hetzelfde.
+- Een update vanuit één map werkt de gedeelde code voor alle mappen bij. Het plan noemt de andere mappen, en de update wacht als in een ervan een sessie actief is. Hun regels en skills volgen bij hun eigen `--update`; tot dan zegt hun sessiestart dat.
+- `--update` houdt de keuze; `--copy` gaat terug naar een kopie in de map. Een map die ook op een andere computer moet werken, kan haar kopie houden.
+- Zonder `~/.claude/leerharnas/harness/` staat de harnas in die map uit, en de sessiestart zegt hoe je haar terugzet.
+- Alleen voor Claude Code; opencode houdt een kopie per map.
+
+Waarom, en wat er nog meer bekeken is: zie de [review](shared-install-review.md).
+
 ## In de repository van een team
 
 Op het werk installeer je de harnas in een repository die je met je team deelt. De harnas is jouw eigen zelfbindingsmechanisme, dus houd hem buiten de commits van het team:
@@ -127,4 +144,4 @@ Zet de AI-hulp buiten Claude Code uit. Anders vult je IDE de code aan die je zel
 
 ## Verwijderen
 
-Verwijder `.claude/hooks/`, `.claude/core/`, `.claude/skills/diary/`, `.claude/skills/mastery-check/`, `.claude/skills/update-dashboard/`, `.claude/agents/demotie-analist.md`, `.claude/leerharnas.md`, `.claude/leerharnas.json`, `.claude/leerharnas.local.json` (als die er is) en de vijf hooks van de harnas uit `.claude/settings.json` (`session-start`, `prompt-gate`, `guard`, `reflect-gate` en `session-end`; laat je eigen hooks staan). Heb je de poort voor beoordeeld werk geïnstalleerd? Haal die weg met `node harness/install.mjs <map> --user-guard --remove`. Je data in `.learning/` en je oefeningen in `oefeningen/` blijven van jou.
+Verwijder `.claude/hooks/`, `.claude/core/`, `.claude/skills/diary/`, `.claude/skills/mastery-check/`, `.claude/skills/update-dashboard/`, `.claude/agents/demotie-analist.md`, `.claude/leerharnas.md`, `.claude/leerharnas.json`, `.claude/leerharnas.local.json` (als die er is) en de vijf hooks van de harnas uit `.claude/settings.json` (`session-start`, `prompt-gate`, `guard`, `reflect-gate` en `session-end`; laat je eigen hooks staan). Heb je de poort voor beoordeeld werk geïnstalleerd? Haal die weg met `node harness/install.mjs <map> --user-guard --remove`. Gebruikte je `--shared`? Dan heeft de map geen `.claude/core/`, en de gedeelde code staat in `~/.claude/leerharnas/harness/`: verwijder die, met `~/.claude/leerharnas/folders.json`, als geen map haar meer gebruikt. Je data in `.learning/` en je oefeningen in `oefeningen/` blijven van jou.
