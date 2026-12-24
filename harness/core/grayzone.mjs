@@ -88,7 +88,8 @@ function applyMap(text, map) {
 // Only names change: the same tokens, a word changes into another word, every old name always into the same new
 // name and no two old names into one. Keywords never change. A new name may not occur in the file before the change
 // (renaming onto an existing name would merge two things). Strings and comments stay, or change by the same map.
-// Returns { map: [[old, new], ...] } or null.
+// Returns { map: [[old, new], ...] } or null. `text`: only comments changed, by a name in them ("// zie Rekening" in a file that
+// does not use it); the guard then asks whether that name was renamed in the code.
 export function renameOnly(before, after) {
   if (before === after) return null;
   const a = codeTokens(before), b = codeTokens(after);
@@ -106,7 +107,15 @@ export function renameOnly(before, after) {
     } else if (x.type === "string" || x.type === "comment") texts.push([x.text, y.text]);
     else return null;
   }
-  if (!map.size) return null;
+  if (!map.size) {
+    for (const [x, y] of texts) {
+      if (!/^(\/\/|\/\*|#)/.test(x)) return null; // a text in the code is content
+      const p = x.split(/([A-Za-z_]\w*)/), q = y.split(/([A-Za-z_]\w*)/);
+      if (p.length !== q.length) return null;
+      for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) { if (i % 2 === 0 || (map.has(p[i]) && map.get(p[i]) !== q[i])) return null; map.set(p[i], q[i]); }
+    }
+    return map.size ? { map: [...map.entries()], text: true } : null;
+  }
   for (const [x, y] of texts) if (applyMap(x, map) !== y) return null;
   const old = new Set(a.filter((x) => x.type === "word").map((x) => x.text));
   for (const y of map.values()) if (old.has(y)) return null;
@@ -484,9 +493,9 @@ export function classify({ file, before, after, code = false }) {
   if (formatOnly(before, after)) out.push({ rule: "graded.order.format", kind: "format" });
   const r = renameOnly(before, after);
   if (r) {
-    out.push({ rule: "graded.order.rename", kind: "rename", detail: r.map });
+    out.push({ rule: "graded.order.rename", kind: "rename", detail: r.map, ...(r.text ? { text: true } : {}) });
     // A test name that only gets a test case ID (TC01_..., ..._TC_01) is also linking IDs.
-    if (r.map.every(([o, n]) => n.includes(o) && /^[_-]?[A-Za-z]{1,5}[-_]?\d{1,4}[_-]?$/.test(n.replace(o, "")))) out.push({ rule: "graded.hand.test-ids", kind: "rename", detail: r.map });
+    if (!r.text && r.map.every(([o, n]) => n.includes(o) && /^[_-]?[A-Za-z]{1,5}[-_]?\d{1,4}[_-]?$/.test(n.replace(o, "")))) out.push({ rule: "graded.hand.test-ids", kind: "rename", detail: r.map });
   }
   if (testIdsOnly(before, after)) out.push({ rule: "graded.hand.test-ids", kind: "test-ids" });
   if (removalOnly(before, after)) out.push({ rule: "graded.order.remove", kind: "remove" });

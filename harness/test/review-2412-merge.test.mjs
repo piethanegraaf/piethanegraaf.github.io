@@ -120,7 +120,7 @@ test("only the kind of diagram that was approved, and a page counts as code", ()
 });
 
 test("a rename is only for names the code declares itself, and a test ID only for an attribute", () => {
-  run({ files: { "Domain/Bank.cs": "public class Bank\n{\n    public string Namen;\n    public int Rente(int p) { return Math.Floor(p); }\n}\n", "Domain/Kluis.cs": "public class Kluis\n{\n    private Bank bank;\n}\n",
+  run({ files: { "Domain/Bank.cs": "public class Bank\n{\n    public string Namen;\n    public int Rente(int p) { return Math.Floor(p); }\n}\n", "Domain/Kluis.cs": "public class Kluis\n{\n    private Bank bank;\n}\n", "Domain/Pas.cs": "// Een pas van de Bank, blijft geldig\npublic class Pas\n{\n    string s = \"Bank\";\n}\n",
     "Domain.Test/T.cs": "public class T\n{\n    [Test]\n    public void A() { Assert.That(3, Is.GreaterThan(1)); }\n}\n" } }, (x) => {
     assignment(x, { skills: null, part: null });
     for (const [f, a, b] of [["Domain/Bank.cs", "Floor", "Ceiling"], ["Domain.Test/T.cs", "GreaterThan", "LessThan"], ["Domain/Bank.cs", "string Namen", "string[] Namen"], ["Domain.Test/T.cs", "[Test]", '[Test, Category("de rente is nooit negatief")]']]) assert.equal(edit(x, f, a, b), "deny", `${a} -> ${b}`);
@@ -128,6 +128,8 @@ test("a rename is only for names the code declares itself, and a test ID only fo
     assert.equal(edit(x, "Domain/Bank.cs", "class Bank", "class Spaarbank"), "allow");
     x.write("Domain/Bank.cs", fs.readFileSync(x.p.abs("Domain/Bank.cs"), "utf8").replace("class Bank", "class Spaarbank"));
     assert.equal(edit(x, "Domain/Kluis.cs", "private Bank bank", "private Spaarbank bank"), "allow", "the other file, after the class got its new name");
+    assert.equal(edit(x, "Domain/Pas.cs", "van de Bank,", "van de Spaarbank,"), "allow", "the same name in a comment");
+    for (const [a, b] of [["blijft geldig", "blijft ongeldig"], ["blijft geldig", "blijft Spaarbank"], ['"Bank"', '"Spaarbank"']]) assert.equal(edit(x, "Domain/Pas.cs", a, b), "deny", `${a} -> ${b}`);
   });
 });
 

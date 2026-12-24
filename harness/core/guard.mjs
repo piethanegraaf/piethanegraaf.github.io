@@ -272,6 +272,9 @@ function movedFromGraded(G, file, after) {
 // Is this name one of the student: declared in this file, or in another file of the assignment under its old or its new name
 // (a rename goes file by file)? A name of a library ("Floor", "GreaterThan") is not, and another one there is other code.
 const isOwnName = (G, file, before, [from, to]) => declares(before, from) || someFile(G, file, (text) => declares(text, from) || declares(text, to));
+// The same for a name that only stands in a comment here: the code declares it, or it got this new name a moment ago.
+const isOwnNameInText = (G, file, before, [from, to]) => declares(before, from) || someFile(G, file, (text) => declares(text, from))
+  || readEvents().some((e) => e.type === "graded-gray" && Array.isArray(e.names) && e.names.some(([o, n]) => o === from && n === to));
 
 // The commands of the gray zone: { rule }, { deny: <message key> } (never in graded work) or null. `ctx.allGraded()`:
 // every path the command names is in one assignment, and none is the AI-use log, protected, or a file Claude may write freely
@@ -461,7 +464,7 @@ function judge(req) {
     }
     for (const k of classify({ file: fwd, before: full.before, after: full.after, code: isCode })) {
       if (!grayOn(k.rule)) continue;
-      if (k.kind === "rename" && !k.detail.every((x) => isOwnName(GRADED, file, full.before, x))) continue;
+      if (k.kind === "rename" && !k.detail.every((x) => (k.text ? isOwnNameInText : isOwnName)(GRADED, file, full.before, x))) continue;
       const act = { rule: k.rule, what, kind: k.kind };
       // A name the student did not type in the last prompt is a suggestion of Claude (decision 1).
       if (k.detail) { const said = String(session()?.lastPrompt ?? ""); act.names = k.detail.map(([o, n]) => [o, n, said.includes(n) ? "student" : "claude"]); }
