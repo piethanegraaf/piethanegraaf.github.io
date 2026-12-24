@@ -199,13 +199,13 @@ A larger piece of work is divided into parts. Claude proposes them, the harness 
 
 ```text
 [harness] PBI 4127 Cancel a reservation
-  Claude builds: User screen
+  Claude builds: User screen (Web/**)
   you build: Refuse overlap (Date and time, Unit tests)
   try it yourself first: Costs per type (Polymorphism, new)
   Is this right? yes: type "yes, correct" · if not: say what is different
 ```
 
-- **Claude builds** a part only when you have every skill in it at L4. Claude first asks which approach you expect, writes only in the files of that part and shows you the change. If it still contains something that is not at L4, the guard refuses those lines and a `TODO(human)` stays there for you.
+- **Claude builds** a part only when you have every skill in it at L4. Claude first asks which approach you expect, writes only in the files shown with the part and shows you the change. If it still contains something that is not at L4, the guard refuses those lines and a `TODO(human)` stays there for you. Claude does not take out your own lines with such a skill either. It writes there only with Edit or Write, not through the shell: that is how the harness knows whose lines are whose.
 - **You build** the rest, with the help that belongs to the level. If it contains a skill without a level, you try it yourself first.
 - The division only holds after your own "yes, correct". If something no longer fits later, say so; Claude adjusts the part and the harness asks again.
 - With `done: <part>` you finish a part, with `work: done` the whole work. `! node .claude/hooks/skill.mjs work` shows how things stand.
@@ -248,7 +248,7 @@ It writes in `~/.claude/` only, after showing the plan: from then on, in every o
 ! node .claude/hooks/skill.mjs setting graded aiLevel 2 "<who, when, how>"
 ```
 
-From then on Claude may build a part of the assignment of which you have every skill at L4. Here only an L4 counts that the harness proposed on evidence: a level you set yourself with `set` is treated as L3. So you first show that you can do it yourself. Everything else stays the same: hints up to rung 4, and you commit and push. Every file Claude writes is in the AI-use log with the number of lines, and `level-2.md` in the same folder names the approval. Without an approval filled in it stays level 1, whatever the setting says.
+From then on Claude may build a part of the assignment of which you have every skill at L4. Here only an L4 counts that the harness proposed on evidence: a level you set yourself with `set` is treated as L3. So you first show that you can do it yourself. Claude may also build, test and run that part, but not use a command that rewrites code or the project, such as `dotnet format`. In a document Claude only changes the diagram, never your text. Everything else stays the same: hints up to rung 4, and you commit and push. Every file Claude writes is in the AI-use log with the number of lines, and `level-2.md` in the same folder names the approval. Without an approval filled in it stays level 1, whatever the setting says.
 
 At AI level 0 (`setting graded aiLevel 0`) Claude gives no help at all on that work. Ask your teacher which parts of an assessment are level 0 and which are level 1. The research explains the choices in [§10.8](research/build-log.md#108-revision-of-13-november-2026-graded-work-under-the-exam-rules).
 

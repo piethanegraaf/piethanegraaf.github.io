@@ -518,7 +518,8 @@ flowchart TD
 
 - **De patronen kennen alleen C#.** Een vaardigheid zonder patroon, of code in een andere taal, telt alleen via een hint met een id of via het onderdeel.
 - **De harnas bewaart een vingerafdruk per coderegel**, in `.learning/state/`, niet de code zelf. Na een pull, een merge of een wissel van branch weet hij niet welke regels nieuw zijn, en dan zegt hij niets.
-- **Claude mag niet elke regel van zijn eigen onderdeel schrijven.** Laten de regels een vaardigheid zien die niet op L4 staat, dan weigert de guard ze. Claude laat dan een `TODO(human)` staan, of stelt er een eigen onderdeel voor voor.
+- **Claude mag niet elke regel van zijn eigen onderdeel schrijven.** Laten de regels een vaardigheid zien die niet op L4 staat, dan weigert de guard ze. Claude laat dan een `TODO(human)` staan, of stelt er een eigen onderdeel voor voor. Regels van de lerende met zo'n vaardigheid haalt Claude ook niet weg.
+- **In zijn eigen onderdeel schrijft Claude alleen met Edit of Write.** Bij de shell ziet de guard de regels niet. Wat een zelfgeschreven script doet, ziet hij nog steeds niet; dat was al een grens (§10.8.3).
 - **Commit en push blijven van de lerende**, ook op AI-niveau 2.
 - **De namen in een PBI, een ontwerp of eigen werk blijven thuis:** de titel, de onderdelen, de taaknamen en de uitleg gaan niet mee in de export. Het dagboek wel, dus vraagt de dagboekskill om geen klant, product of collega te noemen.
 - **De tijd vóór vandaag is achteraf ingevuld.** `data/history.json` bevat leesbare namen, de eerdere updatemomenten en een verdeling van de opdracht in 12 onderdelen. Claude maakte die verdeling uit de taken en het dagboek; de student moet haar nog nakijken.

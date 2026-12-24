@@ -17,8 +17,8 @@ import {
   loadSession, saveSession, sessionExists, HOST_DIR, findSkill, effectiveLevel, realPath,
 } from "./lib.mjs";
 import { parseCommand, commandName } from "./shell.mjs";
-import { currentWork, partsOfFile, partLevel, buildLevel, shortTitle, noteClaudeInPart } from "./work.mjs";
-import { addedLines, noteClaudeLines, skillsIn } from "./code-skills.mjs";
+import { currentWork, partsOfFile, partsUnder, partLevel, buildLevel, shortTitle, noteClaudeInPart } from "./work.mjs";
+import { addedLines, noteClaudeLines, noteClaudeFile, skillsIn } from "./code-skills.mjs";
 
 const ALLOW = Object.freeze({ decision: "allow" });
 
@@ -64,6 +64,7 @@ const DELETES = new Set(["rm", "rmdir", "rd", "del", "erase", "remove-item", "ri
 const MOVES = new Set(["mv", "move", "move-item", "mi", "ren", "rename", "rename-item", "rni"]);
 const TODO = "TODO(human)";
 const CD = new Set(["cd", "pushd", "set-location", "sl", "chdir", "push-location"]);
+const COPIES = new Set(["cp", "copy", "copy-item", "cpi", "rsync", "install"]);
 const NOWHERE = /^(\/dev\/null|\$null|nul)$/i;
 // An allowed program (second setup review of 11 Nov, S8): the dashboard export of the harness repo,
 // `node <repo or its worktree>/harness/export.mjs <practice folder> [--dry-run]`, run from a practice
@@ -172,11 +173,32 @@ function noteWrite(req, file, lines, { n = lines.length, workKey = null, parts =
   if (graded) st.gradedBuilt = [...(Array.isArray(st.gradedBuilt) ? st.gradedBuilt : []), { part, file, lines: n, skills: [...new Set(parts.flatMap((p) => p.skills))] }].slice(-60);
   saveSession(sid, st);
 }
-// Does Claude build a confirmed part in this session, since the last task? Then it may also build and test that work
+// Does Claude build a confirmed part in this session, since the last task? Then it may also build, test and run that work
 // (not check.mjs: that one is the learner's test run and logs tasks). In graded work only for a part of that work.
 const claudeBuilds = (sid, { graded = false } = {}) => Boolean(sid && sessionExists(sid)
   && (loadSession(sid).claudeWrites ?? []).some((x) => x.part && (!graded || x.graded)));
+// Building, testing and running only looks. A command that rewrites code (dotnet format) or changes the project (new,
+// add, remove) reaches the learner's files too, so for those the files themselves decide.
+const REWRITES = /^(format|fmt|fix|new|add|remove|rm|sln|exec|publish|pack|init|install|uninstall|update|upgrade|generate)$/i;
+function onlyLooks(name, args) {
+  const [sub, next] = args.filter((a) => !/^-/.test(a));
+  if (args.some((a) => /^--(fix|write)$/i.test(a))) return false;
+  return !REWRITES.test(sub ?? "") && !(name !== "dotnet" && /^run$/i.test(sub ?? "") && REWRITES.test(next ?? ""));
+}
+// A Markdown file in graded work: Claude may only change its diagrams (```mermaid blocks) and headings, never a text.
+const besideDiagrams = (s) => String(s).replace(/```mermaid[\s\S]*?(```|$)/g, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^#{1,6}\s/.test(l)).join("\n");
+function onlyDiagram(file, before, after) {
+  if (typeof before !== "string" || typeof after !== "string") return false;
+  let old = "";
+  try { old = fs.readFileSync(path.resolve(ROOT, file), "utf8"); } catch { /* a new file */ }
+  if (before && !old.includes(before)) return false;
+  const next = before === old ? after : old.replace(before, () => after);
+  return /```mermaid/.test(next) && besideDiagrams(next) === besideDiagrams(old);
+}
 
+// Why a part is the learner's: its skills that are not on L4, with their level.
+const aboutPart = (data, parts, skill, level) => t("guard.describe.part", { part: parts[0].name, list: parts.flatMap((p) => p.skills).map((id) => findSkill(data, id)).filter((s) => s && effectiveLevel(data, s) !== "L4")
+  .map((s) => `${shortTitle(s)} ${effectiveLevel(data, s)}`).join(", ") || `${skill ? shortTitle(skill) : t("guard.unmapped")} ${level}` });
 function protectedReason(level, skill, what, about = describe(level, skill)) {
   return t("guard.protected", { what, describe: about, advice: t(`guard.advice.${level}`), id: skill ? skill.id : "*" });
 }
@@ -218,7 +240,8 @@ function judge(req) {
     const before = req.todo?.before, after = req.todo?.after;
     const r = file ? rel(file) : null;
     const lines = typeof after === "string" ? addedLines(before ?? "", after) : [];
-    const changed = lines.length || (typeof before === "string" && typeof after === "string" && before !== after ? Math.max(1, addedLines(after, before).length) : 0);
+    const removed = typeof before === "string" && typeof after === "string" ? addedLines(after, before) : [];
+    const changed = lines.length || (typeof before === "string" && typeof after === "string" && before !== after ? Math.max(1, removed.length) : 0);
     // The confirmed parts of the work this file belongs to (#86).
     const work = r !== null && r !== "" ? currentWork(data) : null;
     const parts = work?.item ? partsOfFile(work.item, r) : [];
@@ -226,9 +249,10 @@ function judge(req) {
     const own = mapped.skill && mapped.skill.kind !== "zone" ? mapped.skill : null;
     const isGraded = Boolean(file && isGradedPath(data, file, ROOT, GRADED));
     const level = parts.length && mapped.skill?.kind !== "zone" ? partLevel(data, own ? [...parts, { skills: [own.id] }] : parts, { graded: isGraded }) : mapped.level;
-    // Claude builds a part itself only when every skill of it is on L4, and only lines that show nothing else.
+    // Claude builds a part itself only when every skill of it is on L4, and only lines that show nothing else. That also
+    // holds for lines it takes away: a line with a skill that is not on L4 was written by the learner.
     const denyNotYet = () => {
-      const open = notYet(data, r, lines, isGraded);
+      const open = notYet(data, r, [...lines, ...removed], isGraded);
       if (!open.length) return;
       deny(t("guard.partSkill", { file: r, part: parts[0].name, list: open.map((s) => `${shortTitle(s)} (#${s.id}, ${buildLevel(data, s, { graded: isGraded })})`).join(", ") }),
         { tool, file: r, skill: open[0].id, level: buildLevel(data, open[0], { graded: isGraded }), part: parts[0].name });
@@ -239,7 +263,7 @@ function judge(req) {
       if (GRADED.aiLevel === 2 && parts.length && level === "L4" && changed) {
         const log = realPath(GRADED.logDir), inLog = path.relative(log, realPath(path.resolve(ROOT, r)));
         const outside = inLog.startsWith("..") || path.isAbsolute(inLog);
-        const kindOk = CODE_EXT.test(file) || (/\.md$/i.test(file) && parts.some((p) => p.skills.some((id) => /^uml\./.test(id))));
+        const kindOk = CODE_EXT.test(file) || (/\.md$/i.test(file) && parts.some((p) => p.skills.some((id) => /^uml\./.test(id))) && onlyDiagram(file, before, after));
         if (outside && kindOk) {
           denyNotYet();
           noteWrite(req, r, lines, { n: changed, workKey: work.key, parts, built: true, graded: true });
@@ -272,8 +296,7 @@ function judge(req) {
         return ALLOW;
       }
     }
-    const about = parts.length ? t("guard.describe.part", { part: parts[0].name, list: parts.flatMap((p) => p.skills).map((id) => findSkill(data, id)).filter((s) => s && effectiveLevel(data, s) !== "L4")
-      .map((s) => `${shortTitle(s)} ${effectiveLevel(data, s)}`).join(", ") || `${own ? shortTitle(own) : t("guard.unmapped")} ${level}` }) : undefined;
+    const about = parts.length ? aboutPart(data, parts, own, level) : undefined;
     const reason = protectedReason(level, skill, t("guard.what.write", { file: r }), about);
     // Work that belongs to no skill and no part: the way to have Claude build it is a part with every skill on L4.
     deny(parts.length || skill || work?.kind === "exercise" ? reason : `${reason} ${t("guard.advice.part")}`, { tool, file: r, skill: skill?.id ?? null, level, ...(parts.length ? { part: parts[0].name } : {}) });
@@ -342,14 +365,24 @@ function judge(req) {
 
     // Which skills does this command touch? Per simple command: the working directory at that point
     // (cd, pushd, Set-Location) plus the paths in its arguments. A directory gets a probe file inside it.
-    const hits = new Map(); // skill id -> { level, skill, building }
-    const addPath = (p, building) => {
+    const hits = new Map(); // skill id (and parts) -> { level, skill, parts, building, byTool }
+    // The confirmed parts (#86) decide here too: a file of the learner's part stays closed through the shell, also in a
+    // folder whose skill is on L4. New code in Claude's own part goes through Edit or Write (byTool): only there the guard
+    // sees the lines.
+    const work = currentWork(data);
+    const written = new Set(); // the code files this command changes ("src/" for a folder), for the baseline of the learner's own code
+    const addPath = (p, building, { gone = false, folder = false } = {}) => {
       const r = rel(p);
       if (r !== null && /^\.(claude|opencode|learning)\//i.test(r)) return; // harness scripts/data are not learner code
-      const { inProject, level, skill } = levelForPath(data, p);
+      const { inProject, level: mapped, skill } = levelForPath(data, p);
       if (!inProject) return;
-      const key = skill?.id ?? "(standaard)";
-      hits.set(key, { level, skill, building: building || hits.get(key)?.building || false });
+      const zone = skill?.kind === "zone";
+      const parts = work.item && !zone ? partsOfFile(work.item, r) : [];
+      const level = parts.length ? partLevel(data, skill ? [...parts, { skills: [skill.id] }] : parts) : mapped;
+      const byTool = Boolean(parts.length && level === "L4" && !building && !gone);
+      if (!building) written.add(folder ? r.replace(/[^/]*$/, "") : r);
+      const key = [skill?.id ?? "(standaard)", ...parts.map((x) => x.name)].join("|");
+      hits.set(key, { level, skill, parts, byTool: byTool || hits.get(key)?.byTool || false, building: building || hits.get(key)?.building || false });
     };
     let cwd = req.cwd ?? process.cwd();
     // false after a cd to a folder the guard cannot resolve ($X, $(...)): from then on graded work fails closed (V2).
@@ -419,6 +452,11 @@ function judge(req) {
         const remoteName = name === "curl" && args.some((a) => /^(-O|--remote-name|--remote-name-all)$/.test(a) || /^-[a-zA-Z]*O[a-zA-Z]*$/.test(a));
         if (remoteName || (name === "wget" && !named)) targets.push(path.join(cwd, "__download__"));
       }
+      // Content that is in the project already and only goes, moves, is copied or comes back (rm, mv, git restore) is no
+      // new code of Claude.
+      const given = args.filter((a) => !/^-/.test(a)).slice(0, -1);
+      const gone = DELETES.has(name) || name === "ln" || name === "mklink" || (name === "git" && !/^(apply|am)$/i.test(args[0] ?? ""))
+        || ((MOVES.has(name) || COPIES.has(name)) && given.length > 0 && given.every((a) => rel(resolvePath(cwd, a)) !== null));
       for (const p of targets) {
         const r = rel(p);
         if (isRecordFile(p)) deny(t("guard.recordCmd"), { tool, cmd: short });
@@ -426,7 +464,7 @@ function judge(req) {
         const dir = protectedDirOf(p);
         if (dir) deny(t(dir === "record" ? "guard.recordCmd" : "guard.harness"), { tool, cmd: short });
         if (isUserHarnessPath(p)) deny(t("guard.userHarness"), { tool, cmd: short });
-        if (CODE_EXT.test(p)) addPath(p, false);
+        if (CODE_EXT.test(p)) addPath(p, false, { gone });
       }
       // Folders as the target (security review V4): rm -rf <exercise>, cp -r … <exercise>, tar -C, unzip -d and
       // git checkout -- <folder> reach every code file inside. Only a folder of a skill of the map counts, not
@@ -435,7 +473,7 @@ function judge(req) {
         const words = args.filter((a) => !/^-/.test(a));
         const folders = [];
         if (DELETES.has(name)) folders.push(...words.filter((w) => !CODE_EXT.test(w)));
-        if (MOVES.has(name) || ["cp", "copy", "copy-item", "cpi", "rsync", "install", "ln"].includes(name)) {
+        if (MOVES.has(name) || COPIES.has(name) || name === "ln") {
           const dest = words.at(-1), sources = words.slice(0, -1);
           const carriesCode = sources.some((s) => CODE_EXT.test(s) || /[*?]/.test(s) || /\.(zip|tar|tgz|gz|7z)$/i.test(s) || folderish(resolvePath(cwd, s), s));
           if (dest !== undefined && sources.length && carriesCode && !CODE_EXT.test(dest)) folders.push(dest);
@@ -444,7 +482,7 @@ function judge(req) {
         // A link to a folder of protected code (ln -s <exercise> /tmp/x, mklink /J C:/Temp/x <exercise>), V7.
         if (name === "ln" || name === "mklink") {
           folders.push(...words.filter((w) => !CODE_EXT.test(w) && !/^\/[a-z]$/i.test(w)));
-          for (const w of words) if (CODE_EXT.test(w)) addPath(resolvePath(cwd, w), false);
+          for (const w of words) if (CODE_EXT.test(w)) addPath(resolvePath(cwd, w), false, { gone });
         }
         if (name === "tar" && args.some((a) => /^-?[a-zA-Z]*x/.test(a) || a === "--extract")) {
           const k = args.findIndex((a) => a === "-C" || a === "--directory");
@@ -461,15 +499,18 @@ function judge(req) {
           if (sub === "checkout" || sub === "restore") {
             const paths = dd !== -1 ? args.slice(dd + 1) : sub === "restore" ? words.slice(1) : [];
             folders.push(...paths.filter((w) => !CODE_EXT.test(w)));
-            for (const w of paths) if (CODE_EXT.test(w)) addPath(resolvePath(cwd, w), false);
+            for (const w of paths) if (CODE_EXT.test(w)) addPath(resolvePath(cwd, w), false, { gone });
           }
           if (sub === "clean") folders.push(...(words.length > 1 ? words.slice(1) : ["."]));
         }
         for (const w of folders) {
           const abs = resolvePath(cwd, w);
           if (!folderish(abs, w)) continue;
-          const probe = path.join(/[*?]/.test(w) ? abs.replace(/[\\/][^\\/]*[*?].*$/, "") : abs, "__probe__.cs");
-          if (skillForPath(data, probe)) addPath(probe, false);
+          const dir = /[*?]/.test(w) ? abs.replace(/[\\/][^\\/]*[*?].*$/, "") : abs;
+          const probe = path.join(dir, "__probe__.cs");
+          if (skillForPath(data, probe)) addPath(probe, false, { gone, folder: true });
+          // The files of a confirmed part somewhere inside that folder ("git checkout -- src").
+          for (const file of partsUnder(work.item, rel(dir))) addPath(path.join(ROOT, file), false, { gone, folder: true });
         }
       }
       // Graded work (#49, #54): any write there, by any program, also outside this project.
@@ -535,12 +576,12 @@ function judge(req) {
         const unknown = dirs.length ? dirs.some((a) => unresolvedWordAt(cwd, a) && mayBeGraded(cwd, a)) : !cwdKnown;
         if (unknown || all.some((d) => isGradedPath(data, d, ROOT, GRADED) || isGradedDir(data, d, ROOT, GRADED))) {
           // On AI level 2 Claude tests the part it builds itself (#87).
-          if (!unknown && !isCheck && GRADED.aiLevel === 2 && claudeBuilds(req.sessionId, { graded: true })) continue;
+          if (!unknown && !isCheck && GRADED.aiLevel === 2 && onlyLooks(name, args) && claudeBuilds(req.sessionId, { graded: true })) continue;
           gradedDeny(t("guard.what.gradedBuild"), { tool, cmd: short, building: true });
         }
       }
       // Claude builds a confirmed part of this work (#86): then it also builds and tests it.
-      if (!isCheck && claudeBuilds(req.sessionId)) continue;
+      if (!isCheck && onlyLooks(name, args) && claudeBuilds(req.sessionId)) continue;
       if (isCheck) {
         // check.mjs [folder]: the folder after the script, or the working directory.
         const k = args.findIndex((a) => commandName(a) === "check.mjs");
@@ -556,12 +597,17 @@ function judge(req) {
         addPath(CODE_EXT.test(a) ? abs : path.join(abs, "__probe__.cs"), true);
       }
     }
-    for (const [, { level, skill, building }] of hits) {
+    for (const [, { level, skill, parts, byTool, building }] of hits) {
+      const part = parts[0] ? { part: parts[0].name } : {};
+      if (byTool) deny(t("guard.partShell", part), { tool, cmd: short, skill: skill?.id ?? null, level, ...part });
       if (!PROTECTED.has(level)) continue;
       if (isOverrideActive(skill ? skill.id : "*")) { logEvent({ type: "override-used", tool, skill: skill?.id ?? "*", cmd: short }); continue; }
-      deny(protectedReason(level, skill, t(building ? "guard.what.build" : "guard.what.shellWrite")) + (building ? " " + t("guard.buildAsk") : ""),
-        { tool, cmd: short, skill: skill?.id ?? null, level });
+      deny(protectedReason(level, skill, t(building ? "guard.what.build" : "guard.what.shellWrite"), parts.length ? aboutPart(data, parts, skill, level) : undefined) + (building ? " " + t("guard.buildAsk") : ""),
+        { tool, cmd: short, skill: skill?.id ?? null, level, ...part });
     }
+    // Code this command writes is Claude's, and the guard does not see its lines: nothing in those files counts as typed by
+    // the learner until the next task.
+    noteClaudeFile([...written]);
     // Allowed tooling in graded work (#55): the Stop hook writes a row per command in the AI-use log.
     if (allowedTooling.length) {
       const sid = req.sessionId ?? null;

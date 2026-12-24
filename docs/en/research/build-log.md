@@ -515,7 +515,8 @@ flowchart TD
 
 - **The patterns only know C#.** A skill without a pattern, or code in another language, only counts through a hint with an id or through the part.
 - **The harness keeps a fingerprint per line of code**, in `.learning/state/`, not the code itself. After a pull, a merge or a switch of branch it cannot tell which lines are new, and then it says nothing.
-- **Claude may not write every line of its own part.** When the lines show a skill that is not at L4, the guard refuses them. Claude then leaves a `TODO(human)`, or proposes a part of its own for it.
+- **Claude may not write every line of its own part.** When the lines show a skill that is not at L4, the guard refuses them. Claude then leaves a `TODO(human)`, or proposes a part of its own for it. Claude does not take out the learner's lines with such a skill either.
+- **In its own part Claude writes only with Edit or Write.** Through the shell the guard does not see the lines. It still does not see what a script of its own does; that was a limit already (§10.8.3).
 - **Commit and push stay with the learner**, also at AI level 2.
 - **The names in a backlog item, a design or own work stay at home:** the title, the parts, the task names and the explanations are not exported. The diary is exported, so the diary skill asks not to name a customer, a product or a colleague.
 - **The time before today was filled in afterwards.** `data/history.json` holds readable names, the earlier update moments and a division of the assignment into 12 parts. Claude made that division from the tasks and the diary; the student still has to check it.

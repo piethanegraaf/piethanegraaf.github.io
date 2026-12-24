@@ -101,6 +101,15 @@ export function noteClaudeLines(file, lines) {
   return lines.length;
 }
 
+// Files Claude changed through the shell (guard.mjs): there the lines are not known, so until the next baseline nothing in
+// them counts as typed by the learner. A name that ends in "/" is a folder ("/" alone: the whole project).
+export function noteClaudeFile(files) {
+  const b = files.length ? loadBaseline() : null;
+  if (!b) return;
+  b.claude = [...new Set([...(Array.isArray(b.claude) ? b.claude : []), ...files.map((f) => f || "/")])].slice(-200);
+  store(b);
+}
+
 // { known, big, files: [{ file, lines }], n }: the lines that are new since the baseline. known: false without a
 // baseline, or when git moved the files since (then nobody knows what the learner typed). Lines of a file that is gone
 // are not new when they turn up elsewhere: a file that was renamed or split is no new code.
@@ -111,10 +120,12 @@ export function codeDelta(data) {
   const present = new Set(now.map((f) => f.file));
   const gone = new Map();
   for (const [f, packed] of Object.entries(base.files)) if (!present.has(f)) for (const [h, n] of unpack(packed)) gone.set(h, (gone.get(h) ?? 0) + n);
+  const claude = Array.isArray(base.claude) ? base.claude : [];
+  const byClaude = (f) => claude.some((c) => c === "/" || c === f || (c.endsWith("/") && f.startsWith(c)));
   const files = [];
   let n = 0;
   for (const f of now) {
-    if (unchangedSince(f, base.at)) continue;
+    if (unchangedSince(f, base.at) || byClaude(f.file)) continue;
     const known = unpack(base.files[f.file]);
     const lines = linesOf(read(f.file)).filter((l) => { const h = hashLine(l); return !take(known, h) && !take(gone, h); });
     if (lines.length) { files.push({ file: f.file, lines }); n += lines.length; }

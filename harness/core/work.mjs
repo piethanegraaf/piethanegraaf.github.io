@@ -194,9 +194,18 @@ export function partByName(item, text, { short = false } = {}) {
 // Does the text name the part as a whole ("af: annuleerknop"), or only a piece of the work in it ("af: test voor de
 // annuleerknop")? Only the whole part is finished by it.
 export const isWholePart = (part, text) => { if (!part) return false; const n = flat(part.name), s = flat(text); return n === s || (s.length >= 7 && n.includes(s)); };
-const partMatches = (part, file) => (part.files ?? []).some((g) => globToRegex(/[*?]/.test(g) || /\.[A-Za-z0-9]+$/.test(g) ? g : `${g.replace(/\/+$/, "")}/**`).test(file));
+// "Domain.Test" can be a file or a folder (a .NET project has a dot in its name): both match.
+const globsOf = (g) => { const x = g.replace(/\/+$/, ""); return x.endsWith("**") ? [x] : [x, `${x}/**`]; };
+const partMatches = (part, file) => (part.files ?? []).some((g) => globsOf(g).some((x) => globToRegex(x).test(file)));
 // The open parts a file belongs to.
 export const partsOfFile = (item, file) => openParts(item).filter((p) => partMatches(p, file));
+// One file for every open part that has its files inside a folder: a delete or a checkout of that folder reaches them.
+export function partsUnder(item, dir) {
+  if (dir === null) return [];
+  const base = dir ? `${dir.toLowerCase()}/` : "";
+  return openParts(item).flatMap((p) => p.files ?? []).filter((g) => g.toLowerCase().split(/[*?]/)[0].startsWith(base))
+    .map((g) => `${g.replace(/\/+$/, "").replace(/\*+/g, "__probe__").replace(/\?/g, "x")}${/\.[a-z]{1,6}$/i.test(g) ? "" : "/__probe__.cs"}`);
+}
 
 // The part of a task that is being logged: named in the text, else the one whose files changed most, else the last one
 // the learner named in this session, else the only open one. null: unknown.
@@ -294,7 +303,9 @@ export function workLines(data, work, { ask = false, dir = null } = {}) {
     }
     return lines.join("\n");
   }
-  const by = (k) => parts.filter((p) => builderOf(data, p, { graded: work.graded }) === k).map((p) => shown(data, p, work.graded)).join("; ");
+  // With the files Claude may write in, so the learner knows what "ja, klopt" opens.
+  const files = (p) => (p.files.length ? ` (${p.files.slice(0, 4).join(", ")}${p.files.length > 4 ? ` +${p.files.length - 4}` : ""})` : "");
+  const by = (k) => parts.filter((p) => builderOf(data, p, { graded: work.graded }) === k).map((p) => `${shown(data, p, work.graded)}${k === "claude" ? files(p) : ""}`).join("; ");
   add("work.byClaude", by("claude"));
   add("work.you", by("learner"));
   add("work.try", by("try"));

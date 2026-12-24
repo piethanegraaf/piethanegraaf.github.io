@@ -265,6 +265,15 @@ test("#84 lines Claude wrote never count as the learner's", () => {
   });
 });
 
+test("#84 code Claude writes through the shell never counts as the learner's", () => {
+  run({ levels: { "ood.exceptions": "L2", "ood.klassen-properties": { level: "L4", ...EARNED } }, files: { "oefeningen/02-boek/Boek.cs": "" } }, (x) => {
+    x.start();
+    assert.equal(decision(x.guard("Bash", { command: "cat > oefeningen/02-boek/Boek.cs <<'EOF'\nx\nEOF" })), "allow", "the folder is on L4");
+    RED_GREEN(x)(() => { x.write("oefeningen/02-boek/Boek.cs", PRODUCTION); x.write("Domain/Own.cs", "public class Own { void M() { foreach (var a in b) { } } }\n"); });
+    assert.deepEqual(x.last("task").uses.map((u) => u.skill), ["cs.basis"], "only the file the learner changed");
+  });
+});
+
 test("#84 the baseline holds hashes, never code", () => {
   run({ files: { "Domain/A.cs": PRODUCTION } }, (x) => {
     x.start();
@@ -309,7 +318,7 @@ test("#86 the harness divides the parts by the levels of now, and they only hold
   run({ levels: ME }, (x) => {
     assert.match(x.msg(x.prompt("werk: 4127 Reservering annuleren")), /PBI 4127 Reservering annuleren/);
     const shown = x.msg(x.answer(PLAN));
-    assert.match(shown, /Claude bouwt: Gebruikersscherm\n/);
+    assert.match(shown, /Claude bouwt: Gebruikersscherm \(Web\/\*\*\)\n/, "with the files that open");
     assert.match(shown, /jij bouwt: Overlap weigeren \(datum-tijd\)/);
     assert.match(shown, /probeer eerst zelf: Kosten per type \(polymorfie, nieuw\)/);
     const file = { file_path: x.p.abs("Web/View.cs"), content: "public class View\n{\n    public string Name { get; }\n}\n" };
@@ -337,6 +346,46 @@ test("#86 in its own part Claude may write, build and test, but not what the lea
     assert.equal(x.last("delegated").part, "Gebruikersscherm");
     assert.equal(x.of("task").length, 0);
     assert.equal(x.work().items[0].parts.find((p) => p.name === "Gebruikersscherm").state, "done");
+  });
+});
+
+test("#86 the shell follows the parts too: the learner's part stays closed, and Claude's code goes through Edit or Write", () => {
+  const files = { "Domain/Reservation.cs": "public class Reservation { }\n", "Web/Old.cs": "public class Old { }\n", "Domain.Test/T.cs": TEST_FILE };
+  // The folder of the learner's part belongs to a skill on L4: only the part says that this file is not Claude's.
+  run({ levels: { ...ME, "ood.overerving": { level: "L4", ...EARNED, paths: ["Domain/**"] } }, files }, (x) => {
+    plan(x);
+    const shell = (command) => x.guard("Bash", { command });
+    for (const c of ["cat > Domain/Reservation.cs <<'EOF'\npublic class A { }\nEOF", "sed -i 's/a/b/' Domain/Reservation.cs", "git checkout -- Domain", "git restore .", "rm -rf Domain"]) {
+      const r = shell(c);
+      assert.equal(decision(r), "deny", c);
+      assert.match(r.json.hookSpecificOutput.permissionDecisionReason, /Het onderdeel "Overlap weigeren" vraagt datum-tijd L2/, c);
+    }
+    const own = shell("cat > Web/View.cs <<'EOF'\npublic class A { }\nEOF");
+    assert.match(own.json.hookSpecificOutput.permissionDecisionReason, /"Gebruikersscherm" mag je bouwen, maar alleen met Edit of Write/);
+    assert.equal(decision(shell("rm Web/Old.cs")), "allow", "a file of its own part may go");
+    assert.equal(decision(shell("git mv Web/Old.cs Web/New.cs")), "allow");
+    assert.equal(decision(shell("rm -rf Web/bin")), "allow");
+  });
+});
+
+test("#86 the files of a part may be a folder with a dot in its name", () => {
+  run({ levels: ME }, (x) => {
+    plan(x, '[onderdeel "Scherm" #ood.klassen-properties "Shop.Web"]');
+    assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Shop.Web/Pages/View.cs"), content: USER })), "allow");
+    assert.equal(decision(x.guard("Write", { file_path: x.p.abs("Shop.Webshop/View.cs"), content: USER })), "deny");
+  });
+});
+
+test("#86 in its own part Claude leaves the lines of the learner alone", () => {
+  const mine = "public class View\n{\n    void Check(int a) { if (a < 0) throw new ArgumentException(nameof(a)); }\n    public int N { get; }\n}\n";
+  run({ levels: ME, files: { "Web/View.cs": mine } }, (x) => {
+    plan(x);
+    const file_path = x.p.abs("Web/View.cs");
+    const gone = x.guard("Edit", { file_path, old_string: "    void Check(int a) { if (a < 0) throw new ArgumentException(nameof(a)); }\n", new_string: "" });
+    assert.equal(decision(gone), "deny");
+    assert.match(gone.json.hookSpecificOutput.permissionDecisionReason, /exceptions \(#ood\.exceptions, L2\).*Laat staan wat de student al schreef/s);
+    assert.equal(decision(x.guard("Write", { file_path, content: "public class View\n{\n    public int N { get; }\n}\n" })), "deny", "a rewrite of the file without them");
+    assert.equal(decision(x.guard("Write", { file_path, content: mine.replace("int N", "string Name") })), "allow", "the rest of the file is Claude's");
   });
 });
 
@@ -454,6 +503,37 @@ test("#87 AI level 2 needs an approval, and only opens a confirmed part with an 
     for (const f of [`${LOG}/logboek.md`, "README.md", "Dockerfile", "Domain/Other.cs"]) assert.equal(decision(x.guard("Write", { file_path: x.p.abs(f), content: "x y z" })), "deny", f);
     for (const c of ["git commit -am x", "git push", "echo x > Domain/User.cs", "node .claude/hooks/check.mjs"]) assert.equal(decision(x.guard("Bash", { command: c })), "deny", c);
     assert.equal(decision(x.guard("Bash", { command: "dotnet test" })), "allow");
+  });
+});
+
+test("#87 on AI level 2 Claude builds, tests and runs its part, but no command that rewrites code or the project", () => {
+  run({ levels: { "ood.klassen-properties": { level: "L4", ...EARNED } } }, (x) => {
+    graded(x, "add", x.p.root);
+    graded(x, "aiLevel", "2", LEVEL2);
+    gradedPlan(x);
+    x.guard("Write", { file_path: x.p.abs("Domain/User.cs"), content: USER });
+    for (const c of ["dotnet build", "dotnet test --no-build", "dotnet run --project Shop"]) assert.equal(decision(x.guard("Bash", { command: c })), "allow", c);
+    for (const c of ["dotnet format", "dotnet format --verify-no-changes Domain", "dotnet new webapi -o Api", "dotnet remove Domain/Domain.csproj package X", "dotnet publish"]) assert.equal(decision(x.guard("Bash", { command: c })), "deny", c);
+  });
+});
+
+test("#87 a document stays the student's: in its own diagram part Claude only changes the diagram", () => {
+  const uml = { id: "uml.klassendiagram", title: "Klassendiagram", level: "L4", paths: [], placement: "done", ...EARNED };
+  const design = "# Ontwerp\n\nIk koos aggregatie, omdat een lid zonder team blijft bestaan.\n\n```mermaid\nclassDiagram\nclass Lid\n```\n";
+  run({ extra: [uml], files: { "docs/ontwerp.md": design } }, (x) => {
+    graded(x, "add", x.p.root);
+    graded(x, "aiLevel", "2", LEVEL2);
+    x.prompt("ik ga verder");
+    x.answer('[onderdeel "Diagram" #uml.klassendiagram "docs/**"]');
+    x.prompt("ja, klopt");
+    const edit = (old_string, new_string) => decision(x.guard("Edit", { file_path: x.p.abs("docs/ontwerp.md"), old_string, new_string }));
+    assert.equal(edit("class Lid", "class Lid\nclass Team\nTeam o-- Lid"), "allow", "inside the diagram");
+    assert.equal(edit("Ik koos aggregatie, omdat", "Aggregatie past hier, want"), "deny", "the student's text");
+    assert.equal(edit("```mermaid", "Een lid hoort bij een team.\n\n```mermaid"), "deny", "a new sentence next to it");
+    const write = (f, content) => decision(x.guard("Write", { file_path: x.p.abs(f), content }));
+    assert.equal(write("docs/klassen.md", "# Klassendiagram\n\n```mermaid\nclassDiagram\nclass Lid\n```\n"), "allow");
+    assert.equal(write("docs/verantwoording.md", "# Verantwoording\n\nIk koos aggregatie.\n"), "deny");
+    assert.equal(write("docs/toelichting.md", "Ik koos aggregatie.\n\n```mermaid\nclassDiagram\nclass Lid\n```\n"), "deny");
   });
 });
 

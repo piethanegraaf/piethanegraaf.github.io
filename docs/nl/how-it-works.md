@@ -199,13 +199,13 @@ Een groter stuk werk wordt verdeeld in onderdelen. Claude stelt ze voor, de harn
 
 ```text
 [leerharnas] PBI 4127 Reservering annuleren
-  Claude bouwt: Gebruikersscherm
+  Claude bouwt: Gebruikersscherm (Web/**)
   jij bouwt: Overlap weigeren (Datum en tijd, Unit tests)
   probeer eerst zelf: Kosten per type (Polymorfie, nieuw)
   Klopt dit? ja: typ "ja, klopt" · anders: zeg wat er anders is
 ```
 
-- **Claude bouwt** een onderdeel alleen als je élke vaardigheid erin op L4 hebt. Claude vraagt eerst welke aanpak je verwacht, schrijft alleen in de bestanden van dat onderdeel en laat je de wijziging zien. Zit er toch iets in dat nog niet op L4 staat, dan weigert de guard die regels en blijft daar een `TODO(human)` staan voor jou.
+- **Claude bouwt** een onderdeel alleen als je élke vaardigheid erin op L4 hebt. Claude vraagt eerst welke aanpak je verwacht, schrijft alleen in de bestanden die achter het onderdeel staan en laat je de wijziging zien. Zit er toch iets in dat nog niet op L4 staat, dan weigert de guard die regels en blijft daar een `TODO(human)` staan voor jou. Regels van jou met zo'n vaardigheid haalt Claude ook niet weg. Claude schrijft er alleen met Edit of Write, niet via de shell: zo weet de harnas welke regels van wie zijn.
 - **Jij bouwt** de rest, met de hulp die bij het niveau hoort. Zit er een vaardigheid in zonder niveau, dan probeer je het eerst zelf.
 - De verdeling geldt pas na jouw eigen "ja, klopt". Klopt er later iets niet meer, zeg het dan; Claude past het onderdeel aan en de harnas vraagt het opnieuw.
 - Met `af: <onderdeel>` meld je een onderdeel af, met `werk: klaar` het hele werk. `! node .claude/hooks/skill.mjs work` laat zien hoe het ervoor staat.
@@ -248,7 +248,7 @@ Die schrijft alleen in `~/.claude/`, nadat hij het plan heeft laten zien. Vanaf 
 ! node .claude/hooks/skill.mjs setting graded aiLevel 2 "<wie, wanneer, hoe>"
 ```
 
-Vanaf dan mag Claude in de opdracht een onderdeel bouwen waarvan je elke vaardigheid op L4 hebt. Hier telt alleen een L4 die de harnas op bewijs voorstelde: een niveau dat je zelf met `set` zette, geldt als L3. Je laat dus eerst zelf zien dat je het kunt. Al het andere blijft gelijk: hints tot trede 4, en commit en push doe jij. Elk bestand dat Claude schrijft, staat met het aantal regels in het AI-logboek, en `niveau-2.md` in dezelfde map noemt het akkoord. Zonder ingevuld akkoord blijft het niveau 1, wat er ook in de instelling staat.
+Vanaf dan mag Claude in de opdracht een onderdeel bouwen waarvan je elke vaardigheid op L4 hebt. Hier telt alleen een L4 die de harnas op bewijs voorstelde: een niveau dat je zelf met `set` zette, geldt als L3. Je laat dus eerst zelf zien dat je het kunt. Claude mag dat onderdeel ook bouwen, testen en draaien, maar geen commando gebruiken dat code of het project herschrijft, zoals `dotnet format`. In een document verandert Claude alleen het diagram, nooit je tekst. Al het andere blijft gelijk: hints tot trede 4, en commit en push doe jij. Elk bestand dat Claude schrijft, staat met het aantal regels in het AI-logboek, en `niveau-2.md` in dezelfde map noemt het akkoord. Zonder ingevuld akkoord blijft het niveau 1, wat er ook in de instelling staat.
 
 Op AI-niveau 0 (`setting graded aiLevel 0`) geeft Claude bij dat werk geen enkele hulp. Vraag je docent welke delen van een assessment op niveau 0 zijn en welke op niveau 1. Het onderzoek legt de keuzes uit in [§10.8](research/build-log.md#108-herziening-van-13-november-2026-beoordeeld-werk-volgens-de-oer).
 
