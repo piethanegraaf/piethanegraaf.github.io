@@ -42,11 +42,11 @@ import {
   lapseTasks, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
   readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
   sinceExportLine, dashboardAfterDiary, parseDashboardRepo, addMicro, conceptHelpOf, readEvents,
-  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf, gradedKeys, readStdin,
+  recentUps, progressAll, progressLine, placeAfterExplanation, gradedOf, gradedKeys, readStdin,
 } from "../core/lib.mjs";
 import { EXPLAIN_MARK, idsIn } from "../core/patterns.mjs";
 import { completeTask, coveredUses, placeByUse, askAbout, titles } from "../core/task.mjs";
-import { currentWork, workLines, workForClaude, openParts, partByName, isWholePart, finishPart, workOfTask } from "../core/work.mjs";
+import { currentWork, workLines, workForClaude, openParts, partByName, isWholePart, finishPart, workOfTask, needsNextExercise } from "../core/work.mjs";
 import { HOST } from "../core/host.mjs";
 import { loadConfig, syncConfig, changeLine, configRepoOf, deviationText } from "../core/config.mjs";
 import { REPO_RE, SETTINGS_PAGE, syncCommand } from "../core/ruleset.mjs";
@@ -119,9 +119,10 @@ function status() {
     if (a.dir === "up") {
       // A proposal: confirm in the chat ("ja, doorzetten <id>") or with set (setup review §9.6).
       const declined = openOffer(data, findSkill(data, a.id))?.declined ? t("cli.status.declined") : "";
-      console.log(`  ↑ ${a.text} (${a.from} → ${a.to})${declined}\n    ${t("cli.status.confirm", { id: a.id })} · ${adviceCommand(a)}`);
-    } else console.log(`  ${a.dir === "down" ? "↓" : "→"} ${a.text}\n    ${adviceCommand(a)}`);
+      console.log(`  ↑ ${a.text} (${a.from} → ${a.to})${declined}\n    ${t("cli.status.confirm", { id: a.id })} · ${adviceCommand(a)}${a.next ? t("offer.wait", { next: a.next }).replace("\n  ", "\n    ") : ""}`);
+    } else console.log(a.dir === "down" ? `  ↓ ${a.text}\n    ${adviceCommand(a)}` : `  → ${a.text}`);
   }
+  if (adv.some((a) => a.dir === "transfer")) console.log("  " + t("cli.status.almost"));
 }
 
 const parseLevel = (raw) => {

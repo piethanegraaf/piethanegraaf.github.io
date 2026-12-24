@@ -1,6 +1,7 @@
 // Promotion signals (setup review §9, decided 11 November 2026): the proposal comes right after the
-// explanation, only tasks since the last level change count, L0 -> L1 and the transfer task are
-// measured, L2 -> L3 needs mostly rung 0-1, and the learner confirms a proposal with "ja, doorzetten".
+// explanation, only tasks since the last level change count, L0 -> L1 is measured, L2 -> L3 needs mostly
+// rung 0-1, L4 needs a new situation that the harness sees in the work itself (#89), and the learner
+// confirms a proposal with "ja, doorzetten".
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -26,6 +27,8 @@ function tasks(skill, rungs, { days = 0, explained = true, extra = {} } = {}) {
   });
   return out;
 }
+// Two parts of one assignment: a skill that works without a hint in both, worked in a new situation (#89).
+const USERS = { work: "graded:winkel", part: "Users" }, ORDERS = { work: "graded:winkel", part: "Orders" };
 const lastTid = (events) => events.filter((e) => e.type === "task").pop().tid;
 const session = (extra = {}) => ({ startedAt: Date.now() - 20 * MIN, lastActiveAt: Date.now() - MIN, activeMs: 19 * MIN, activeSkill: "demo.l2", rung: 0, maxRung: 0, ...extra });
 
@@ -48,7 +51,7 @@ function project({ skills = fakeSkills(), events = [], st = session() } = {}) {
       const probe = p.abs("probe.mjs");
       fs.writeFileSync(probe, `import { loadSkills, findSkill, levelAdvice } from ${JSON.stringify(pathToFileURL(path.join(HOOKS, "lib.mjs")).href)};
 const d = loadSkills(); const a = levelAdvice(d, findSkill(d, ${JSON.stringify(id)}));
-console.log(JSON.stringify(a ? { dir: a.dir, from: a.from ?? null, to: a.to ?? null, jump: a.jump ?? false, transferNext: a.transferNext ?? false, show: a.show ?? null } : null));`);
+console.log(JSON.stringify(a ? { dir: a.dir, from: a.from ?? null, to: a.to ?? null, jump: a.jump ?? false, next: a.next ?? null } : null));`);
       const r = run(probe, [], { env: p.env, cwd: p.root });
       assert.equal(r.code, 0, r.stderr);
       return JSON.parse(r.stdout);
@@ -63,38 +66,41 @@ test("§9.5: five tasks at rung 2 give no L3 signal; mostly rung 0-1 does", () =
   const a = project({ events: tasks("demo.l2", [2, 2, 2, 2, 2]) });
   try { assert.equal(a.advice("demo.l2"), null); } finally { a.p.cleanup(); }
   const b = project({ events: tasks("demo.l2", [1, 1, 2, 1, 1]) });
-  try { assert.deepEqual(b.advice("demo.l2"), { dir: "up", from: "L2", to: "L3", jump: false, transferNext: false, show: null }); } finally { b.p.cleanup(); }
+  try { assert.deepEqual(b.advice("demo.l2"), { dir: "up", from: "L2", to: "L3", jump: false, next: null }); } finally { b.p.cleanup(); }
 });
 
 // ---------- §9.3 only tasks since the last level change ----------
 test("§9.3: the same tasks never carry two promotions", () => {
-  const x = project({ events: tasks("demo.l2", [0, 0, 0, 0, 0], { days: 1 }) });
+  const x = project({ events: tasks("demo.l2", [0, 0, 0, 0, 0], { days: 1, extra: USERS }) });
   try {
-    // At L2: L3 now, and the proposal says L4 is possible after the transfer task.
-    assert.deepEqual(x.advice("demo.l2"), { dir: "up", from: "L2", to: "L3", jump: false, transferNext: true, show: null });
+    // At L2: L3 now, or wait for one more time in another part, and then L4 in one go.
+    assert.deepEqual(x.advice("demo.l2"), { dir: "up", from: "L2", to: "L3", jump: false, next: "nog één keer zonder hint, in een ander onderdeel of in ander werk" });
+    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /\(L2 → L3\)[\s\S]*of wacht: nog één keer zonder hint, in een ander onderdeel of in ander werk, en je kunt in één keer naar L4/);
+    const ss = x.p.hook("session-start.mjs", { source: "startup", session_id: "nieuw" }).json;
+    assert.match(ss.systemMessage, /Doorzetten kan: demo\.l2 L2 → L3.*\n(.*\n)*Of wacht met demo\.l2: nog één keer zonder hint, in een ander onderdeel of in ander werk, en je kunt in één keer naar L4\./);
+    assert.match(ss.hookSpecificOutput.additionalContext, /ja, doorzetten demo\.l2"\. Of wacht met demo\.l2/);
     assert.equal(x.p.cli("skill.mjs", ["set", "demo.l2", "L3", "test"]).code, 0);
-    // At L3 the same tasks are from before the level change: no L4 signal, no transfer hint.
+    // At L3 the same tasks are from before the level change: nothing counts for L4 yet.
     assert.equal(x.advice("demo.l2"), null);
   } finally { x.p.cleanup(); }
 });
 
 // ---------- §9.6 jump ----------
-test("§9.6: from L2 the evidence may carry a jump to L4 once the transfer task is passed", () => {
-  const events = [...tasks("demo.l2", [0, 0, 0, 0, 0], { days: 1 }), { at: iso(MIN), type: "transfer-passed", skill: "demo.l2", session: SID }];
+test("§9.6: from L2 the evidence may carry a jump to L4 when it also worked in a new situation", () => {
+  const events = [...tasks("demo.l2", [0, 0, 0, 0], { days: 1, extra: USERS }), ...tasks("demo.l2", [0], { extra: ORDERS })];
   const x = project({ events });
-  try { assert.deepEqual(x.advice("demo.l2"), { dir: "up", from: "L2", to: "L4", jump: true, transferNext: false, show: null }); } finally { x.p.cleanup(); }
+  try { assert.deepEqual(x.advice("demo.l2"), { dir: "up", from: "L2", to: "L4", jump: true, next: null }); } finally { x.p.cleanup(); }
 });
 
 test("§9.6: no jump from L1 (the skeleton was help up front), and none on tasks logged at L1", () => {
   const a = project({ events: tasks("demo.l1", [0, 0, 0, 0, 0], { days: 1 }) });
   try { assert.equal(a.advice("demo.l1").to, "L2"); } finally { a.p.cleanup(); }
   // A parent at L2 whose window holds a task logged at L1 (a microskill on L1) does not jump.
-  const evs = [...tasks("demo.l2", [0, 0, 0, 0], { days: 1 }), ...tasks("demo.l2.micro", [0], { extra: { level: "L1" } })];
-  const b = project({ events: [...evs, { at: iso(MIN), type: "transfer-passed", skill: "demo.l2", session: SID }] });
+  const b = project({ events: [...tasks("demo.l2", [0, 0, 0, 0], { days: 1, extra: USERS }), ...tasks("demo.l2.micro", [0], { extra: { ...ORDERS, level: "L1" } })] });
   try { assert.equal(b.advice("demo.l2").to, "L3"); } finally { b.p.cleanup(); }
 });
 
-// ---------- §9.4 L0 -> L1 and the transfer task ----------
+// ---------- §9.4 L0 -> L1 ----------
 test("§9.4: L0 -> L1 after two explained examples", () => {
   const skills = fakeSkills();
   skills.skills.push({ id: "demo.l0", title: "Voordoen", level: "L0", paths: ["opdrachten/00-*/**"], placement: "done" });
@@ -104,45 +110,72 @@ test("§9.4: L0 -> L1 after two explained examples", () => {
   try { assert.equal(b.advice("demo.l0").to, "L1"); } finally { b.p.cleanup(); }
 });
 
-test("§9.4: L3 -> L4 asks for the transfer task first, then proposes L4", () => {
-  const evs = tasks("demo.l3", [0, 0, 0], { days: 1 });
-  const a = project({ events: evs });
+// ---------- #89 L3 -> L4: a new situation, seen in the work itself ----------
+const L3 = { extra: { ...USERS, level: "L3" } }, L3B = { extra: { ...ORDERS, level: "L3" } };
+test("#89: a task without a hint in another part is checked off by itself, and the third one gives the proposal", () => {
+  const first = tasks("demo.l3", [0], { ...L3, days: 1 }), second = tasks("demo.l3", [0], { ...L3B, explained: false });
+  const x = project({ events: [...first, ...second], st: session({ activeSkill: "demo.l3" }) });
   try {
-    assert.deepEqual(a.advice("demo.l3"), { dir: "transfer", from: null, to: null, jump: false, transferNext: false, show: "/mastery-check demo.l3" });
-    assert.match(a.p.cli("skill.mjs", ["status"]).stdout, /\/mastery-check demo\.l3/);
-  } finally { a.p.cleanup(); }
-  const b = project({ events: [...evs, { at: iso(MIN), type: "transfer-passed", skill: "demo.l3", session: SID }] });
-  try { assert.equal(b.advice("demo.l3").to, "L4"); } finally { b.p.cleanup(); }
+    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /↗ demo\.l3 L3 → L4: zonder hint 1\/3 · dagen 1\/2 · nieuwe situatie ○/);
+    // The ordinary explanation is enough: no exercise, no extra question. The names of the parts are on this screen only.
+    const s = x.stop(EXPLANATION, `Klopt. [uitleg-ok ${lastTid(second)}]`);
+    assert.match(s.json.systemMessage, /✓ Nieuwe situatie: Zelfstandig lukte zonder hint in Users, Orders\. Die stap naar L4 is afgevinkt\./);
+    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /zonder hint 2\/3 · dagen 2\/2 ✓ · nieuwe situatie ✓/);
+    assert.deepEqual(ofType(x.p, "new-situation").map((e) => e.skill), ["demo.l3"]);
+    assert.match(ctx(x.prompt("en nu verder")), /Nieuwe situatie: Zelfstandig/, "Claude hears it too");
+    // Once: the next task says nothing about it again, and gives the proposal, with the situations as evidence.
+    const third = tasks("demo.l3", [0], { ...L3, explained: false });
+    x.append(third);
+    const p = x.stop(EXPLANATION, `Klopt. [uitleg-ok ${lastTid(third)}]`).json.systemMessage;
+    assert.match(p, /Doorzetten\? demo\.l3 L3 → L4\n {2}bewijs: 3 van 3 gelukt \(trede 0, 0, 0\), op 2 dag\(en\); zonder hint in Users, Orders\n/);
+    assert.doesNotMatch(p, /Nieuwe situatie/);
+    x.prompt("ja, doorzetten");
+    assert.equal(x.level("demo.l3"), "L4");
+    const h = x.p.skills().skills.find((s) => s.id === "demo.l3").history.pop();
+    assert.equal(h.note, "3x zelfstandig in 2 situaties", "no name of a part in the record");
+  } finally { x.p.cleanup(); }
 });
 
-test("§9.4: a transfer task passes only without help and with an explanation in own words", () => {
-  const x = project({ events: tasks("demo.l3", [0, 0, 0], { days: 1 }), st: session({ activeSkill: "demo.l3" }) });
+test("#89: with a hint, in the same part, or without an explanation nothing is checked off", () => {
+  for (const [what, next, answer] of [["a hint", tasks("demo.l3", [1], { ...L3B, explained: false }), "ok"], ["the same part", tasks("demo.l3", [0], { ...L3, explained: false }), "ok"], ["no explanation", tasks("demo.l3", [0], { ...L3B, explained: false }), "nee"]]) {
+    const x = project({ events: [...tasks("demo.l3", [0], { ...L3, days: 1 }), ...next], st: session({ activeSkill: "demo.l3" }) });
+    try {
+      const s = x.stop(EXPLANATION, `[uitleg-${answer} ${lastTid(next)}]`);
+      assert.doesNotMatch(s.json?.systemMessage ?? "", /Nieuwe situatie/, what);
+      assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /nieuwe situatie ○/, what);
+    } finally { x.p.cleanup(); }
+  }
+});
+
+test("#89: when only the new situation is missing the harness says where it can be, and names no exercise for it", () => {
+  const old = { work: "graded:winkel", level: "L3" }; // from before the parts
+  for (const [extra, next] of [[L3.extra, "nog één keer zonder hint, in een ander onderdeel of in ander werk"], [old, "nog twee keer zonder hint, in twee verschillende onderdelen \\(of één keer in ander werk\\)"],
+    [{ work: "exercises", level: "L3" }, "nog één keer zonder hint, buiten de oefeningen"], [{ level: "L3" }, "nog twee keer zonder hint, in twee verschillende situaties"]]) {
+    const x = project({ events: tasks("demo.l3", [0, 0, 0], { days: 1, extra }), st: session({ activeSkill: "demo.l3" }) });
+    try {
+      assert.deepEqual(x.advice("demo.l3"), { dir: "transfer", from: null, to: null, jump: false, next: null });
+      const st = x.p.cli("skill.mjs", ["status"]).stdout;
+      assert.match(st, new RegExp(`→ demo\\.l3: 3x zelfstandig op 3 dag\\(en\\); ${next}\\n`));
+      assert.match(st, /Een nieuwe situatie hoef je niet apart te oefenen/);
+      const ss = x.p.hook("session-start.mjs", { source: "startup", session_id: "nieuw" });
+      assert.match(ss.json.systemMessage, /nieuwe situatie ○/);
+      assert.doesNotMatch(ss.json.hookSpecificOutput.additionalContext, /doorstroomvoorstellen/, "it is no proposal");
+      assert.doesNotMatch(st + ss.stdout, /transfertaak|mastery-check/i);
+    } finally { x.p.cleanup(); }
+  }
+});
+
+test("#89: the markers of the old transfer task do nothing any more, also in a session where one was running", () => {
+  const x = project({ events: tasks("demo.l3", [0, 0, 0], { days: 1, extra: L3.extra }), st: session({ activeSkill: "demo.l3", transfer: { skill: "demo.l3", startedAt: Date.now(), maxRung: 0 } }) });
   try {
-    x.stop("Ik wil de transfertaak doen.", "Prima. [transfer-start demo.l3] Hier is de opdracht.");
-    assert.equal(x.p.session(SID).transfer.skill, "demo.l3");
-    // Asking for a hint during the transfer task unlocks no rung.
-    const r = x.prompt("ik zit vast, hint?");
-    assert.match(ctx(r), /transfertaak/i);
-    assert.equal(ofType(x.p, "hint-unlock").length, 0);
-    // Passed: no help, and the learner's answer passes the check. The harness then proposes L4.
     const s = x.stop(EXPLANATION, "Sterk verdedigd. [transfer-ok demo.l3]");
-    assert.equal(ofType(x.p, "transfer-passed").length, 1);
-    assert.match(s.json.systemMessage, /Doorzetten\? demo\.l3 L3 → L4/);
+    assert.equal(s.json?.decision ?? null, null);
+    assert.equal(x.p.events().filter((e) => /^transfer/.test(e.type)).length, 0);
+    assert.equal(x.advice("demo.l3").dir, "transfer");
+    // A hint is an ordinary hint again.
+    x.prompt("ik zit vast, hint?");
+    assert.equal(x.p.events().some((e) => e.type === "hint-hold" && e.transfer), false);
   } finally { x.p.cleanup(); }
-  const y = project({ events: tasks("demo.l3", [0, 0, 0], { days: 1 }), st: session({ activeSkill: "demo.l3" }) });
-  try {
-    y.stop("Start maar.", "[transfer-start demo.l3]");
-    y.stop("Hoe moet dit?", "Kijk eens naar het interface. [trede 2]");
-    y.stop(EXPLANATION, "[transfer-ok demo.l3]");
-    assert.equal(ofType(y.p, "transfer-passed").length, 0);
-    assert.equal(ofType(y.p, "transfer-failed")[0].why, "help");
-  } finally { y.p.cleanup(); }
-  const z = project({ st: session({ activeSkill: "demo.l1" }) });
-  try {
-    const r = z.stop("Start maar.", "[transfer-start demo.l1]");
-    assert.equal(r.json?.decision, "block", "a transfer task is only possible at L2 or L3");
-    assert.equal(z.p.session(SID).transfer ?? null, null);
-  } finally { z.p.cleanup(); }
 });
 
 // ---------- §9.2 + §9.6 the proposal right after the explanation, confirmed by the learner ----------

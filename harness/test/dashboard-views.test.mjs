@@ -22,7 +22,7 @@ let n = 0;
 const task = (day, skill, maxRung, more = {}) => ({ id: `t${++n}`, at: at(day, 10, n % 60), skill, source: "check", success: maxRung < 5, maxRung, explained: true, explainedAt: at(day, 10, n % 60), explanation: "Het werkt nu omdat de lijst in het object staat.",
   lapsed: false, void: false, what: `UT_Taak${n}`, rejections: [], corrections: [], work: null, part: null, familyRung: maxRung, uses: [], ...more });
 const skill = (id, level, more = {}) => ({ id, parent: null, kind: null, title: `${id}: uitleg`, titles: null, level, placement: "done", history: [], windowSince: null, placementTask: null, placed: null, nextReview: null, ...more });
-const data = (more) => ({ schema: 1, language: "nl", exportedAt: at(20, 18), generatedAt: "2026-12-20", settings: { targetSuccess: 0.85 }, skills: [], tasks: [], transfers: [], conceptHelp: [], diary: [], delegated: [], works: [], exports: [], graded: null, course: null, ...more });
+const data = (more) => ({ schema: 1, language: "nl", exportedAt: at(20, 18), generatedAt: "2026-12-20", settings: { targetSuccess: 0.85 }, skills: [], tasks: [], conceptHelp: [], diary: [], delegated: [], works: [], exports: [], graded: null, course: null, ...more });
 const build = (d, h = null) => Model.build(d, h);
 const ids = (list) => plain(list.map((x) => x.id ?? x.s?.id ?? x.skill?.id));
 
@@ -71,8 +71,10 @@ test("parts: the tasks, finished in this update or still busy, and what Claude b
 });
 
 test("the board: a due review goes back to 'zelfstandig', the closest to leaving to Claude first", () => {
-  const solo = [task(1, "a.dichtbij", 0), task(2, "a.dichtbij", 0)];
-  const d = data({ tasks: [...solo, task(3, "b.ver", 2)], conceptHelp: [{ at: at(15), skill: "a.dichtbij", rung: 3 }, { at: "2026-11-01T10:00:00.000Z", skill: "b.ver", rung: 3 }],
+  // Twice without a hint in one part: one more in another part, and Claude may do it.
+  const works = [{ id: "w1", kind: "graded", repo: "r1", title: "Winkel", parts: [{ name: "Mandje", state: "done", doneAt: at(2), skills: ["a.dichtbij"] }] }];
+  const solo = [task(1, "a.dichtbij", 0, { work: "w1", part: 0 }), task(2, "a.dichtbij", 0, { work: "w1", part: 0 })];
+  const d = data({ works, tasks: [...solo, task(3, "b.ver", 2)], conceptHelp: [{ at: at(15), skill: "a.dichtbij", rung: 3 }, { at: "2026-11-01T10:00:00.000Z", skill: "b.ver", rung: 3 }],
     skills: [skill("b.ver", "L3"), skill("a.dichtbij", "L3"), skill("c.klaar", "L4", { nextReview: "2027-02-01" }), skill("d.herhaling", "L4", { nextReview: "2026-12-10" }), skill("e.nieuw", "L2", { placement: "pending" })] });
   const b = build(d).board;
   assert.deepEqual([ids(b.solo), ids(b.delegate), ids(b.none), ids(b.closest)], [["a.dichtbij", "b.ver", "d.herhaling"], ["c.klaar"], ["e.nieuw"], ["a.dichtbij"]]);
@@ -84,7 +86,7 @@ test("the comparison stays within one kind of work, and the weeks add up", () =>
   const works = [{ id: "w1", kind: "exercises", title: null, parts: [] }, { id: "w2", kind: "graded", title: "Winkel", parts: [] }];
   const tasks = [...Array.from({ length: 12 }, () => task(1, "a", 0, { work: "w1" })), ...Array.from({ length: 16 }, (_, i) => task(9, "a", i < 6 ? 3 : i < 11 ? 0 : 1, { work: "w2" })), task(9, "a", 0, { work: "w2", explained: false }), task(10, "a", 0, { work: "w2", lapsed: true, explained: false })];
   const m = build(data({ skills: [skill("a", "L2")], tasks, works }));
-  assert.deepEqual(plain(m.compare), { work: { id: "w2", kind: "graded", title: "Winkel", delegated: [] }, last: { n: 10, solo: 5, hint: 5, help: 0 }, prev: { n: 6, solo: 0, hint: 0, help: 6 } });
+  assert.deepEqual(plain(m.compare), { work: { id: "w2", kind: "graded", title: "Winkel", delegated: [], repo: null, parts: [] }, last: { n: 10, solo: 5, hint: 5, help: 0 }, prev: { n: 6, solo: 0, hint: 0, help: 6 } });
   assert.deepEqual(plain(m.weeks.map((w) => [w.from, w.to, w.n])), [["2026-12-01", "2026-12-06", 12], ["2026-12-07", "2026-12-10", 16]], "waiting and skipped tasks are not in the weeks");
   assert.deepEqual(plain(m.stretches.map((s) => [s.work.kind, s.n, s.from, s.to])), [["exercises", 8, "2026-12-01", "2026-12-01"], ["graded", 2, "2026-12-09", "2026-12-10"]]);
 });
@@ -165,11 +167,11 @@ test("every text exists in both languages, as the same kind of thing", () => {
   assert.deepEqual(plain(shape(Views.TEXT.nl)), plain(shape(Views.TEXT.en)));
 });
 
-test("both views in both languages: the real export, the demo and an old export, without a hole in the text", () => {
+test("both views in both languages: the real export, a made-up learner and an old export, without a hole in the text", () => {
   const real = json("data/progress.json"), history = json("data/history.json");
   const old = { ...real, exports: undefined, works: undefined, delegated: undefined, graded: undefined, exportedAt: undefined, tasks: real.tasks.map(({ work, part, uses, familyRung, ...x }) => x) };
   const empty = data({ skills: [skill("a.leeg", "L2", { placement: "pending" })] });
-  for (const lang of ["nl", "en"]) for (const view of ["mine", "teacher"]) for (const [name, d, h] of [["real", real, history], ["real without history", real, null], ["old", old, history], ["demo", json(`data/demo.${lang}.json`), null], ["empty", empty, null]]) {
+  for (const lang of ["nl", "en"]) for (const view of ["mine", "teacher"]) for (const [name, d, h] of [["real", real, history], ["real without history", real, null], ["old", old, history], ["demo", JSON.parse(fs.readFileSync(path.join(HARNESS, "test", "data", `demo.${lang}.json`), "utf8")), null], ["empty", empty, null]]) {
     const { page, text } = draw(view, d, lang, h);
     // The real record changes with every update, and a test can be called UT_NullStatus: there only that it is drawn.
     if (["demo", "empty"].includes(name)) for (const s of strings(page)) assert.doesNotMatch(s, BAD, `${name}, ${view}, ${lang}`);
@@ -202,6 +204,60 @@ test("Voor mij: the newest update first, the buttons walk through them, a day sh
   assert.match(page.textContent, /Typ: ja, doorzetten a\.tests/, "without a clipboard the text is on the page");
 });
 
+// ---------- #89: where a skill worked without a hint, and where it comes by next ----------
+const WORKS = [{ id: "w1", kind: "exercises", repo: null, title: null, parts: [] },
+  { id: "w2", kind: "graded", repo: "r1", title: "Winkel", parts: [{ name: "Mandje", state: "done", doneAt: at(3), builder: "learner", skills: ["a.tests"] }, { name: "Betalen", state: "open", doneAt: null, builder: "learner", skills: ["a.tests"] },
+    { name: "Retour", state: "open", doneAt: null, builder: "learner", skills: ["a.tests"] }, { name: "Verzenden", state: "open", doneAt: null, builder: "learner", skills: ["b.anders"] }, { name: "Oud", state: "gone", doneAt: null, builder: "learner", skills: ["a.tests"] }] },
+  { id: "w3", kind: "pbi", repo: "r2", title: null, parts: [{ name: null, state: "open", doneAt: null, builder: "learner", skills: ["a.tests"] }, { name: null, state: "open", doneAt: null, builder: "learner", skills: ["a.tests"] }] }];
+const inPart = (day, rung, work, part = null) => task(day, "a.tests", rung, { work, part });
+const boardText = (tasks, level = "L3", lang = "nl", more = {}) => {
+  const { page } = draw("mine", data({ skills: [skill("a.tests", level)], tasks, works: WORKS, exportedAt: at(6, 18), ...more }), lang);
+  return page.all("li").map((x) => x.textContent).find((x) => x.startsWith("A.tests")).replace(/^A\.tests/, "");
+};
+
+test("#89 on L3 the page says how often, and where the new situation is: an open part where the skill comes by", () => {
+  const says = (tasks, text, more) => assert.equal(boardText(tasks, "L3", "nl", more), text);
+  says([inPart(1, 0, "w2", 0), inPart(2, 0, "w2", 0)], "Nog één keer zonder hint, in een ander onderdeel, zoals Betalen");
+  says([inPart(1, 0, "w2", 0)], "Nog 2 keer zonder hint, waarvan één keer in een ander onderdeel, zoals Betalen");
+  says([inPart(1, 0, "w2"), inPart(2, 0, "w2"), inPart(3, 0, "w2")], "Nog 2 keer zonder hint, in twee onderdelen, zoals Betalen en Retour");
+  says([inPart(3, 1, "w2")], "Nog 3 keer zonder hint, in minstens twee onderdelen, zoals Betalen en Retour");
+  says([inPart(1, 0, "w1"), inPart(2, 0, "w1"), inPart(3, 0, "w1")], "Nog één keer zonder hint, buiten de oefeningen");
+  says([inPart(1, 0, "w1"), inPart(2, 0, "w1"), inPart(3, 1, "w2")], "Nog één keer zonder hint, buiten de oefeningen, zoals in Betalen");
+  says([inPart(1, 0, "w1"), inPart(2, 0, "w2", 0)], "Nog één keer zonder hint");
+  // The day only matters while every task without a hint is of the day of the update.
+  says([inPart(6, 0, "w1"), inPart(6, 0, "w2", 0), inPart(6, 0, "w2", 0)], "Nog één keer zonder hint, op een andere dag");
+  says([inPart(5, 0, "w1"), inPart(5, 0, "w2", 0), inPart(5, 0, "w2", 0)], "Nog één keer zonder hint");
+  // In a backlog item the names of the parts stay home; in one that has no parts, any other work will do.
+  says([inPart(1, 0, "w3", 0), inPart(2, 0, "w3", 0)], "Nog één keer zonder hint, in een ander onderdeel");
+  says([inPart(1, 0, "w3"), inPart(2, 0, "w3"), inPart(3, 1, "w2", 1)], "Nog één keer zonder hint, in ander werk");
+  assert.equal(boardText([inPart(1, 0, "w2", 0), inPart(2, 0, "w2", 0)], "L3", "en"), "Once more without a hint, in another part, such as Betalen");
+  // A part that went out of the division still counts as a situation, and is not on the page.
+  const gone = [inPart(1, 0, "w2", 0), inPart(2, 0, "w2", 0), inPart(3, 0, "w2", 4)];
+  assert.equal(boardText(gone), "Klaar om door te schuiven");
+  assert.deepEqual(plain(build(data({ skills: [skill("a.tests", "L3")], tasks: gone, works: WORKS })).parts.map((p) => p.name)), ["Mandje"]);
+});
+
+test("#89 the card to L4 names where it worked, a jump from L2 goes straight to L4, and otherwise waiting is offered", () => {
+  const card = (tasks, level, lang = "nl") => draw("mine", data({ skills: [skill("a.tests", level)], tasks, works: WORKS, exportedAt: at(6, 18) }), lang).page.all("section")[0].textContent;
+  assert.match(card([inPart(1, 0, "w1"), inPart(2, 0, "w2", 0), inPart(3, 0, "w2", 1)], "L3"), /Zelfstandig → Uitbesteden.*Je laatste 3 taken: 3 zonder hint\. Zonder hint gelukt in Mandje, Betalen en de oefeningen\./);
+  assert.match(card([inPart(1, 0, "w2", 0), inPart(2, 0, "w3", 0), inPart(3, 0, "w3", 0)], "L3"), /Zonder hint gelukt in Mandje en een PBI\./);
+  assert.match(card([inPart(1, 0, "w3", 0), inPart(2, 0, "w3", 1), inPart(3, 0, "w3", 1)], "L3"), /Zonder hint gelukt op twee verschillende plekken\./, "two parts without a name");
+  const five = (last) => [inPart(1, 1, "w2", 0), inPart(1, 0, "w2", 0), inPart(2, 0, "w2", 0), inPart(3, 1, "w2", 0), last];
+  assert.match(card(five(inPart(4, 0, "w2", 1)), "L2"), /Opbouwen → Uitbesteden.*Zonder hint gelukt in Mandje en Betalen\./);
+  const wait = card(five(inPart(4, 0, "w2", 0)), "L2");
+  assert.match(wait, /Opbouwen → Zelfstandig.*Of wacht: nog één keer zonder hint, in een ander onderdeel, zoals Betalen, en je kunt in één keer naar Uitbesteden\./);
+  assert.doesNotMatch(wait, /Zonder hint gelukt in/);
+  assert.match(card(five(inPart(4, 0, "w2", 0)), "L2", "en"), /Or wait: once more without a hint, in another part, such as Betalen, and you can go to Delegate in one go\./);
+});
+
+test("#89 nothing on the dashboard asks for a separate transfer task, also with an older export that still names it", () => {
+  const app = read("app.js");
+  for (const f of ["app.js", "views.js", "model.js"]) assert.doesNotMatch(read(f).replace(/\/\/.*$/gm, ""), /transfertaak|transfer task|mastery-check/i, f);
+  assert.match(app, /s\.dir === "transfer" \? data\.skills\.find/, "the last step to L4 is said in the words of now, not in those of the export");
+  const real = json("data/progress.json"), history = json("data/history.json");
+  for (const lang of ["nl", "en"]) for (const view of ["mine", "teacher"]) assert.doesNotMatch(strings(draw(view, real, lang, history).page).join("\n"), /transfertaak|transfer task|mastery-check/i);
+});
+
 test("Voor docenten: what is approved decides what is said about code by Claude, and the quotes are the learner's own words", () => {
   const works = [{ id: "w1", kind: "graded", title: "Winkel", parts: [{ name: "Mandje", state: "done", doneAt: at(5, 11), builder: "learner", skills: ["a.tests"], claudeLines: 0 }, { name: "Lijst", state: "done", doneAt: at(6), builder: "claude", skills: ["a.tests"], claudeLines: 9 }] }];
   const d = data({ skills: [skill("a.tests", "L2")], tasks: [task(5, "a.tests", 1, { work: "w1", part: 0 })], works, graded: { aiLevel: 1 } });
@@ -228,10 +284,21 @@ test("Voor docenten: what is approved decides what is said about code by Claude,
   assert.match(draw("teacher", e, "en", history, true).text, /omdat het moet/);
 });
 
-test("the page loads the scripts in order, keeps its strict policy, and works with an older index.html from the cache", () => {
+test("the page loads its files as one set and in order, keeps its strict policy, and works with an older index.html from the cache", () => {
   const html = read("index.html"), app = read("app.js");
-  assert.deepEqual([...html.matchAll(/<script src="([\w-]+\.js)" defer>/g)].map((x) => x[1]), ["next-step.js", "model.js", "views.js", "app.js"]);
+  const files = [...html.matchAll(/ (?:src|href)="([\w-]+\.(?:js|css))\?v=(\d+)"/g)];
+  assert.deepEqual(files.map((x) => x[1]), ["style.css", "next-step.js", "model.js", "views.js", "app.js"]);
+  assert.equal(new Set(files.map((x) => x[2])).size, 1, "one number, so a browser never mixes old and new files");
   assert.match(html, /script-src 'self'; style-src 'self';/);
   for (const f of ["app.js", "model.js", "views.js"]) assert.doesNotMatch(read(f), /\.(inner|outer)HTML\b|insertAdjacentHTML|\beval\(|style:\s*["'`]/, f);
   assert.match(app, /const hasViews = Boolean\(window\.LearnViews && window\.LearnModel && window\.NextStep\)/);
+});
+
+test("the dashboard shows the learner's own data only: no demo, and one clear line while there is no data yet", () => {
+  const html = read("index.html"), app = read("app.js");
+  assert.doesNotMatch(html + app, /data-source|data\/demo|demoNote|fellBack/);
+  assert.deepEqual([...app.matchAll(/fetch\("?([^",)]+)/g)].map((x) => x[1]).sort(), ["data/history.json", "file"]);
+  assert.match(app, /const file = "data\/progress\.json";/);
+  assert.match(app, /missing = res\.status === 404;/);
+  assert.equal([...app.matchAll(/ noData: "[^"]*\/update-dashboard[^"]*"/g)].length, 2, "in both languages");
 });

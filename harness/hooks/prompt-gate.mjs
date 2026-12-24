@@ -9,12 +9,12 @@ import {
   taskStats, ROOT, levelName, isMicro, microsOf, keywordMap, pendingTasks, levelAdvice, learnerText,
   settingsOf, codeExtRe, toolingRe, touch, activeMinutesSince, effectiveLevel, isPlacementPending, isReviewDue,
   allTasks, readEvents, openOffer, promote, exerciseDirs, newWorkSignal, beginNewWork, noteExplanationWords,
-  taskRung, addMicro, recheckDemotion, openOfFamily, familyRungOf, solvedInFamily, keywordHits, isSolved, verdictKey, needsNextExercise, progressOf, progressLine, t,
+  taskRung, addMicro, recheckDemotion, openOfFamily, familyRungOf, solvedInFamily, keywordHits, isSolved, verdictKey, progressOf, progressLine, t,
   gradedOf, gradedWhy, gradedAbout, gradedFor, gradedChangedFiles, skillForFile, lapseTasks, familyIds, rel,
 } from "../core/lib.mjs";
 import { completeTask, reportedSkill, askAbout, titles } from "../core/task.mjs";
 import { ensureBaseline, codeDelta } from "../core/code-skills.mjs";
-import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, previewOffer, builderOf, workOfTask, isInPart, claudeLinesIn } from "../core/work.mjs";
+import { currentWork, workLines, workForClaude, openParts, activePart, partByName, isWholePart, finishPart, setWork, confirmParts, previewOffer, builderOf, workOfTask, isInPart, claudeLinesIn, needsNextExercise } from "../core/work.mjs";
 import {
   HINT, SOLUTION, SOLVED_STRONG, SOLVED_WEAK, CODE_CONTEXT, NOT_SOLVED, RESUME, ATTEMPT, CHECKING,
   STUCK, DONT_KNOW, MORE_EXPLANATION, errorSignature, promotionAnswer, microAnswer, isEnd, DONE_PREFIX, confidenceOf, catchUpAnswer,
@@ -407,13 +407,11 @@ if (Array.isArray(st.notices) && st.notices.length) {
   ctx.push(t("pg.notices", { list: st.notices.join("\n") }));
   st.notices = [];
 }
-// A proposal the harness showed the learner after the last answer (promotion, transfer task, §9.6).
+// A proposal the harness showed the learner after the last answer (promotion, microskill, §9.6).
 if (Array.isArray(st.proposals) && st.proposals.length) {
   ctx.push(t("pg.proposals", { list: st.proposals.join("\n\n") }));
   st.proposals = [];
 }
-// A transfer task runs (/mastery-check, §9.4): no hints and no code until the learner is done.
-if (st.transfer?.skill) ctx.push(t("pg.transfer", { id: st.transfer.skill }));
 
 // A due L4 review comes by in real work (S2): this time the learner does it, once per session.
 {
@@ -607,10 +605,12 @@ if (solved && skill) {
     if (isSolved(tk)) {
       // What becomes possible once this task is explained (§9.2); the harness itself makes the proposal.
       const adv = levelAdvice(data, r.skill, { assume: [tk.tid] });
+      // Without parts the harness cannot see that the skill worked in another part of this work (#89).
+      const undivided = work.kind !== "exercise" && !(work.item?.parts ?? []).length;
       ctx.push(t("pg.signal", {
         how: m === 0 ? t("pg.signal.noHint") : t("pg.signal.upTo", { rung: m }),
         advice: adv?.dir === "up" ? t("pg.signal.advice", { text: adv.text, id: adv.id, from: adv.from, to: adv.to })
-          : adv?.dir === "transfer" ? t("pg.signal.transfer", { text: adv.text, show: adv.show }) : "",
+          : adv?.dir === "transfer" ? t("pg.signal.almost", { text: adv.text }) + (undivided ? ` ${t(work.graded ? "work.divide.graded" : "work.divide")}` : "") : "",
       }));
     }
     if (!isMicro(skill) && microsOf(data, skill.id).length === 0) ctx.push(t("pg.noMicros", { id: skill.id }));
@@ -633,7 +633,7 @@ if (pending.length) {
     if (!ask.length) continue;
     ctx.push(t(x.explained ? "pg.uses.more" : "pg.uses", { tid: x.tid, list: titles(ask), ids: ask.map((s) => `#${s.id}`).join(" ") }));
   }
-  // On L3 the same task in other work can be the transfer (#85), so the question goes to the design and its limits.
+  // On L3 a task in a new situation counts as transfer by itself (#89), so the question goes to the design and its limits.
   if (pending.some((x) => [x.skill, ...(x.uses ?? []).map((u) => u.skill)].some((id) => findSkill(data, id)?.level === "L3"))) ctx.push(t("pg.uses.design"));
 }
 
@@ -697,11 +697,7 @@ if (placementOpen && (wantsHint || asksMore) && !solved && level === "L2" && !st
 }
 // An unlock belongs to one prompt (#68): the Stop hook judges it against the answer to that prompt only.
 delete st.unlocked;
-if ((wantsHint || asksMore) && !solved && st.transfer?.skill) {
-  // During the transfer task no rung unlocks: help ends the transfer task instead (§9.4).
-  logEvent({ type: "hint-hold", skill: skill?.id ?? null, rung: st.rung, session: sid, transfer: true });
-  ctx.push(t("pg.transferHint", { id: st.transfer.skill }));
-} else if ((wantsHint || asksMore) && !solved && graded && cap === 0) {
+if ((wantsHint || asksMore) && !solved && graded && cap === 0) {
   // AI level 0: no help on this work at all (the line pg.graded.level0 above says so).
   logEvent({ type: "hint-hold", skill: skill?.id ?? null, rung: 0, session: sid, graded: true });
 } else if ((wantsHint || asksMore) && !solved) {

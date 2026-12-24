@@ -11,11 +11,12 @@
 <title>Leerdashboard</title>
 <link rel="icon" href="../assets/images/favicon.png">
 <link rel="stylesheet" href="../assets/fonts/static.css">
-<link rel="stylesheet" href="style.css">
-<script src="next-step.js" defer></script>
-<script src="model.js" defer></script>
-<script src="views.js" defer></script>
-<script src="app.js" defer></script>
+<!-- Raise v when this page and its files change together: a browser keeps each file for ten minutes, so it can mix old and new. -->
+<link rel="stylesheet" href="style.css?v=2">
+<script src="next-step.js?v=2" defer></script>
+<script src="model.js?v=2" defer></script>
+<script src="views.js?v=2" defer></script>
+<script src="app.js?v=2" defer></script>
 <script data-goatcounter="https://piethanegraaf.goatcounter.com/count" async src="../assets/javascripts/vendor/count.js"></script>
 </head>
 <body>
@@ -28,10 +29,6 @@
       <div class="seg" role="group" id="lang-group" aria-label="Taal">
         <button type="button" data-lang="nl" aria-pressed="true">NL</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
-      </div>
-      <div class="seg" role="group" id="source-group" aria-label="Data">
-        <button type="button" data-source="progress" aria-pressed="true" id="src-real">Echte data</button>
-        <button type="button" data-source="demo" aria-pressed="false" id="src-demo">Demo</button>
       </div>
       <button type="button" class="theme" id="theme" aria-label="Thema wisselen">◐</button>
     </div>

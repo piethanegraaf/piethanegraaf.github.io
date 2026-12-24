@@ -308,10 +308,24 @@ export async function build(project, { previous = null, todo = null } = {}) {
   const staysHome = (key) => typeof key === "string" && key !== "" && !SHOWN.has(key.split(":")[0]);
   const assignmentOf = (key) => G?.list.find((x) => key === x.key || key.startsWith(`${x.key}/`)) ?? null;
   const works = [], workIds = new Map(), repos = new Map();
-  // Which works are from the same project, as r1, r2: the dashboard counts kinds of work like the harness, without a name.
+  // The work and the part of every task, and of what Claude built. An older task only knows the path of the assignment: with
+  // one project in it, that is the one (the harness counts it as one piece of work too, distinctWorks).
+  const placed = [...[...known.values()].map((x) => ({ key: lib.workKeyOf(data, x, sessionsOf, G), part: x.part, skill: x.skill })),
+    ...events.filter((e) => e.type === "delegated").map((e) => ({ key: e.work, part: e.part, skill: e.skill }))].filter((x) => x.key);
+  const allKeys = new Set(placed.map((x) => x.key));
+  const resolved = (key) => { const inside = key.startsWith("graded:") ? [...allKeys].filter((k) => k.startsWith(`${key}/`)) : []; return inside.length === 1 ? inside[0] : key; };
+  // A part that later went out of the division still has its tasks, and for the harness it stays a situation of its own
+  // (#89). So it comes after the parts of now, with the state "gone".
+  const partsOf = (key, item) => {
+    const list = [...(item?.parts ?? [])];
+    for (const x of placed) if (x.part && resolved(x.key) === key && !list.some((p) => lib.slug(p.name) === lib.slug(x.part))) list.push({ name: x.part, skills: [x.skill], state: "gone" });
+    return list;
+  };
+  // Which works are from the same project, as r1, r2: the dashboard counts situations like the harness, without a name.
   const repoId = (key) => { const r = lib.repoOf(key); if (!r) return null; if (!repos.has(r)) repos.set(r, `r${repos.size + 1}`); return repos.get(r); };
-  const workOf = (key) => {
-    if (!key) return null;
+  const workOf = (from) => {
+    if (!from) return null;
+    const key = resolved(from);
     if (workIds.has(key)) return workIds.get(key);
     const kind = key.split(":")[0];
     if (!["exercises", "graded", "pbi", "design", "own", "repo"].includes(kind)) return null;
@@ -321,20 +335,22 @@ export async function build(project, { previous = null, todo = null } = {}) {
     const title = shown ? scrub(item?.title ?? (at ?? G?.list[0])?.name ?? null, "work.title") : null;
     // builder: who built it once it is done, and until then who may build it now. An assignment that is no longer in the
     // setting has no approvals.
-    const builtBy = (p) => (p.state !== "done" ? (graded && !at ? "learner" : workFile.builderOf(data, p, { at }))
+    const over = (p) => p.state === "done" || p.state === "gone";
+    const builtBy = (p) => (!over(p) ? (graded && !at ? "learner" : workFile.builderOf(data, p, { at }))
       : events.some((e) => e.type === "delegated" && e.work === key && lib.slug(e.part) === lib.slug(p.name)) ? "claude" : "learner");
-    const parts = (item?.parts ?? []).map((p) => ({
-      name: shown ? scrub(p.name, "work.part") : null, state: p.state === "done" ? "done" : "open", doneAt: Number(p.doneAt) ? new Date(Number(p.doneAt)).toISOString() : null,
+    const list = partsOf(key, item);
+    const parts = list.map((p) => ({
+      name: shown ? scrub(p.name, "work.part") : null, state: over(p) ? p.state : "open", doneAt: Number(p.doneAt) ? new Date(Number(p.doneAt)).toISOString() : null,
       builder: builtBy(p), skills: (p.skills ?? []).filter(knownSkill), claudeLines: workFile.claudeLinesIn(key, p.name, events),
     }));
     // delegated: the skills Claude may build there now, with the teacher's approval. Never who approved it, or the link.
     const w = { id: `w${works.length + 1}`, kind, repo: repoId(key), title, parts, ...(at ? { delegated: delegations(data, G, { at }).filter((x) => x.ok).map((x) => x.skill.id) } : {}) };
-    const entry = { id: w.id, item, w };
+    const entry = { id: w.id, list, w };
     works.push(w);
     workIds.set(key, entry);
     return entry;
   };
-  const partIndex = (entry, name) => { const i = (entry?.item?.parts ?? []).findIndex((p) => lib.slug(p.name) === lib.slug(name)); return name && i !== -1 ? i : null; };
+  const partIndex = (entry, name) => { const i = (entry?.list ?? []).findIndex((p) => lib.slug(p.name) === lib.slug(name)); return name && i !== -1 ? i : null; };
   for (const tk of tasks) {
     const x = known.get(tk.id);
     const entry = x ? workOf(lib.workKeyOf(data, x, sessionsOf, G)) : null;
@@ -343,7 +359,10 @@ export async function build(project, { previous = null, todo = null } = {}) {
     if (entry && !SHOWN.has(entry.w.kind)) withhold(tk);
     tk.part = partIndex(entry, x?.part);
     tk.familyRung = x && Number.isFinite(x.familyRung) ? x.familyRung : null;
-    tk.uses = (x?.uses ?? []).filter((u) => knownSkill(u.skill)).map((u) => ({ skill: u.skill, rung: Number(u.rung) || 0, by: ["hint", "code", "part"].includes(u.by) ? u.by : null, explained: u.explained === true }));
+    // The level of the skill at that moment: on L0 and L1 there was help up front, and such a task carries no jump (§9.6).
+    const levelOf = (v) => (lib.LEVELS.includes(v) ? v : null);
+    tk.level = levelOf(x?.level);
+    tk.uses = (x?.uses ?? []).filter((u) => knownSkill(u.skill)).map((u) => ({ skill: u.skill, rung: Number(u.rung) || 0, by: ["hint", "code", "part"].includes(u.by) ? u.by : null, explained: u.explained === true, level: levelOf(u.level) }));
   }
   // What Claude built itself: numbers and ids, no file names.
   const delegated = events.filter((e) => e.type === "delegated").map((e) => {
@@ -411,10 +430,6 @@ export async function build(project, { previous = null, todo = null } = {}) {
       reason: withheld ? null : scrub(e.reason ?? null, "override.reason"), ...(withheld ? { withheld: true } : {}),
     };
   });
-  // The transfer task (/mastery-check): passed or not, per skill. The step L3 -> L4 needs a pass.
-  const transfers = events.filter((e) => e.type === "transfer-passed" || e.type === "transfer-failed").map((e) => ({
-    at: e.at, skill: knownSkill(e.skill), passed: e.type === "transfer-passed",
-  }));
   const reviews = events.filter((e) => e.type === "review").map((e) => ({
     at: e.at, skill: knownSkill(e.skill), result: ["pass", "shaky", "fail"].includes(e.result) ? e.result : null, nextReview: e.nextReview ?? null,
     auto: e.auto === true,
@@ -546,7 +561,7 @@ export async function build(project, { previous = null, todo = null } = {}) {
     settings: { defaultLevel: settings.defaultLevel, targetSuccess: settings.targetSuccess, stuckTimerMinutes: settings.stuckTimerMinutes },
     skills, tasks, reviews, regressions, overrides, signals,
     activity: [...activity.values()].sort((a, b) => a.date.localeCompare(b.date)).map((a) => ({ ...a, sessions: a.sessions.size })),
-    diary, reviewHelp, helpDropped, transfers, conceptHelp, microProposals,
+    diary, reviewHelp, helpDropped, conceptHelp, microProposals,
     // Review of 24 Dec (#86-#88): the works with their parts, what Claude built, and the AI level of graded work. exports: every moment the dashboard was updated and the number of diary sessions then, for "what is
     // new since the previous update".
     works, delegated, graded: G ? { aiLevel: G.aiLevel } : null, exports: [],

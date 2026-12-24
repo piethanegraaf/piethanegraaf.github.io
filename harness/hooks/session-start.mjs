@@ -5,14 +5,14 @@ import fs from "node:fs";
 import {
   readStdin, loadSkills, loadOverrides, today, taskStats, levelName, DIARY_DIR, lapseTasks, readEvents,
   isMicro, pendingTasks, recentWins, levelAdvice, settingsOf, isPlacementPending, effectiveLevel, adviceCommand, openOffer, t,
-  dashboardAfterDiary, hasNewSinceExport, sinceExportLine, recentUps, progressAll, progressLine, needsNextExercise, logEvent,
+  dashboardAfterDiary, hasNewSinceExport, sinceExportLine, recentUps, progressAll, progressLine, logEvent,
   gradedOf, keepGraded, LEARN, LEARN_ELSEWHERE, catchUpSessions, gradedChangedFiles, skillForFile, isGradedDir, ROOT, STATE_DIR, HOST_DIR,
 } from "../core/lib.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensureBaseline } from "../core/code-skills.mjs";
 import { logOpenRows } from "../core/graded.mjs";
-import { currentWork, workLines, workForClaude, openParts, askOnce } from "../core/work.mjs";
+import { currentWork, workLines, workForClaude, openParts, askOnce, needsNextExercise } from "../core/work.mjs";
 import { loadConfig, ruleOn, sessionMode, refreshRulesFiles } from "../core/config.mjs";
 import { deviationLines, RULES } from "../core/ruleset.mjs";
 import { delegations } from "../core/delegate.mjs";
@@ -46,8 +46,11 @@ const wins = recentWins(data);
 // Promotion proposals the learner did not decline (setup review §9.6): the learner confirms with
 // "ja, doorzetten <id>"; a declined one only comes back after new evidence.
 const offers = skills.map((s) => openOffer(data, s)).filter((a) => a && !a.declined);
-const advice = skills.map((s) => levelAdvice(data, s)).filter((a) => a && (a.dir !== "up" || offers.some((o) => o.id === a.id)));
-const adviceLine = (a) => (a.dir === "up" ? t("ss.offer", { text: a.text, id: a.id, from: a.from, to: a.to }) : `${a.text} → \`${adviceCommand(a)}\``);
+// That only a new situation is missing is no proposal: the progress lines below show it, and it comes by in the work (#89).
+const advice = skills.map((s) => levelAdvice(data, s)).filter((a) => a && a.dir !== "transfer" && (a.dir !== "up" || offers.some((o) => o.id === a.id)));
+// With a step to L3 while L4 only lacks a new situation, waiting is quicker: the count for L4 starts again at L3.
+const waitLine = (a) => (a.next ? t("ss.msg.wait", { id: a.id, next: a.next }) : "");
+const adviceLine = (a) => (a.dir === "up" ? t("ss.offer", { text: a.text, id: a.id, from: a.from, to: a.to }) + (a.next ? `. ${waitLine(a)}` : "") : `${a.text} → \`${adviceCommand(a)}\``);
 const settings = settingsOf(data);
 const exam = settings.examDate;
 const daysToExam = exam ? Math.round((Date.parse(exam) - Date.parse(day)) / 86400000) : null;
@@ -218,6 +221,7 @@ const msg = t("ss.msg", { n: skills.length }) +
   (G && !(work.graded && workText && !parts.length) ? "\n" + t("ss.msg.graded", { max: G.maxRung, level: G.aiLevel, who: whoLine }) : "") +
   (cfg.invalid ? "\n" + t("ss.msg.settingsInvalid") : settingDevs.length ? "\n" + t("ss.msg.settings", { n: settingDevs.length }) : "") +
   (workText ? "\n" + workText : askWork ? "\n" + t("work.askWhat") : "") +
+  offers.map(waitLine).filter(Boolean).map((l) => "\n" + l).join("") +
   (catchUp.length ? "\n" + t("ss.msg.catchUp", { sid8: sid8(catchUp[0].sid), day: dayOf(catchUp[0].last) }) : "") +
   (changedLines.length ? "\n" + t("ss.msg.changed", { n: changedLines.length }) : "") +
   (sharedStale ? "\n" + t("ss.msg.sharedStale") : "") +

@@ -470,14 +470,31 @@ test("the works: kinds, skills and numbers go along; titles, parts and folders o
     // In graded work only a delegated skill may be built by Claude, whatever its level.
     assert.deepEqual([json.works[0].delegated, json.works[0].parts.map((x) => x.builder), json.works[1].delegated], [["demo.l4"], ["learner", "claude", "learner"], undefined]);
     const [a, b, c] = json.tasks.filter((x) => x.id !== "zz");
-    assert.deepEqual([a.work, a.part, a.maxRung, a.familyRung, a.uses], ["w1", 0, 4, 0, [{ skill: "demo.l3", rung: 4, by: "hint", explained: true }]]);
-    assert.deepEqual([b.work, b.part, b.familyRung, b.uses], ["w2", 0, null, []]);
+    assert.deepEqual([a.work, a.part, a.maxRung, a.familyRung, a.uses], ["w1", 0, 4, 0, [{ skill: "demo.l3", rung: 4, by: "hint", explained: true, level: "L3" }]]);
+    assert.deepEqual([b.work, b.part, b.familyRung, b.uses, b.level], ["w2", 0, null, [], null]);
     assert.deepEqual([b.what, b.explained, b.explanation, b.withheld], [null, true, null, true], "a test name or an explanation can name the product too");
     assert.ok(a.what && a.explanation && c.what, "course work keeps its names");
     assert.equal(c.work, "w3", "an older task: from its exercise folder");
     assert.deepEqual(json.delegated, [{ at: at(4), skill: "demo.l4", work: "w2", part: 0, skills: ["demo.l4"], lines: 40 }]);
     assert.deepEqual(json.graded, { aiLevel: 1 });
     assert.ok(missingTranslations(json).some((m) => m.text === "Overlap weigeren" && m.fields.includes("work.part")), "the name of a part is translated too");
+  } finally { p.cleanup(); }
+});
+
+test("#89 a part that went out of the division keeps its tasks: for the count of situations, with a name only in graded work", () => {
+  const p = workProject();
+  try {
+    const work = JSON.parse(fs.readFileSync(path.join(p.state, "work.json"), "utf8"));
+    for (const it of work.items) it.parts = it.parts.filter((x) => !["Overlap weigeren", "Geheime klantknop"].includes(x.name));
+    fs.writeFileSync(path.join(p.state, "work.json"), JSON.stringify(work));
+    const out = path.join(p.root, "out", "progress.json");
+    assert.equal(run(EXPORT, [p.root, "--out", out, "--allow-untranslated"], { env: p.env }).code, 0);
+    const raw = fs.readFileSync(out, "utf8"), json = JSON.parse(raw);
+    assert.doesNotMatch(raw, /acme|webshop|4127|klantknop/i);
+    assert.deepEqual(json.works.slice(0, 2).map((w) => w.parts.map((x) => [x.name, x.state, x.builder])),
+      [[["Lijst", "open", "claude"], ["Prijs", "open", "learner"], ["Overlap weigeren", "gone", "learner"]], [[null, "gone", "claude"]]]);
+    assert.deepEqual(json.tasks.filter((x) => ["aa", "bb"].includes(x.id)).map((x) => [x.work, x.part]), [["w1", 2], ["w2", 0]]);
+    assert.equal("transfers" in json, false, "the separate transfer task is gone");
   } finally { p.cleanup(); }
 });
 

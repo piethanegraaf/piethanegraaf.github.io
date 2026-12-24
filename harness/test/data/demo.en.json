@@ -985,6 +985,7 @@
       "work": "w1",
       "part": null,
       "familyRung": null,
+      "level": null,
       "uses": []
     },
     {
@@ -1011,6 +1012,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1037,6 +1039,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1063,6 +1066,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1089,6 +1093,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 3,
+      "level": null,
       "uses": []
     },
     {
@@ -1123,6 +1128,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1149,6 +1155,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 2,
+      "level": null,
       "uses": []
     },
     {
@@ -1175,6 +1182,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1209,6 +1217,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1235,6 +1244,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1261,6 +1271,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1295,6 +1306,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1321,6 +1333,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1347,6 +1360,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1373,6 +1387,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1407,6 +1422,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1441,6 +1457,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1467,6 +1484,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1493,6 +1511,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 3,
+      "level": null,
       "uses": []
     },
     {
@@ -1527,6 +1546,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 2,
+      "level": null,
       "uses": []
     },
     {
@@ -1553,6 +1573,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 3,
+      "level": null,
       "uses": []
     },
     {
@@ -1587,6 +1608,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 5,
+      "level": null,
       "uses": []
     },
     {
@@ -1621,6 +1643,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 2,
+      "level": null,
       "uses": []
     },
     {
@@ -1655,6 +1678,7 @@
       "work": "w1",
       "part": null,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1689,6 +1713,7 @@
       "work": "w2",
       "part": 0,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1715,6 +1740,7 @@
       "work": "w2",
       "part": 0,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1749,6 +1775,7 @@
       "work": "w2",
       "part": 1,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1775,6 +1802,7 @@
       "work": "w2",
       "part": 1,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1801,6 +1829,7 @@
       "work": "w2",
       "part": 1,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1827,6 +1856,7 @@
       "work": "w2",
       "part": null,
       "familyRung": null,
+      "level": null,
       "uses": []
     },
     {
@@ -1853,6 +1883,7 @@
       "work": "w2",
       "part": 2,
       "familyRung": 3,
+      "level": null,
       "uses": []
     },
     {
@@ -1879,6 +1910,7 @@
       "work": "w2",
       "part": 2,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1905,6 +1937,7 @@
       "work": "w2",
       "part": 2,
       "familyRung": 2,
+      "level": null,
       "uses": []
     },
     {
@@ -1931,6 +1964,7 @@
       "work": "w2",
       "part": 2,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -1957,6 +1991,7 @@
       "work": "w2",
       "part": 2,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -1983,6 +2018,7 @@
       "work": "w2",
       "part": 3,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -2009,6 +2045,7 @@
       "work": "w2",
       "part": 3,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -2043,6 +2080,7 @@
       "work": "w2",
       "part": 3,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -2069,6 +2107,7 @@
       "work": "w2",
       "part": 5,
       "familyRung": 2,
+      "level": null,
       "uses": []
     },
     {
@@ -2103,6 +2142,7 @@
       "work": "w2",
       "part": 5,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -2129,6 +2169,7 @@
       "work": "w2",
       "part": 5,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -2163,12 +2204,14 @@
       "work": "w2",
       "part": 5,
       "familyRung": 0,
+      "level": null,
       "uses": [
         {
           "skill": "ood.overerving",
           "rung": 0,
           "by": "code",
-          "explained": true
+          "explained": true,
+          "level": "L2"
         }
       ]
     },
@@ -2196,6 +2239,7 @@
       "work": "w2",
       "part": 6,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -2230,6 +2274,7 @@
       "work": "w2",
       "part": 6,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -2257,6 +2302,7 @@
       "withheld": true,
       "part": 2,
       "familyRung": 1,
+      "level": null,
       "uses": []
     },
     {
@@ -2290,6 +2336,7 @@
       "withheld": true,
       "part": 3,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -2317,6 +2364,7 @@
       "withheld": true,
       "part": 3,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -2344,6 +2392,7 @@
       "withheld": true,
       "part": 3,
       "familyRung": 0,
+      "level": null,
       "uses": []
     },
     {
@@ -2371,6 +2420,7 @@
       "withheld": true,
       "part": 2,
       "familyRung": 1,
+      "level": null,
       "uses": []
     }
   ],
@@ -2425,19 +2475,19 @@
     {
       "skill": "ood.associaties",
       "dir": "up",
-      "text": "ood.associaties: 5/5 succeeded (≥ 85%), 4 with hint 0–1; ood.associaties: 3x independent on 3 days, in 3 kinds of work",
+      "text": "ood.associaties: 5/5 succeeded (≥ 85%), 4 with hint 0–1; ood.associaties: 3x independent on 3 days, in 3 situations",
       "texts": {
-        "nl": "ood.associaties: 5/5 gelukt (≥ 85%), 4 met hint 0–1; ood.associaties: 3x zelfstandig op 3 dagen, in 3 soorten werk",
-        "en": "ood.associaties: 5/5 succeeded (≥ 85%), 4 with hint 0–1; ood.associaties: 3x independent on 3 days, in 3 kinds of work"
+        "nl": "ood.associaties: 5/5 gelukt (≥ 85%), 4 met hint 0–1; ood.associaties: 3x zelfstandig op 3 dagen, in 3 situaties",
+        "en": "ood.associaties: 5/5 succeeded (≥ 85%), 4 with hint 0–1; ood.associaties: 3x independent on 3 days, in 3 situations"
       }
     },
     {
       "skill": "test.unit-tests",
       "dir": "up",
-      "text": "test.unit-tests: 3x independent on 2 days, in 2 kinds of work",
+      "text": "test.unit-tests: 3x independent on 2 days, in 2 situations",
       "texts": {
-        "nl": "test.unit-tests: 3x zelfstandig op 2 dagen, in 2 soorten werk",
-        "en": "test.unit-tests: 3x independent on 2 days, in 2 kinds of work"
+        "nl": "test.unit-tests: 3x zelfstandig op 2 dagen, in 2 situaties",
+        "en": "test.unit-tests: 3x independent on 2 days, in 2 situations"
       }
     }
   ],
@@ -2822,7 +2872,6 @@
       "rung": 1
     }
   ],
-  "transfers": [],
   "conceptHelp": [
     {
       "at": "2026-11-03T14:20:00.000Z",

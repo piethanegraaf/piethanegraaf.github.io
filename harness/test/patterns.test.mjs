@@ -61,8 +61,3 @@ test("promotionAnswer: 'ja, doorzetten' (with an optional id) confirms, a bare '
   for (const s of ["nee", "Nee.", "later", "nee, later", "niet doorzetten", "no", "not now"]) assert.deepEqual(P.promotionAnswer(s), { answer: "no", id: null }, s);
   for (const s of ["ja", "nee, de test faalt nog", "kun je ja, doorzetten uitleggen?", "doorzetten?", "no idea how"]) assert.equal(P.promotionAnswer(s), null, s);
 });
-
-test("TRANSFER_MARK: start, ok and nee/no with a skill id", () => {
-  const found = [..."[transfer-start ood.x] [transfer-ok ood.x] [transfer-nee ood.x] [transfer-no a.b-c]".matchAll(P.TRANSFER_MARK)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepEqual(found, ["start:ood.x", "ok:ood.x", "nee:ood.x", "no:a.b-c"]);
-});

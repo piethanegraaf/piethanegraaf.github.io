@@ -17,7 +17,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {
   ROOT, STATE_DIR, t, slug, findSkill, effectiveLevel, isPlacementPending, levelName, globToRegex, gradedOf, gradedKey, gradedAt,
-  isExerciseDir, isExercisePattern, exerciseDirs, isReviewDue, skillForPath, allTasks, EXERCISES, rel, logEvent, readEvents,
+  isExerciseDir, isExercisePattern, exerciseDirs, isReviewDue, skillForPath, allTasks, EXERCISES, rel, logEvent, readEvents, foldersLeft,
 } from "./lib.mjs";
 import { ruleOn } from "./config.mjs";
 import { delegationOf } from "./delegate.mjs";
@@ -98,6 +98,13 @@ export function workOfTask(data, { dir = null, inGraded = false } = {}) {
   if (at) return at.key;
   if (inGraded && G) return G.list.some((x) => x.key === inGraded) ? inGraded : gradedKey(G);
   return currentWork(data, { dir }).key;
+}
+
+// On L3 with the exercise folders used up (#36): only somebody without other work needs a next exercise. With an assignment, a
+// PBI, a design or own work the skill comes by there, and the harness sees it (#89).
+export function needsNextExercise(data, s, w = loadWork()) {
+  if (!s || s.kind === "zone" || s.level !== "L3" || isPlacementPending(data, s) || foldersLeft(data, s) !== 0) return false;
+  return !gradedOf(data) && !w.items.some((x) => !x.closedAt);
 }
 
 const DOCUMENT = /\.(md|markdown|docx?|pdf|txt|adoc|html?|rst)$/i;
@@ -319,6 +326,14 @@ export function partLevel(data, parts) {
 
 // ---------- The lines the learner sees ----------
 export const shortTitle = (s) => String(typeof s?.title === "object" ? s.title.nl : s?.title ?? s?.id ?? "").split(/[:(,;]/)[0].trim() || s?.id;
+// The names of the situations a skill worked in (situationsOf in lib.mjs), for a line on this computer: "Users, the exercises".
+// Never for a text that goes into the record or the export: the name of a part can name an employer's product.
+export function placeNames(data, situations, w = loadWork()) {
+  const G = gradedOf(data), several = new Set(situations.map((x) => x.work)).size > 1;
+  const assignment = (key) => G?.list.find((x) => x.key === key || key.startsWith(`${x.key}/`) || x.key.startsWith(`${key}/`))?.name;
+  const title = (key) => (key === EXERCISES ? t("work.place.exercises") : oneLine(w.items.find((x) => x.key === key)?.title ?? assignment(key)) || t("work.place.other"));
+  return situations.map((x) => (!x.part ? title(x.work) : several ? t("work.place.in", { part: x.part, work: title(x.work) }) : x.part));
+}
 // Why a skill is the learner's: not on L4 yet, a review, no level, or in graded work what is still missing to delegate it.
 function whyOpen(data, s, at) {
   const name = shortTitle(s);

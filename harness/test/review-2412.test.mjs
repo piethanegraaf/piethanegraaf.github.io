@@ -1,6 +1,6 @@
 // The review of 24 December 2026: promotion on the help about the skill itself (#83), a task counts for every skill in
-// it (#84), other work as the transfer task (#85), the work and its parts (#86), and building in graded work with
-// Delegate, per part (#87). End to end: the hooks run as Claude Code runs them, on a made-up project.
+// it (#84), a new situation instead of a transfer task (#85, #89), the work and its parts (#86), and building in graded
+// work with Delegate, per part (#87). End to end: the hooks run as Claude Code runs them, on a made-up project.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -230,27 +230,38 @@ test("#84 the baseline holds hashes, never code", () => {
   });
 });
 
-// ---------- #85: without a hint in other work is the transfer ----------
+// ---------- #85, #89: without a hint in a new situation is the transfer ----------
 const solo = (tid, id, days, extra) => [task(tid, id, 0, { at: ago(days * 24 * 60), level: "L3", ...extra }), explained(tid, id, { at: ago(days * 24 * 60 - 1) })];
 test("#85 three times without a hint in two kinds of work, on two days, is enough for L4", () => {
   const ex = [...solo("a", "ood.overerving", 3, { dir: "oefeningen/02-boek" }), ...solo("b", "ood.overerving", 3, { dir: "oefeningen/02-boek" })];
   run({ events: [...ex, ...solo("c", "ood.overerving", 1, { work: "pbi:winkel/12" })] }, (x) =>
-    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /↑ ood\.overerving: 3x zelfstandig op 2 dagen, in 2 soorten werk \(L3 → L4\)/));
+    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /↑ ood\.overerving: 3x zelfstandig op 2 dagen, in 2 situaties \(L3 → L4\)/));
   run({ events: [...ex, ...solo("c", "ood.overerving", 1, { dir: "oefeningen/01-lijst" })] }, (x) => {
     const st = x.p.cli("skill.mjs", ["status"]).stdout;
     assert.doesNotMatch(st, /↑ ood\.overerving/, "two exercises are the same kind of work");
-    assert.match(st, /nog één keer zonder hint in ander werk, of de transfertaak/);
+    assert.match(st, /nog één keer zonder hint, buiten de oefeningen/);
   });
 });
 
 test("#85 an older task gets its work from its session or its exercise folder; the project itself is no second work", async () => {
   run({ events: [{ at: ago(9000), type: "graded-session", why: "project", session: "makerlab" }, ...solo("a", "ood.overerving", 3, { dir: "oefeningen/02-boek" }),
     ...solo("b", "ood.overerving", 2, { session: "makerlab" }), ...solo("c", "ood.overerving", 1, { session: "makerlab", dir: "Domain.Test" })] }, (x) =>
-    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /↑ ood\.overerving: 3x zelfstandig op 3 dagen, in 2 soorten werk/));
+    assert.match(x.p.cli("skill.mjs", ["status"]).stdout, /↑ ood\.overerving: 3x zelfstandig op 3 dagen, in 2 situaties/));
   const { distinctWorks } = await import("../core/lib.mjs");
-  assert.equal(distinctWorks(["repo:winkel", "pbi:winkel/12"]), 1, "an unknown task and a PBI of the same repo");
-  assert.equal(distinctWorks(["pbi:winkel/12", "pbi:winkel/13", null]), 2);
-  assert.equal(distinctWorks(["exercises", "repo:winkel"]), 2);
+  assert.deepEqual([...distinctWorks(["repo:winkel", "pbi:winkel/12"])], ["pbi:winkel/12"], "an unknown task and a PBI of the same repo");
+  assert.equal(distinctWorks(["pbi:winkel/12", "pbi:winkel/13", null]).size, 2);
+  assert.equal(distinctWorks(["exercises", "repo:winkel"]).size, 2);
+});
+
+test("#89 the situations of tasks: every part of a piece of work, the exercises as one, and no part next to a part says nothing", async () => {
+  const { situationsOf } = await import("../core/lib.mjs");
+  const of = (...list) => situationsOf(list.map(([work, part]) => ({ work, part }))).map((x) => (x.part ? `${x.work}#${x.part}` : x.work));
+  assert.deepEqual(of(["graded:winkel", "Users"], ["graded:winkel", "Orders"], ["graded:winkel", "users "]), ["graded:winkel#Users", "graded:winkel#Orders"], "the same name, written differently, is the same part");
+  assert.deepEqual(of(["graded:winkel"], ["graded:winkel"]), ["graded:winkel"]);
+  assert.deepEqual(of(["graded:winkel"], ["graded:winkel", "Users"]), ["graded:winkel#Users"], "from before the parts");
+  assert.deepEqual(of(["exercises"], ["exercises", "Opdracht 3"]), ["exercises"]);
+  assert.deepEqual(of(["repo:winkel", "Users"], ["pbi:winkel/12"], ["repo:winkel"]), ["repo:winkel#Users", "pbi:winkel/12"], "a known part of a project without other known work");
+  assert.deepEqual(of([null], [undefined]), []);
 });
 
 // ---------- #86: the work and its parts ----------
@@ -546,6 +557,64 @@ test("#87 a due review gives the part back to the student", () => {
     gradedPlan(x);
     assert.match(x.p.cli("skill.mjs", ["work"]).stdout, /jij bouwt: Gebruikers \(klassen-properties, herhaling\)/);
     assert.equal(decision(writeUser(x)), "deny");
+  });
+});
+
+test("#89 in the assignment: old tasks without a part count as times and days, and two parts from now on are the new situation", () => {
+  const key = (x) => `graded:${path.basename(x.p.root).toLowerCase()}`;
+  run({ files: { "Domain/Role.cs": "namespace Domain;\n", "Domain/User.cs": "namespace Domain;\n", "Domain/Loan.cs": "namespace Domain;\n", "Domain.Test/T.cs": TEST_FILE } }, (x) => {
+    assignment(x);
+    // Three times without a hint on two days, from before the harness knew the parts.
+    const before = [...solo("a", "ood.overerving", 3, { work: key(x) }), ...solo("b", "ood.overerving", 2, { work: key(x) }), ...solo("c", "ood.overerving", 2, { work: key(x) })];
+    fs.appendFileSync(path.join(x.p.state, "events.jsonl"), before.map((e) => JSON.stringify(e)).join("\n") + "\n");
+    const start = x.start();
+    assert.match(x.msg(start), /ood\.overerving L3 → L4: zonder hint 3\/3 ✓ · dagen 2\/2 ✓ · nieuwe situatie ○/);
+    x.prompt("ik ga verder");
+    x.answer('[onderdeel "Rollen" #ood.overerving "Domain/Role.cs"]\n[onderdeel "Gebruikers" #ood.overerving "Domain/User.cs"]\n[onderdeel "Uitlenen" #ood.exceptions "Domain/Loan.cs"]');
+    x.prompt("ja, klopt");
+    const build = (file, name, what) => {
+      x.write(file, `namespace Domain;\npublic class ${name}A : ${name} { public override int Max => 1; }\npublic class ${name}B : ${name} { public override int Max => 2; }\n`);
+      x.prompt(`af: ${what} #ood.overerving`);
+      const t = x.last("task");
+      x.prompt(GOOD);
+      return { t, said: x.msg(x.answer(`Klopt. [uitleg-ok ${t.tid}]`)) };
+    };
+    const one = build("Domain/Role.cs", "Role", "elke rol een eigen maximum");
+    assert.deepEqual([one.t.part, one.t.maxRung], ["Rollen", 0], "the part follows from the file");
+    assert.doesNotMatch(one.said, /Nieuwe situatie|L3 → L4/, "one known part: the older tasks may have been in the same one");
+    const two = build("Domain/User.cs", "User", "elke gebruiker een eigen maximum");
+    assert.equal(two.t.part, "Gebruikers");
+    assert.match(two.said, /Doorzetten\? ood\.overerving L3 → L4\n {2}bewijs: .*; zonder hint in Rollen, Gebruikers\n/);
+    x.prompt("ja, doorzetten");
+    assert.equal(x.skill("ood.overerving").level, "L4");
+  });
+});
+
+test("#89 without parts the harness cannot see another part: the learner and Claude hear that when only the new situation is missing", () => {
+  const files = { "Domain/Role.cs": "namespace Domain;\n", "Domain.Test/T.cs": TEST_FILE }, L3 = { "test.unit-tests": "L3" };
+  const ready = (x) => {
+    assignment(x);
+    const work = `graded:${path.basename(x.p.root).toLowerCase()}`;
+    fs.appendFileSync(path.join(x.p.state, "events.jsonl"), [...solo("a", "test.unit-tests", 3, { work }), ...solo("b", "test.unit-tests", 2, { work })].map((e) => JSON.stringify(e)).join("\n") + "\n");
+    x.start();
+  };
+  run({ levels: L3, files }, (x) => {
+    ready(x);
+    const out = RED_GREEN(x, "Rol")(() => x.write("Domain.Test/T.cs", `${TEST_FILE}    [Test]\n    public void Rol() { Assert.That(1, Is.EqualTo(1)); }\n}\n`));
+    assert.match(out, /Na je uitleg ben je er bijna: test\.unit-tests: 3x zelfstandig op 3 dag\(en\); nog twee keer zonder hint, in twee verschillende onderdelen \(of één keer in ander werk\)\. Dit werk heeft nog geen onderdelen\. Vraag Claude om ze te verdelen/);
+  });
+  run({ levels: L3, files }, (x) => {
+    ready(x);
+    x.write("Domain.Test/T.cs", `${TEST_FILE}    [Test]\n    public void Rol() { Assert.That(1, Is.EqualTo(1)); }\n}\n`);
+    const said = x.ctx(x.prompt("alle tests slagen #test.unit-tests"));
+    assert.match(said, /Na de uitleg ontbreekt alleen nog een nieuwe situatie .*Geef daar geen aparte oefening voor.*Er zijn nog geen onderdelen\. Dit is beoordeeld werk/s);
+  });
+  run({ levels: L3, files }, (x) => {
+    ready(x);
+    gradedPlan(x);
+    const out = RED_GREEN(x, "Rol")(() => x.write("Domain.Test/T.cs", `${TEST_FILE}    [Test]\n    public void Rol() { Assert.That(1, Is.EqualTo(1)); }\n}\n`));
+    assert.match(out, /Dat ziet de harnas vanzelf in je gewone werk\./);
+    assert.doesNotMatch(out, /Vraag Claude om ze te verdelen/);
   });
 });
 

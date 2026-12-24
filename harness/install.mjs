@@ -9,7 +9,7 @@
 //
 // - It first shows what will happen. It only changes files with --yes, or after "j" in an interactive terminal.
 // - Every existing file that changes is first copied to .claude/leerharnas-backup/<tijd>/.
-// - --update replaces the harness code (hooks, the diary, mastery-check and update-dashboard skills, .claude/leerharnas.md) and merges the hooks into
+// - --update replaces the harness code (hooks, the diary and update-dashboard skills, .claude/leerharnas.md) and merges the hooks into
 //   .claude/settings.json. It never replaces data (.learning/) and never your own CLAUDE.md.
 // - --update while a practice session runs in the target (a session state active in the last idleMinutes,
 //   default 20) would change the rules under that session. In a terminal it asks first; with --yes or
@@ -316,10 +316,10 @@ process.argv[1] = real;
 await import(pathToFileURL(real).href);
 `;
 }
-// The skills: the diary, the transfer task for the step to L4 (setup review §9.4), and the update of the
-// dashboard after /diary (second setup review of 11 Nov, S8). harness/skills/ is their only source:
-// the repo's own .claude/skills/update-dashboard/ points here.
-const skillTexts = ["diary", "mastery-check", "update-dashboard"].map((name) => {
+// The skills: the diary, and the update of the dashboard after /diary (second setup review of 11 Nov, S8).
+// harness/skills/ is their only source: the repo's own .claude/skills/update-dashboard/ points here. An older version also
+// had mastery-check, a separate transfer task: --update takes it away, like every file of the harness that is gone (#89).
+const skillTexts = ["diary", "update-dashboard"].map((name) => {
   const skill = localized(path.join(HARNESS, "skills", name), "SKILL");
   if (skill === null) fail("install.noSkill");
   return [name, skill];
@@ -374,9 +374,9 @@ function opencodeAgent(text) {
 function opencodeConfig() {
   const protectedEdits = [".learning/skills.json", ".learning/state/*",
     ".claude/hooks/*", ".claude/core/*", ".claude/settings.json", ".claude/settings.local.json", ".claude/leerharnas*",
-    ".claude/skills/diary/*", ".claude/skills/mastery-check/*", ".claude/skills/update-dashboard/*", ".claude/agents/demotie-analist.md",
+    ".claude/skills/diary/*", ".claude/skills/update-dashboard/*", ".claude/agents/demotie-analist.md",
     ".opencode/hooks/*", ".opencode/core/*", ".opencode/plugin/*", ".opencode/plugins/*", ".opencode/tool/*", ".opencode/tools/*", ".opencode/leerharnas*", ".opencode/opencode.json*",
-    ".opencode/skills/diary/*", ".opencode/skills/mastery-check/*", ".opencode/skills/update-dashboard/*", ".opencode/agents/demotie-analist.md",
+    ".opencode/skills/diary/*", ".opencode/skills/update-dashboard/*", ".opencode/agents/demotie-analist.md",
     "opencode.json*", "*/.config/opencode/*"];
   const cfg = {
     $schema: "https://opencode.ai/config.json",
@@ -713,8 +713,9 @@ for (const p of changes) {
     fs.writeFileSync(abs, p.content);
   }
 }
-// A folder that went from a copy to the shared code: the emptied folders of the copy go too.
-if (shared) for (const d of [".claude/core", ".claude/hooks/i18n"]) { try { if (!fs.readdirSync(inTarget(d)).length) fs.rmdirSync(inTarget(d)); } catch { /* not there */ } }
+// The folder of a file that went goes too when it is empty: a skill that no longer exists, or the copy of a folder that now
+// uses the shared code. A folder with anything of the learner in it stays (rmdir refuses it).
+for (const d of new Set(changes.filter((p) => p.action === "delete").map((p) => path.dirname(absOf(p))))) { try { fs.rmdirSync(d); } catch { /* not empty */ } }
 const now = new Date().toISOString();
 // One manifest per host, each with its own files (both hosts can share one folder and one record). A folder with the
 // shared code also keeps the hash of the code its rules and skills were written with (codeHash).

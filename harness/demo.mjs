@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Demo data for the dashboard: a made-up learner on the OOD map, exported with export.mjs.
-//   node harness/demo.mjs            writes site-src/dashboard/data/demo.nl.json and demo.en.json
+// A made-up learner on the OOD map, exported with export.mjs: for the tests of the dashboard and its pictures in the docs.
+// The dashboard itself has no demo, it only shows the learner's own data.
+//   node harness/demo.mjs            writes harness/test/data/demo.nl.json and demo.en.json
 // Deterministic (seeded), so the files only change when this script changes. Everything is made up.
 import fs from "node:fs";
 import os from "node:os";
@@ -9,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const HARNESS = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = path.join(HARNESS, "..", "site-src", "dashboard", "data");
+const OUT_DIR = path.join(HARNESS, "test", "data");
 const ANCHOR = "2026-11-10";
 
 const TEXT = {

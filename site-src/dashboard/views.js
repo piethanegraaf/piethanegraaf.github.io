@@ -34,8 +34,10 @@
       moreCards: (n, names) => `Ook verder: ${names}.`,
       path: { new: "Nieuw", stays: (stage) => `Blijft ${stage}`, open: "Nog geen niveau", within: (parent) => `onderdeel van ${parent}` },
       evidence: (n, parts) => `Je laatste ${n === 1 ? "taak" : `${n} taken`}: ${parts}.`,
+      places: (names) => `Zonder hint gelukt in ${names}.`, placesN: (w) => `Zonder hint gelukt op ${w} verschillende plekken.`,
+      place: { exercises: "de oefeningen", graded: "de opdracht", pbi: "een PBI", design: "een ontwerp", own: "eigen werk", repo: "je eigen project" },
       readyBefore: "Stond al klaar bij je vorige update.", copyLabel: "Kopieer “ja, doorzetten”", copied: "Gekopieerd", copyText: (id) => `ja, doorzetten ${id}`, copyFail: (text) => `Kopiëren lukt niet in deze browser. Typ: ${text}`,
-      paste: "Plak dit in je volgende sessie om het niveau vast te zetten.", confirmSelf: "Een nieuw niveau bevestig je altijd zelf, in een sessie.",
+      paste: "Plak dit in je volgende sessie om het niveau vast te zetten.", wait: (next) => `Of wacht: ${next}, en je kunt in één keer naar Uitbesteden.`, confirmSelf: "Een nieuw niveau bevestig je altijd zelf, in een sessie.",
       confirmed: (date) => `Bevestigd op ${date}.`, setByHand: (date) => `Met de hand gezet op ${date}.`, delegateNow: "Claude mag dit nu voor je bouwen. Jij controleert.",
       placedText: "Je eerste taak bepaalde het niveau.", supportText: "De laatste taken kostten veel hulp. Je krijgt hier weer meer hints.", nextLabel: (next) => `Volgende stap: ${next}.`,
       // The next step of a skill, as short as it can be said.
@@ -44,7 +46,10 @@
         l0: (k) => `nog ${k} ${k === 1 ? "voorbeeld" : "voorbeelden"} uitleggen en voorspellen`, l1: (k) => `nog ${k} ${k === 1 ? "gat" : "gaten"} vullen met hooguit één hint`,
         l2: (k) => `nog ${k} ${k === 1 ? "taak" : "taken"} met hooguit één hint`, l2far: "nog een paar taken met minder hulp",
         l3: (k) => `nog ${k === 1 ? "één" : k} keer zonder hint`, elsewhere: (k, where) => (k === 1 ? `nog één keer zonder hint, ${where}` : `nog ${k} keer zonder hint, waarvan één keer ${where}`),
-        otherDay: ", op een andere dag", outside: "buiten de oefeningen", otherWork: (work) => (work ? `in ander werk dan ${work}` : "in ander werk"),
+        otherDay: ", op een andere dag",
+        // Where the new situation is; like: an open part where the skill comes by.
+        outside: (like) => `buiten de oefeningen${like ? `, zoals in ${like}` : ""}`, otherPart: (than, like) => `in een ander onderdeel${like ? `, zoals ${like}` : than ? ` dan ${than}` : ""}`,
+        otherWork: (than) => `in ander werk${than ? ` dan ${than}` : ""}`, twoParts: (k, like) => `nog ${k} keer zonder hint, in ${k > 2 ? "minstens " : ""}twee onderdelen${like ? `, zoals ${like}` : ""}`,
       },
       done: "Afgerond", busy: "Nog bezig", made: "Gemaakt", nothingDone: "In deze update is geen onderdeel afgerond.", part: (n) => `Onderdeel ${n}`, byClaude: "Claude bouwde dit, jij controleerde.", namesHome: "De namen in een PBI of ontwerp blijven op je eigen computer.", allParts: (n, work) => `Alle ${n} onderdelen van ${work}`,
       moreTasks: (n) => `en nog ${n}`,
@@ -55,7 +60,7 @@
       board: "Op weg naar uitbesteden", boardHint: "De stand van nu. Wat je zelf kunt, schuift een vak door. Bij Uitbesteden bouwt Claude en controleer jij.",
       lastHelp: (skill, date) => (skill ? `Laatste hulp: ${skill}, ${date}` : `Laatste hulp op ${date}`), builtN: (n) => `${n} keer door Claude gebouwd`,
       emptyColumn: "Nog leeg.", emptyClose: (n, w) => (n === 1 ? "Eén vaardigheid is er nog één taak vandaan." : `${cap(w)} vaardigheden zijn er nog één taak vandaan.`),
-      emptyHow: "Een vaardigheid komt hier als je haar drie keer zonder hint hebt toegepast, op twee dagen en in twee soorten werk.",
+      emptyHow: "Een vaardigheid komt hier na drie keer zonder hint, op twee dagen en in twee onderdelen of soorten werk. De harnas ziet dat vanzelf in je gewone werk.",
       gradedOne: (work) => `In ${work} geeft Claude alleen hints, omdat het beoordeeld wordt. Uitbesteden kan daar per vaardigheid, als je docent het goedkeurt.`, gradedTwo: (work, skills) => `Ook in ${work}, voor wat je docent goedkeurde: ${skills}.`, gradedZero: (work) => `In ${work} geeft Claude geen hulp (AI-niveau 0).`,
       none: (n) => (n === 1 ? "1 vaardigheid heeft nog geen taak." : `${n} vaardigheden hebben nog geen taak.`), show: "Toon ze", hide: "Verberg ze",
       // For teachers.
@@ -89,8 +94,10 @@
       moreCards: (n, names) => `Also further: ${names}.`,
       path: { new: "New", stays: (stage) => `Stays at ${stage}`, open: "No level yet", within: (parent) => `part of ${parent}` },
       evidence: (n, parts) => `Your last ${n === 1 ? "task" : `${n} tasks`}: ${parts}.`,
+      places: (names) => `It worked without a hint in ${names}.`, placesN: (w) => `It worked without a hint in ${w} different places.`,
+      place: { exercises: "the exercises", graded: "the assignment", pbi: "a backlog item", design: "a design", own: "own work", repo: "your own project" },
       readyBefore: "It was already ready at your previous update.", copyLabel: "Copy “yes, promote”", copied: "Copied", copyText: (id) => `yes, promote ${id}`, copyFail: (text) => `Copying does not work in this browser. Type: ${text}`,
-      paste: "Paste this in your next session to confirm the level.", confirmSelf: "You always confirm a new level yourself, in a session.",
+      paste: "Paste this in your next session to confirm the level.", wait: (next) => `Or wait: ${next}, and you can go to Delegate in one go.`, confirmSelf: "You always confirm a new level yourself, in a session.",
       confirmed: (date) => `Confirmed on ${date}.`, setByHand: (date) => `Set by hand on ${date}.`, delegateNow: "Claude may build this for you now. You check it.",
       placedText: "Your first task set the level.", supportText: "The last tasks took a lot of help. You get more hints here again.", nextLabel: (next) => `Next step: ${next}.`,
       next: {
@@ -98,7 +105,9 @@
         l0: (k) => `explain and predict ${k} more ${k === 1 ? "example" : "examples"}`, l1: (k) => `fill ${k} more ${k === 1 ? "gap" : "gaps"} with at most one hint`,
         l2: (k) => `${k} more ${k === 1 ? "task" : "tasks"} with at most one hint`, l2far: "a few more tasks with less help",
         l3: (k) => (k === 1 ? "once more without a hint" : `${k} more times without a hint`), elsewhere: (k, where) => (k === 1 ? `once more without a hint, ${where}` : `${k} more times without a hint, once ${where}`),
-        otherDay: ", on another day", outside: "outside the exercises", otherWork: (work) => (work ? `in other work than ${work}` : "in other work"),
+        otherDay: ", on another day",
+        outside: (like) => `outside the exercises${like ? `, such as in ${like}` : ""}`, otherPart: (than, like) => `in another part${like ? `, such as ${like}` : than ? ` than ${than}` : ""}`,
+        otherWork: (than) => `in other work${than ? ` than ${than}` : ""}`, twoParts: (k, like) => `${k} more times without a hint, in ${k > 2 ? "at least " : ""}two parts${like ? `, such as ${like}` : ""}`,
       },
       done: "Finished", busy: "In progress", made: "Done", nothingDone: "No part was finished in this update.", part: (n) => `Part ${n}`, byClaude: "Claude built this, you checked it.", namesHome: "The names in a backlog item or design stay on your own computer.", allParts: (n, work) => `All ${n} parts of ${work}`,
       moreTasks: (n) => `and ${n} more`,
@@ -109,7 +118,7 @@
       board: "On the way to delegating", boardHint: "How things stand now. What you can do yourself moves one column on. Under Delegate, Claude builds and you check.",
       lastHelp: (skill, date) => (skill ? `Last help: ${skill}, ${date}` : `Last help on ${date}`), builtN: (n) => (n === 1 ? "built once by Claude" : `built ${n} times by Claude`),
       emptyColumn: "Still empty.", emptyClose: (n, w) => (n === 1 ? "One skill is one task away." : `${cap(w)} skills are one task away.`),
-      emptyHow: "A skill gets here once you have used it three times without a hint, on two days and in two kinds of work.",
+      emptyHow: "A skill gets here after three times without a hint, on two days and in two parts or kinds of work. The harness sees that by itself in your ordinary work.",
       gradedOne: (work) => `In ${work} Claude only gives hints, because it is graded. You can delegate a skill there once your teacher approves it.`, gradedTwo: (work, skills) => `Also in ${work}, for what your teacher approved: ${skills}.`, gradedZero: (work) => `In ${work} Claude gives no help (AI level 0).`,
       none: (n) => (n === 1 ? "1 skill has no task yet." : `${n} skills have no task yet.`), show: "Show them", hide: "Hide them",
       progress: (course) => (course ? `Progress in ${course}` : "Progress"), period: (from, to, tasks) => `${from} to ${to}, ${tasks}. A task only counts once the student explains in their own words why the solution works.`,
@@ -136,6 +145,8 @@
     const workName = (w) => (w ? both(w.title) ?? W.kind[w.kind] ?? null : null);
     const inWork = (w) => (w?.kind !== "exercises" && w?.title ? W.inTitle(both(w.title)) : W.inKind[w?.kind] ?? "");
     const partName = (p) => both(p.name) ?? W.part(p.n);
+    // The name of a situation: a part, or the work. null: the name of that part stays at home.
+    const placeName = (x) => (x.part !== null ? both(x.work.parts?.[x.part]?.name) : x.work.kind === "exercises" ? W.place.exercises : both(x.work.title) ?? W.place[x.work.kind] ?? null);
     const word = (n) => W.num[n] ?? String(n);
     function taskName(x) {
       const own = both(model.history?.tasks?.[x.id]);
@@ -163,10 +174,10 @@
       return node;
     };
     const section = (id, title, cls, ...kids) => el("section", { class: cls, "aria-labelledby": `${id}-h` }, el("h2", { id: `${id}-h`, text: title }), kids);
-    return { W, el, both, byId, skillName, workName, inWork, partName, word, taskName, day, time, short, range, inWords, dots, legend, bar, section };
+    return { W, el, both, byId, skillName, workName, inWork, partName, placeName, word, taskName, day, time, short, range, inWords, dots, legend, bar, section };
   }
 
-  // The next step in words: "nog één keer zonder hint, buiten de oefeningen".
+  // The next step in words: "nog één keer zonder hint, in een ander onderdeel, zoals Gebruikers".
   function nextText(h, model, item) {
     const { W } = h, N = W.next, st = item.step;
     if (!st) return null;
@@ -177,11 +188,17 @@
     const left = Math.max(1, st.need - st.have);
     if (st.to === "L1") return N.l0(left);
     if (st.to === "L2") return N.l1(left);
-    if (st.transfer) return N.l3(left) + (st.days < 2 ? N.otherDay : "");
-    // One of them has to be in other work than where the skill was used without a hint so far.
-    const seen = [...new Map(item.window.filter((x) => M().evidenceBucket(x) === "solo").map((x) => model.workOf(x)).filter(Boolean).map((w) => [w.id, w])).values()];
-    const where = seen.length === 1 && seen[0].kind === "exercises" ? N.outside : N.otherWork(seen.length === 1 ? h.both(seen[0].title) : null);
-    return N.elsewhere(Math.max(1, 3 - st.solo), where);
+    return soloText(h, model, item, st);
+  }
+  // What L4 still takes: how many times without a hint, and where.
+  function soloText(h, model, item, st) {
+    const { W } = h, N = W.next;
+    // The day only matters while the tasks without a hint are all of the day of this update.
+    const day = st.days === 1 && st.more === 1 && item.window.some((x) => M().evidenceBucket(x) === "solo" && String(x.at).slice(0, 10) === (item.today ?? model.today)) ? N.otherDay : "";
+    if (!st.fresh) return N.l3(st.more) + day;
+    const like = (item.ahead ?? []).map(h.placeName).filter(Boolean), one = st.situations[0];
+    if (st.where === "parts") return N.twoParts(st.more, like.length > 1 ? list(like.slice(0, 2), W.and) : null);
+    return N.elsewhere(st.more, st.where === "outside" ? N.outside(like[0]) : st.where === "part" ? N.otherPart(h.placeName(one), like[0]) : N.otherWork(h.both(one.work.title))) + day;
   }
 
   // ---------- Voor mij ----------
@@ -206,7 +223,7 @@
     const lastDay = () => { const u = updates[state.at], x = [...u.tasks, ...u.built].map((o) => o.at).sort().pop(); return x ? M().localDay(x) : null; };
     function draw() {
       const u = updates[state.at];
-      const cards = M().cardsOf(data, model.tasks, u);
+      const cards = M().cardsOf(data, model.tasks, u, model.workOf);
       older.disabled = state.at === 0;
       newer.disabled = state.at === updates.length - 1;
       head.replaceChildren(el("h1", { text: headline(h, u, cards) }), el("p", { text: subline(h, u) }));
@@ -258,12 +275,17 @@
     const stage = (l) => (STAGE[c.from] === STAGE[c.to] ? ctx.levelName(l) : W.stage[STAGE[l]]);
     const path = c.type === "placed" ? `${W.path.new} → ${W.stage[STAGE[c.to]]}` : c.type === "stay" ? (c.pending ? W.path.open : W.path.stays(W.stage[STAGE[c.to]])) : `${stage(c.from)} → ${stage(c.to)}`;
     const keys = c.dots.map(M().evidenceBucket);
-    const proof = keys.length ? W.evidence(keys.length, h.inWords(keys)) : null;
-    const next = nextText(h, model, { step: c.step, window: c.dots });
+    // To L4 also where it worked: that a new situation came by is checked off by the harness itself (#89).
+    const names = [...new Set(c.places.map((x) => h.placeName(x) ?? W.place[x.work.kind]))];
+    const where = c.places.length < 2 ? null : names.length === c.places.length ? W.places(list(names, W.and)) : W.placesN(h.word(c.places.length));
+    const proof = keys.length ? [W.evidence(keys.length, h.inWords(keys)), where].filter(Boolean).join(" ") : null;
+    const next = nextText(h, model, { step: c.step, window: c.dots, ahead: c.ahead, today: c.today });
     const open = ["placed", "stay"].includes(c.type) ? M().openDots(c.step) : 0;
     const step = next && !c.step?.met && c.step?.kind !== "maintain" ? W.nextLabel(next) : null;
     const when = c.at ? h.day(c.at) : null, hist = (s.history ?? []).find((x) => x.changedAt === c.at);
     const text = { ready: [c.isNew ? null : W.readyBefore, proof], up: [hist?.kind === "manual" ? W.setByHand(when) : W.confirmed(when), proof], placed: [W.placedText, proof], support: [W.supportText], stay: [proof] }[c.type].filter(Boolean).join(" ");
+    // To L3 while only a new situation is missing for L4: waiting is quicker, because the count for L4 starts again there.
+    const wait = c.type === "ready" && c.confirm && c.step.wait ? W.wait(soloText(h, model, { window: c.dots, ahead: c.ahead, today: c.today }, c.step.wait)) : null;
     const note = c.type === "ready" ? (c.confirm ? W.paste : W.confirmSelf) : c.type === "up" && c.to === "L4" ? W.delegateNow : step;
     const noteNode = note ? el("span", { class: "soft", "aria-live": "polite", text: note }) : null;
     const copy = c.type === "ready" && c.confirm ? el("button", { type: "button", class: "btn cta", text: W.copyLabel, onclick: async (e) => {
@@ -274,7 +296,8 @@
       el("div", {}, el("h3", { text: cap(skillName(s.id)) }), el("p", { class: "path" }, path, parent ? `, ${W.path.within(skillName(parent.id))}` : null)),
       text ? el("p", { text }) : null,
       keys.length || open ? h.dots(keys, open, "big") : null,
-      copy || noteNode ? el("div", { class: "foot-l" }, copy, noteNode) : null);
+      copy || noteNode ? el("div", { class: "foot-l" }, copy, noteNode) : null,
+      wait ? el("p", { class: "soft", text: wait }) : null);
   }
 
   function doneKids(ctx, h, model, u) {

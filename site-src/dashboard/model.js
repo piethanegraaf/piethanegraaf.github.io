@@ -2,7 +2,7 @@
 // and no sentences here: views.js draws it. harness/test/dashboard-model.test.mjs tests this file on made-up data and on the
 // real export.
 //
-// data      data/progress.json (or the demo). Older exports without works, parts and update moments work too.
+// data      data/progress.json. Older exports without works, parts and update moments work too.
 // history   data/history.json, only for the real data: readable names, parts and moments from before the harness kept
 //           those itself. It is ignored when it does not belong to this data.
 (function (root) {
@@ -13,6 +13,7 @@
   const localDay = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? String(iso).slice(0, 10) : d.toLocaleDateString("sv-SE"); };
   const slug = (s) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const byTime = (a, b) => String(a.at).localeCompare(String(b.at));
+  const dayOf = (iso) => String(iso ?? "").slice(0, 10); // as the harness counts days
 
   // How much help a whole task cost: "solo" (rung 0), "hint" (1-2) or "help" (3-5); "pending" and "skipped" do not count.
   const bucketOf = (x) => (x.lapsed ? "skipped" : !x.explained ? "pending" : (x.maxRung || 0) === 0 ? "solo" : x.maxRung <= 2 ? "hint" : "help");
@@ -30,8 +31,9 @@
     for (const w of data.works ?? []) {
       const old = used.has(w.kind) ? null : (history?.works ?? []).find((o) => o.kind === w.kind);
       used.add(w.kind);
-      const delegated = Array.isArray(w.delegated) ? w.delegated : []; // graded work: what the teacher approved for Claude
-      out.set(w.id, old ? { id: `h-${w.kind}`, kind: w.kind, title: old.title, delegated } : { id: w.id, kind: w.kind, title: w.title ?? null, delegated });
+      // delegated: graded work, what the teacher approved for Claude. repo and parts: for the situations a skill was used in.
+      const more = { delegated: Array.isArray(w.delegated) ? w.delegated : [], repo: w.repo ?? null, parts: w.parts ?? [] };
+      out.set(w.id, old ? { id: `h-${w.kind}`, kind: w.kind, title: old.title, ...more } : { id: w.id, kind: w.kind, title: w.title ?? null, ...more });
     }
     return out;
   }
@@ -55,6 +57,7 @@
     for (const w of data.works ?? []) {
       const work = works.get(w.id);
       (w.parts ?? []).forEach((p, i) => {
+        if (p.state === "gone") return; // no longer in the division; it only counts as a situation (next-step.js)
         const own = tasks.filter((x) => x.work === w.id && x.part === i);
         const built = (data.delegated ?? []).filter((x) => x.work === w.id && x.part === i);
         const same = p.name ? out.find((o) => o.work.id === work.id && slug(o.name?.nl) === slug(p.name)) : null;
@@ -96,14 +99,20 @@
       windowSince: last ? last.t : null, placementTask: last?.placement ? last.task ?? null : null };
   }
   const familyOf = (data, s) => new Set(s.parent ? [s.id] : [s.id, ...data.skills.filter((m) => m.parent === s.id).map((m) => m.id)]);
-  // { skill, step, window } at a moment; without a moment: as the export says it.
-  function standOf(data, s, tasks, at = null) {
+  // { skill, step, window } at a moment; without a moment: as the export says it. workOf: the work of a task, older ones too.
+  function standOf(data, s, tasks, at = null, workOf = undefined) {
     const skill = at ? skillAt(s, at) : s;
     if (!skill) return null;
     const known = at ? tasks.filter((x) => x.at <= at && (!x.explained || (x.explainedAt ?? x.at) <= at)) : tasks;
     const family = familyOf(data, s);
-    const step = NS().nextStep(skill, { tasks: known, transfers: (data.transfers ?? []).filter((x) => !at || x.at <= at), works: data.works ?? [], family, target: data.settings?.targetSuccess ?? 0.85 });
+    const step = NS().nextStep(skill, { tasks: known, works: data.works ?? [], workOf, family, target: data.settings?.targetSuccess ?? 0.85 });
     return { skill, step, window: NS().windowOf(skill, known, family) };
+  }
+  // The open parts of the work of now where this skill comes by: there the next situation is, without a separate exercise.
+  function aheadOf(data, s, step, tasks, workOf) {
+    const now = tasks.length && workOf ? workOf(tasks[tasks.length - 1]) : null, family = familyOf(data, s);
+    return (now?.parts ?? []).map((p, part) => ({ p, work: now, part })).filter(({ p, part }) => p.state === "open" && (p.skills ?? []).some((id) => family.has(id))
+      && !(step?.situations ?? step?.wait?.situations ?? []).some((x) => x.work.id === now.id && x.part === part));
   }
 
   // ---------- Updates: what is new since the previous one ----------
@@ -122,7 +131,7 @@
     const skills = data.skills.filter((s) => s.kind !== "zone");
     const moments = momentsOf(data, history);
     const last = moments[moments.length - 1]?.at;
-    const readyAt = (at) => new Map(skills.map((s) => [s.id, standOf(data, s, tasks, at === last ? null : at)]).filter(([, x]) => x?.step?.met));
+    const readyAt = (at) => new Map(skills.map((s) => [s.id, standOf(data, s, tasks, at === last ? null : at, work)]).filter(([, x]) => x?.step?.met));
     const out = [];
     moments.forEach((m, i) => {
       const { at } = m, prev = i ? moments[i - 1] : null;
@@ -142,17 +151,17 @@
     out.forEach((u, i) => {
       u.last = i === out.length - 1;
       const now = readyAt(u.last ? last : u.at), before = u.prev ? readyAt(u.prev) : new Map();
-      u.ready = [...now].filter(([id]) => u.last || !before.has(id)).map(([id, x]) => ({ s: skills.find((s) => s.id === id), step: x.step, window: x.window, isNew: !before.has(id) }));
+      u.ready = [...now].filter(([id]) => u.last || !before.has(id)).map(([id, x]) => ({ s: skills.find((s) => s.id === id), from: x.skill.level, step: x.step, window: x.window, isNew: !before.has(id) }));
     });
     return out;
   }
 
   // The cards of an update: what went up, what can be confirmed, what was new, and extra support. Without any of these: the
   // skill that was practised most.
-  function cardsOf(data, tasks, u) {
+  function cardsOf(data, tasks, u, workOf = undefined) {
     const cards = [];
     const before = (t) => new Date(Date.parse(t) - 1).toISOString();
-    const now = (s) => standOf(data, s, tasks, u.last ? null : u.at);
+    const now = (s) => standOf(data, s, tasks, u.last ? null : u.at, workOf);
     for (const { s, h } of u.ups) {
       const after = now(s);
       cards.push(h.placement ? { type: "placed", skill: s, from: null, to: h.to, dots: after?.window ?? [], step: after?.step ?? null }
@@ -161,7 +170,7 @@
     for (const r of u.ready) {
       const same = cards.find((c) => c.skill.id === r.s.id);
       if (same) cards.splice(cards.indexOf(same), 1);
-      cards.push({ type: "ready", skill: r.s, from: LEVELS[LEVELS.indexOf(r.step.to) - 1], to: r.step.to, dots: r.window, step: r.step, isNew: r.isNew, confirm: u.last });
+      cards.push({ type: "ready", skill: r.s, from: r.from, to: r.step.to, dots: r.window, step: r.step, isNew: r.isNew, confirm: u.last });
     }
     for (const { s, h } of u.support) {
       const after = now(s);
@@ -175,6 +184,13 @@
       const after = s ? now(s) : null;
       if (after) cards.push({ type: "stay", skill: s, from: null, to: after.skill.level, pending: after.skill.placement === "pending", dots: after.window, step: after.step });
     }
+    // Where the next situation is, and for L4 the situations it worked in without a hint: what the harness checked off.
+    const byId = workOf ?? ((x) => (data.works ?? []).find((w) => w.id === x.work) ?? null);
+    for (const c of cards) {
+      c.ahead = aheadOf(data, c.skill, c.step, tasks, workOf);
+      c.today = dayOf(u.at);
+      c.places = c.to === "L4" ? NS().situationsOf(c.dots.filter((x) => evidenceBucket(x) === "solo"), byId) : [];
+    }
     const order = { up: 0, ready: 1, placed: 2, support: 3, stay: 4 };
     return cards.sort((a, b) => order[a.type] - order[b.type]);
   }
@@ -182,24 +198,24 @@
   function openDots(step) {
     if (!step || step.met) return 0;
     if (step.kind === "rate") return step.more || 0;
-    return step.kind === "count" ? Math.max(1, step.need - step.have) : 0;
+    return step.kind === "count" ? step.more ?? Math.max(1, step.need - step.have) : 0;
   }
 
   // ---------- The board: what the learner builds up, does alone and can leave to Claude ----------
-  const missing = (st) => (!st ? 99 : st.met ? 0 : st.kind === "rate" ? st.more || 9 : st.kind === "count" ? Math.max(1, st.need - st.have) : 50);
-  function boardOf(data, tasks) {
+  const missing = (st) => (!st ? 99 : st.met ? 0 : st.kind === "rate" ? st.more || 9 : st.kind === "count" ? st.more ?? Math.max(1, st.need - st.have) : 50);
+  function boardOf(data, tasks, workOf) {
     const now = String(data.exportedAt ?? data.generatedAt ?? "");
     const today = localDay(now);
     const out = { build: [], solo: [], delegate: [], none: [] };
     for (const s of data.skills.filter((x) => x.kind !== "zone" && !x.parent)) {
       const family = familyOf(data, s);
       if (s.placement === "pending") { out.none.push(s); continue; }
-      const { step, window } = standOf(data, s, tasks);
+      const { step, window } = standOf(data, s, tasks, null, workOf);
       const due = s.level === "L4" && Boolean(s.nextReview) && s.nextReview <= today;
       // The last help about this skill or one of its microskills in the last three weeks: where to practise.
       const help = [...(data.conceptHelp ?? []).filter((x) => family.has(x.skill) && x.rung >= 2), ...tasks.filter((x) => family.has(x.skill) && NS().rungOf(x) >= 2)]
         .filter((x) => Date.parse(now) - Date.parse(x.at) < 21 * DAY).sort(byTime).pop() ?? null;
-      const item = { s, step, window, due, help: help ? { skill: help.skill, at: help.at } : null, missing: missing(step),
+      const item = { s, step, window, due, ahead: aheadOf(data, s, step, tasks, workOf), help: help ? { skill: help.skill, at: help.at } : null, missing: missing(step),
         built: (data.delegated ?? []).filter((x) => x.skill === s.id || (x.skills ?? []).includes(s.id)).length };
       if (s.level === "L4" && !due) out.delegate.push(item);
       else if (s.level === "L4" || s.level === "L3") out.solo.push(item);
@@ -207,7 +223,7 @@
     }
     for (const k of ["build", "solo", "delegate"]) out[k].sort((a, b) => a.missing - b.missing || b.window.length - a.window.length || a.s.id.localeCompare(b.s.id));
     // The closest to leaving to Claude: on L3 and one task away.
-    out.closest = out.solo.filter((x) => x.step?.to === "L4" && x.missing <= 1);
+    out.closest = out.solo.filter((x) => x.step?.to === "L4" && x.missing === 1);
     return out;
   }
 
@@ -298,7 +314,7 @@
     const parts = partsOf(data, h, tasks, works);
     const days = daysOf(tasks, data.delegated ?? []);
     return { history: h, tasks, works, parts, updates: updatesOf(data, h, tasks, parts, work, works), days, stretches: stretchesOf(days, work, works), weeks: weeksOf(days), compare: compareOf(tasks, work),
-      board: boardOf(data, tasks), workOf: work, graded: gradedOf(parts, works), aiLevel: data.graded?.aiLevel ?? 1 };
+      board: boardOf(data, tasks, work), workOf: work, graded: gradedOf(parts, works), aiLevel: data.graded?.aiLevel ?? 1, today: dayOf(data.exportedAt ?? data.generatedAt) };
   }
 
   root.LearnModel = { build, bucketOf, evidenceBucket, cardsOf, openDots, standOf, skillAt, readable, sentenceOf, momentsOf, localDay, count };

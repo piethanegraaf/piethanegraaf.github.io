@@ -21,7 +21,7 @@ const family = (s) => new Set(s.parent ? [s.id] : [s.id, ...out.skills.filter((m
 
 const rows = out.skills.filter((s) => s.kind !== "zone").map((s) => {
   const advice = lib.promotionAdvice(data, lib.findSkill(data, s.id));
-  const step = nextStep(s, { tasks: out.tasks.filter((x) => !x.void), transfers: out.transfers, works: out.works, family: family(s), target: out.settings.targetSuccess });
-  return { id: s.id, level: s.level, harness: advice ? advice.dir : null, step };
+  const step = nextStep(s, { tasks: out.tasks.filter((x) => !x.void), works: out.works, family: family(s), target: out.settings.targetSuccess });
+  return { id: s.id, level: s.level, harness: advice ? advice.dir : null, to: advice?.to ?? null, wait: Boolean(advice?.next), step };
 });
 process.stdout.write(JSON.stringify(rows));

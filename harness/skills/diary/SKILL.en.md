@@ -27,7 +27,7 @@ Goal: self-regulation (plan → execution → reflection). The learner writes th
      - `deny`, `override`, `override-used`: what the guard did.
      - `review`, `level`, `micro-add`, `setting`: reviews, level changes, new microskills, settings.
      - Promotion: `promotion-offered` (the harness made a proposal, with `from` and `to`), `promotion-confirmed` and a `level` with `by: learner` and `via: voorstel` (the learner said "yes, promote"), `promotion-declined` (the learner said no). Name a promoted skill concretely, with the evidence.
-     - The transfer task (`/mastery-check`): `transfer-start`, `transfer-passed`, or `transfer-failed` (with `why`: `help` when there was a hint, `claude` when Claude judged it not passed).
+     - `new-situation`: a skill at L3 also worked without a hint in a new situation, such as another part. That step to L4 is checked off; name it with what went well.
      - Done automatically by the harness, mention it separately: `placement` (level of a new skill after its first task), `level` with `auto: true` (automatic demotion; `by` says by whom: harness, demotion analyst or backstop), `micro-add` with `auto: true` and `task-retag` (the analyst linked tasks to a microskill), `demotion-verdict` (the analyst's verdict, with reason). If it says `doubt: true`, note "the analyst was in doubt".
      - `review` with `auto: true`: the outcome of an L4 review, from normal work. `review-due`: the review came by.
      - The work (#86): `work-set` and `work-closed` (what the learner worked on), `parts-confirmed` (the division), `part-done` (a part finished). A `task` can have `part` (the part) and `uses` (other skills in the same task, with their rung); `use-explained` says that the explanation covered them too.

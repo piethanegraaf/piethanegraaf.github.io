@@ -225,8 +225,6 @@ export const idsIn = (text) => [...String(text ?? "").matchAll(/#([\w.-]+)/g)].m
 // Help from the gray zone of graded work in the chat (24 Dec 2026): [grijs hand.translate], [gray order.outline]. The
 // id of a rule under Organise or Manual work, with or without "graded."; the Stop hook gives it a row in the AI-use log.
 export const GRAY_MARK = /\[(?:grijs|gray|grey)\s+(?:graded\.)?((?:order|hand)\.[a-z][a-z-]{1,40})\]/gi;
-// The transfer task of /mastery-check (§9.4): start, passed or not passed, with the skill id.
-export const TRANSFER_MARK = /\[transfer-(start|ok|nee|no) ([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*)\]/gi;
 // A check question at the end of a session (review of 13 Nov, night, #58b): [controlevraag <id> goed|half|open]
 // or [check-question <id> right|half|open]. The id is a skill id; the hook logs the result as an event.
 export const CHECK_MARK = /\[(?:controlevraag|check-question)\s+#?([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\s+(goed|right|half|open)\]/gi;

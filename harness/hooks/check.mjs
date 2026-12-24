@@ -326,7 +326,11 @@ if (newlyGreen.length) {
   const adv = levelAdvice(data, skill, { assume: [task.tid] });
   const parent = isMicro(skill) ? findSkill(data, skill.parent) : null;
   if (adv?.dir === "up") console.log("  " + t("check.signal", { text: adv.text, id: adv.id, from: adv.from, to: adv.to }));
-  else if (adv?.dir === "transfer") console.log("  " + t("check.transfer", { text: adv.text, show: adv.show }));
+  else if (adv?.dir === "transfer") {
+    // Without parts the harness cannot see that the skill worked in another part of this work (#89).
+    const w = currentWork(data, { dir: relDir });
+    console.log("  " + t("check.almost", { text: adv.text, how: t(w.kind === "exercise" || (w.item?.parts ?? []).length ? "check.almost.seen" : "check.almost.divide") }));
+  }
   else {
     const lines = [skill, parent].map((s) => progressLine(progressOf(data, s, { assume: [task.tid] }))).filter(Boolean);
     const stt = taskStats(skill.id, 10, isMicro(skill) ? null : data);
