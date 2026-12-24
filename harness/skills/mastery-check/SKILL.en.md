@@ -1,17 +1,19 @@
 ---
 name: mastery-check
-description: Transfer task for the step to L4 (or a jump from L2 to L4). Use this when the learner types /mastery-check <id>, or when the harness says that only the transfer task is missing. The learner solves a new exercise in another domain, without help, and then explains the design.
+description: Transfer task for the step to L4 (or a jump from L2 to L4). Use this when the learner types /mastery-check <id>, or when the harness says that only other work or the transfer task is missing and the learner does not want to wait for other work. The learner solves a new exercise in another domain, without help, and then explains the design.
 ---
 
 # Transfer task (mastery-check)
 
-Goal: show that the skill also works **outside the exercises you already know** (transfer), and that you can defend the design. "3× independent" in exercises that look alike overestimates mastery. That is why the transfer task is the last step to L4 (P6 in the literature review).
+Goal: show that the skill also works **outside the exercises you already know** (transfer), and that you can defend the design. "3× independent" in exercises that look alike overestimates mastery. That is why L4 asks that the skill works without a hint in two kinds of work (P6 in the literature review).
+
+When that happens by itself, for example in the exercises and in an assignment or backlog item, the transfer task is not needed (#85). This skill is for when there is no such other work.
 
 The harness tracks the transfer task with markers. The Stop hook processes them; never make them up without the steps below.
 
 ## Steps
 
-1. **Check that it is possible.** Run `node .claude/hooks/skill.mjs status` (allowed). The skill `<id>` is at L2 or L3, and the promotion signals say that only the transfer task is missing. If not, say so honestly and stop.
+1. **Check that it is possible.** Run `node .claude/hooks/skill.mjs status` (allowed). The skill `<id>` is at L2 or L3, and the promotion signals say that only other work or the transfer task is missing. If not, say so honestly and stop.
    - The transfer task counts as one of the three times without a hint, and its day as a day. When the signal says "on another day", and today is the day of those tasks, say that L4 then needs one more task without a hint on another day. The learner decides whether to do it now.
 2. **Start.** Put `[transfer-start <id>]` literally in your answer. From now on:
    - **no hints, no code, no lead** (rung fixed at 0);

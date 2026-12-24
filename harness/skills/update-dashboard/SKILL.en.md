@@ -28,6 +28,7 @@ The shell may start in another folder at every command (in a practice session: t
    - **3b. New:** the branch is `dashboard-YYYY-MM-DD` (today); is that name taken, locally or on `origin` (`git -C "<repo>" branch -a --list "*dashboard-YYYY-MM-DD*"`), add `-2`, `-3`, and so on. `git -C "<repo>" worktree add --no-track -b <branch> <path> origin/main`.
    - Run every next command in the worktree.
 4. **Preview:** `node harness/export.mjs "<folder>" --dry-run`. Show the user what is filtered and how many texts have no translation yet. Does the folder have no `.learning/private.json`? Say so, and ask whether to go on.
+   - Of a backlog item, a design or own work no names, task names and explanations go along, only figures. The diary does go along in full: if it names a customer, product or colleague, have the user put that in `.learning/private.json` first.
    - In a practice session the guard allows this program on purpose: it is the only one that may write `.learning/state/last-export.json` there (a moment and three totals). Never give it `--out`.
 5. **Export:** `node harness/export.mjs "<folder>"`.
    - Exit code 0: go to step 7.
@@ -48,14 +49,14 @@ The shell may start in another folder at every command (in a practice session: t
    - `git push -u origin <branch>`. Does a hook refuse the push? Show it and stop; never use `--no-verify`.
    - **New branch:** `gh pr create --repo <origin-repo> --base main --head <branch>` with a title like the commit, and a body with what changed, the checks you ran, and the translations to look at. **Open pull request:** say that it got a new commit, with its URL.
    - `git -C "<repo>" worktree remove <path>`. Does git refuse (changes left)? Show them and ask; do not force it. The branch stays on GitHub.
-   - Give the user the URL of the pull request. Never merge it.
+   - Give the user the URL of the pull request. Never merge it. Add that after the merge the dashboard opens on this update ("For me"), and that teachers have a view of their own (`?view=teacher`).
 
 ## Translating
 
 - **Faithful:** the same meaning, tone and length. Do not correct, improve, summarize or add anything. A short, informal reflection stays short and informal. Translate what was meant: a typo does not need to be copied.
 - **The learner's own words:** explanations (`task.explanation`) and reflections (`diary.reflection.*`) keep the learner's voice. The dashboard marks every translation and shows the original next to it.
 - **Unchanged:** code, identifiers and test names, skill ids (such as `cs.basis`), levels (L0-L4), compiler codes (such as CS0161), numbers, dates, times and placeholders in square brackets (such as `[privé]`).
-- **The dashboard's words:** trede = rung, vaardigheid = skill, microvaardigheid = microskill, uitleg = explanation, herhaling = review, doorstroom = promotion, terugval = relapse, opdracht = exercise, dagboek = diary, plaatsing = placement, zelfvertrouwen = confidence, kalibratie = calibration, (leer)harnas = (learning) harness, overgeslagen = skipped.
+- **The dashboard's words:** trede = rung, vaardigheid = skill, microvaardigheid = microskill, uitleg = explanation, herhaling = review, doorstroom = promotion, terugval = relapse, opdracht = exercise, dagboek = diary, plaatsing = placement, onderdeel = part, uitbesteden = leave to Claude, zelfvertrouwen = confidence, kalibratie = calibration, (leer)harnas = (learning) harness, overgeslagen = skipped.
 - **Consistent:** look at how the earlier translations in `progress.json` render the same phrase, and keep to that.
 - **Unclear text:** translate it as literally as you can, never invent context, and name it in step 8.
 - Only fill in the todo file. Never edit `progress.json` by hand: the export writes it, with the privacy filters.

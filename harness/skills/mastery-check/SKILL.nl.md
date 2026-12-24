@@ -1,17 +1,19 @@
 ---
 name: mastery-check
-description: Transfertaak voor de stap naar L4 (of een sprong van L2 naar L4). Gebruik dit als de student /mastery-check <id> typt, of als de harnas meldt dat alleen de transfertaak nog ontbreekt. De student maakt een nieuwe opdracht in een ander domein, zonder hulp, en legt daarna het ontwerp uit.
+description: Transfertaak voor de stap naar L4 (of een sprong van L2 naar L4). Gebruik dit als de student /mastery-check <id> typt, of als de harnas meldt dat alleen ander werk of de transfertaak nog ontbreekt en de student niet op ander werk wil wachten. De student maakt een nieuwe opdracht in een ander domein, zonder hulp, en legt daarna het ontwerp uit.
 ---
 
 # Transfertaak (mastery-check)
 
-Doel: laten zien dat de vaardigheid ook werkt **buiten de opdrachten die je al kent** (transfer), en dat je het ontwerp kunt verdedigen. "3× zelfstandig gelukt" in opdrachten die op elkaar lijken, overschat de beheersing. Daarom is de transfertaak de laatste stap naar L4 (P6 in het literatuuroverzicht).
+Doel: laten zien dat de vaardigheid ook werkt **buiten de opdrachten die je al kent** (transfer), en dat je het ontwerp kunt verdedigen. "3× zelfstandig gelukt" in opdrachten die op elkaar lijken, overschat de beheersing. Daarom vraagt L4 dat de vaardigheid in twee soorten werk zonder hint lukt (P6 in het literatuuroverzicht).
+
+Gebeurt dat vanzelf, bijvoorbeeld in de oefeningen én in een opdracht of PBI, dan is de transfertaak niet nodig (#85). Deze skill is voor als dat andere werk er niet is.
 
 De harnas houdt de transfertaak bij met markers. Die verwerkt de Stop-hook; verzin ze nooit zonder de stappen hieronder.
 
 ## Stappen
 
-1. **Controleer of het kan.** Draai `node .claude/hooks/skill.mjs status` (mag). De vaardigheid `<id>` staat op L2 of L3, en bij de doorstroom-signalen staat dat alleen de transfertaak nog ontbreekt. Staat er iets anders, zeg dat eerlijk en stop.
+1. **Controleer of het kan.** Draai `node .claude/hooks/skill.mjs status` (mag). De vaardigheid `<id>` staat op L2 of L3, en bij de doorstroom-signalen staat dat alleen ander werk of de transfertaak nog ontbreekt. Staat er iets anders, zeg dat eerlijk en stop.
    - De transfertaak telt als één van de drie keer zonder hint, en haar dag als een dag. Staat er "op een andere dag", en is het vandaag de dag van die taken, zeg dan dat L4 daarna nog één taak zonder hint op een andere dag nodig heeft. De student kiest of het nu gebeurt.
 2. **Start.** Zet in je antwoord letterlijk `[transfer-start <id>]`. Vanaf nu geldt:
    - **geen hints, geen code, geen voorzet** (trede vast op 0);
