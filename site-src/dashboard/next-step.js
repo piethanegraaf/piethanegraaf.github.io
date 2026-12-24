@@ -109,5 +109,5 @@
       transfer: elsewhere, transferNext: !elsewhere && solo.length >= 2, met: elsewhere && n >= 3 && nDays >= 2 };
   }
 
-  root.NextStep = { nextStep: nextStep, lastChange: lastChange, windowOf: windowOf, rungOf: rung };
+  root.NextStep = { nextStep: nextStep, lastChange: lastChange, windowOf: windowOf, rungOf: rung, solved: solved };
 })(typeof window !== "undefined" ? window : globalThis);

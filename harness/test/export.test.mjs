@@ -177,6 +177,8 @@ test("export: skipped and replayed tasks, retags, placement, last seen, no revie
   Object.assign(s.skills.find((x) => x.id === "demo.l3"), { nextReview: "2026-01-01" });
   Object.assign(s.skills.find((x) => x.id === "demo.l4"), { nextReview: "2026-11-20" });
   s.skills.push({ id: "demo.nieuw", title: "Nieuw", level: "L2", paths: ["opdrachten/05-*/**"] });
+  // Placed by its first task on the level where it started: not a change in the history, but the dashboard shows it (#88).
+  Object.assign(s.skills.find((x) => x.id === "demo.l2"), { history: [{ at: "2026-11-10", atIso: at, from: "L2", to: "L2", placement: true, tid: "b" }] });
   const p = makeProject({ skills: s, events: [
     { at, type: "task", tid: "a", skill: "demo.l2", success: true, maxRung: 1, source: "check" },
     { at, type: "task-lapsed", tid: "a", skill: "demo.l2", reason: "other-exercise" },
@@ -197,6 +199,7 @@ test("export: skipped and replayed tasks, retags, placement, last seen, no revie
     assert.equal(skill("demo.l4").nextReview, "2026-11-20");
     assert.equal(skill("demo.nieuw").placement, "pending");
     assert.equal(skill("demo.l2").placement, "done");
+    assert.deepEqual([skill("demo.l2").placed, skill("demo.l2").history, skill("demo.l3").placed], [{ at, to: "L2", task: "b" }, [], null]);
     assert.equal(skill("demo.l2").lastSeen, "2026-11-10");
   } finally { p.cleanup(); }
 });
@@ -426,7 +429,9 @@ function workProject() {
     { at: at(1), type: "task", tid: "aa", skill: "demo.l2", success: true, maxRung: 4, familyRung: 0, source: "check", what: "Overlap", session: SID, work: "graded:makerlab", part: "Overlap weigeren",
       uses: [{ skill: "demo.l3", rung: 4, by: "hint", level: "L3" }, { skill: "weg.vaardigheid", rung: 0, by: "code" }] },
     { at: at(1), type: "task-explained", tid: "aa", skill: "demo.l2", text: "omdat het klopt", skills: ["demo.l3"], session: SID },
-    { at: at(2), type: "task", tid: "bb", skill: "demo.l3", success: true, maxRung: 0, source: "af", what: "Knop", session: SID, work: "pbi:acme-webshop/4127", part: "Geheime klantknop" },
+    { at: at(2), type: "task", tid: "bb", skill: "demo.l3", success: true, maxRung: 0, source: "af", what: "UT_AcmeKlantknop", session: SID, work: "pbi:acme-webshop/4127", part: "Geheime klantknop" },
+    { at: at(2), type: "explain-rejected", tid: "bb", by: "claude", reasons: ["noem de klantknop"], session: SID },
+    { at: at(2), type: "task-explained", tid: "bb", skill: "demo.l3", text: "omdat Acme de webshop zo wil", session: SID },
     { at: at(3), type: "task", tid: "cc", skill: "demo.l3", success: true, maxRung: 0, source: "check", what: "Oud", session: SID, dir: "opdrachten/03-x" },
     { at: at(4), type: "delegated", skill: "demo.l4", part: "Geheime klantknop", skills: ["demo.l4"], work: "pbi:acme-webshop/4127", what: "Geheime klantknop", lines: 40, files: 2, session: SID },
   ] });
@@ -452,6 +457,8 @@ test("the works: kinds, skills and numbers go along; titles, parts and folders o
     const [a, b, c] = json.tasks;
     assert.deepEqual([a.work, a.part, a.maxRung, a.familyRung, a.uses], ["w1", 0, 4, 0, [{ skill: "demo.l3", rung: 4, by: "hint", explained: true }]]);
     assert.deepEqual([b.work, b.part, b.familyRung, b.uses], ["w2", 0, null, []]);
+    assert.deepEqual([b.what, b.explained, b.explanation, b.withheld], [null, true, null, true], "a test name or an explanation can name the product too");
+    assert.ok(a.what && a.explanation && c.what, "course work keeps its names");
     assert.equal(c.work, "w3", "an older task: from its exercise folder");
     assert.deepEqual(json.delegated, [{ at: at(4), skill: "demo.l4", work: "w2", part: 0, skills: ["demo.l4"], lines: 40 }]);
     assert.deepEqual(json.graded, { aiLevel: 2 });

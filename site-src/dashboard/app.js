@@ -44,7 +44,7 @@
           src: [["Wood & Wood 1999; Aleven e.a. 2003", "moderate"]], next: "Naar L3: ±85% gelukt over minstens 5 taken, de helft met hint 0–1." },
         L3: { what: "Jij maakt het alleen; Claude reviewt pas na je poging.",
           why: "hulp die een beginner helpt, remt wie het al kan (het expertise-omkeereffect).",
-          src: [["Kalyuga e.a. 2003", "strong"]], next: "Naar L4: drie keer zelfstandig op twee dagen; een transfertaak met uitleg telt als één ervan, en is nodig." },
+          src: [["Kalyuga e.a. 2003", "strong"]], next: "Naar L4: drie keer zelfstandig, op twee dagen en in twee soorten werk; een transfertaak met uitleg telt als ander werk." },
         L4: { what: "Claude schrijft de code, jij controleert. Komt een herhaling langs, dan doe je het één keer zelf.",
           why: "wat vastzit, vraagt geen aandacht meer, maar zonder oefening verleer je het.",
           src: [["Fitts & Posner 1967; Bainbridge 1983", "moderate"], ["herhalen met tussenpozen: Cepeda e.a. 2008", "strong"]], next: "Terug naar L3: twee herhalingen op rij mislukt." },
@@ -58,7 +58,7 @@
       // The route from the start to L4: one step per column, then how you go up and down.
       route: "Zo kom je van L0 naar L4", perLevel: "Per niveau", start: "Start", startName: "plaatsing open",
       upkeep: "Onderhoud: een herhaling als de vaardigheid in je werk langskomt.",
-      up: "Omhoog", upText: "de harnas stelt het voor, direct na de uitleg die het criterium haalt, en jij zegt \"ja, doorzetten\". Het bewijs zijn je laatste 10 uitgelegde taken sinds de vorige wijziging. Vanaf L2 kan een sprong, bijvoorbeeld L2 → L4 met de transfertaak.",
+      up: "Omhoog", upText: "de harnas stelt het voor, direct na de uitleg die het criterium haalt, en jij zegt \"ja, doorzetten\". Het bewijs zijn je laatste 10 uitgelegde taken sinds de vorige wijziging, ook taken van een andere vaardigheid waarin je deze gebruikte. Alleen hulp over de vaardigheid zelf telt. Vanaf L2 kan een sprong, bijvoorbeeld L2 → L4 als je haar in twee soorten werk hebt gebruikt.",
       down: "Omlaag", downText: "valt het bewijs tegen (minder dan 70% gelukt over minstens 4 taken, de laatste 2 niet gelukt, of 2 herhalingen op rij mislukt), dan krijg je extra steun: één niveau terug, vaak alleen voor een deelpatroon. Hulp over een ander concept telt niet mee, en omlaag wacht op een open uitleg. Automatisch als autoDemote aan staat, anders als advies.",
       levelsInfoMore: "De sterkte van het bewijs komt uit het literatuuronderzoek. Meer:",
       howLink: "Hoe het werkt", howHref: "../nl/how-it-works/#leerfasen-per-vaardigheid",
@@ -69,11 +69,11 @@
       nsTo: "Naar {to}", nsSince: "telt sinds {date}", nsPlacement: "Plaatsing", nsPlacementText: "je eerste taak bepaalt het niveau", nsMaintain: "Onderhoud", nsNoReview: "geen herhaling gepland",
       nsL0: "{have} van 2 voorbeelden uitgelegd en voorspeld", nsL1: "{have} van 3 gaten gevuld, met hooguit 1 hint", nsL3: "{have} van 3 keer zelfstandig (trede 0; de transfertaak telt mee)",
       nsRate: "{ok}/{n} gelukt ({pct}) · doel {target}", nsNoTasks: "nog geen uitgelegde taken", nsEnough: "minstens 5 taken ({n}/5)", nsRateCheck: "{target} gelukt",
-      nsHalf: "de helft met hint 0–1 ({low}/{n})", nsDays: "op 2 dagen ({days}/2)", nsTransfer: "transfertaak", nsMet: "Gehaald: de harnas stelt doorzetten voor",
+      nsHalf: "de helft met hint 0–1 ({low}/{n})", nsDays: "op 2 dagen ({days}/2)", nsTransfer: "in ander werk, of de transfertaak", nsMet: "Gehaald: de harnas stelt doorzetten voor",
       nsMore1: "Nog 1 taak goed, met hooguit 1 hint", nsMore: "Nog {k} taken goed, met hooguit 1 hint",
       nsMoreEx1: "Nog 1 voorbeeld uitleggen en voorspellen", nsMoreEx: "Nog {k} voorbeelden uitleggen en voorspellen",
       nsMoreGap1: "Nog 1 gat vullen, met hooguit 1 hint", nsMoreGap: "Nog {k} gaten vullen, met hooguit 1 hint",
-      nsMoreSolo1: "Nog 1 keer zelfstandig", nsMoreSolo: "Nog {k} keer zelfstandig", nsOtherDay: ", op een andere dag", nsDoTransfer: "Doe de transfertaak: /mastery-check {id}",
+      nsMoreSolo1: "Nog 1 keer zelfstandig", nsMoreSolo: "Nog {k} keer zelfstandig", nsOtherDay: ", op een andere dag", nsDoTransfer: "Nog 1 keer zelfstandig in ander werk, of /mastery-check {id}",
       nsCountLabel: "{have} van {need}", nsDone: "gehaald", nsNotYet: "nog niet", last10: "laatste 10: {ok}/{n} gelukt",
       solved: "{ok}/{n} gelukt", noTasks: "nog geen uitgelegde taken", open: "{n} uitleg open", next: "herhaling {date}",
       reviewReady: "herhaling klaar", lastSeen: "laatst gezien {date}", notSeen: "nog niet gezien", placementOpen: "plaatsing open", skippedN: "{n} overgeslagen",
@@ -87,7 +87,7 @@
       tasksChart: "Taken per dag", tasksHint: "Elke taak met de hoogste trede aan hulp. Donkerder = zelfstandiger.",
       bSolo: "zelfstandig (trede 0)", bHint: "met een hint (trede 1–2)", bHelp: "veel hulp (trede 3–5)", bPending: "wacht op uitleg", bSkipped: "overgeslagen (uitleg niet direct)", total: "totaal",
       noTaskChart: "Nog geen taken in deze selectie.",
-      attention: "Signalen", signalsUp: "Doorstroom-signaal", signalsDown: "Terugval-signaal", regression: "{n} test(s) van groen naar rood", regressionFixed: "{n} test(s) weer groen (herstel, geen nieuwe taak)",
+      attention: "Signalen", signalsUp: "Doorstroom-signaal", signalsDown: "Terugval-signaal", signalsTransfer: "Laatste stap naar L4", regression: "{n} test(s) van groen naar rood", regressionFixed: "{n} test(s) weer groen (herstel, geen nieuwe taak)",
       override: "Override van {min} min", noSignals: "Geen signalen in deze selectie.",
       calibration: "Kalibratie", calibrationHint: "Zelfvertrouwen vooraf en na de sessie (1–5), zoals de student het zelf noteerde.",
       before: "vooraf", after: "na de sessie", session: "Sessie", noCalibration: "Nog geen sessies met een cijfer voor het zelfvertrouwen.",
@@ -96,7 +96,8 @@
       noDiary: "Nog geen dagboekentries.", activity: "Activiteit", sessions: "Sessies", hints: "Hints", holds: "Geen nieuwe trede", denials: "Guard-weigeringen", overridesUsed: "Overrides gebruikt",
       reviewHelp: "Review-hulp", helpDropped: "Hulp vervallen", viaReview: "via review", reviewOf: "na taak {id}", concept: "Concept", noReviewHelp: "Geen review-hulp.",
       reviewHelpHint: "Hulp in een review na een taak telt alleen mee voor de volgende taak over hetzelfde concept.",
-      conceptHelp: "Hulp tijdens een andere taak", conceptHelpHint: "Hulp over deze vaardigheid tijdens een taak van een andere vaardigheid. De taak hield die trede; hier telt het niet als taak en niet in het percentage gelukt.",
+      conceptHelp: "Hulp tijdens een andere taak", conceptHelpHint: "Hulp over deze vaardigheid tijdens een taak van een andere vaardigheid. Met veel hulp (trede 3 of hoger) telt die taak hier als niet gelukt; met minder hulp telt hij mee zodra je uitleg ook over deze vaardigheid gaat.",
+      usedIn: "in een taak van {skill}", ownRung: "over deze vaardigheid: {n}",
       duringTask: "Tijdens een taak van", microProposals: "Voorstellen voor een microvaardigheid", microProposalsHint: "De harnas stelt een microvaardigheid voor na echte hulp (trede 2 of hoger). Alleen een ja van de lerende voegt hem toe.",
       microskill: "Microvaardigheid", why: "Waarom", outcome: "Uitkomst",
       evidence: { review: "review-hulp", concept: "hulp over een ander concept", task: "taak" }, mOutcome: { added: "toegevoegd", declined: "nee", noAnswer: "geen antwoord" },
@@ -144,7 +145,7 @@
           src: [["Wood & Wood 1999; Aleven et al. 2003", "moderate"]], next: "To L3: about 85% succeeded over at least 5 tasks, half of them with hint 0–1." },
         L3: { what: "You do it alone; Claude reviews only after your attempt.",
           why: "help that supports a novice holds back someone who can already do it (the expertise-reversal effect).",
-          src: [["Kalyuga et al. 2003", "strong"]], next: "To L4: independent (rung 0) three times on two days; a transfer task with an explanation counts as one of them, and is needed." },
+          src: [["Kalyuga et al. 2003", "strong"]], next: "To L4: independent (rung 0) three times, on two days and in two kinds of work; a transfer task with an explanation counts as other work." },
         L4: { what: "Claude writes the code, you check it. When a review comes by, you do it yourself once.",
           why: "what you have mastered needs no attention any more, but without practice you lose it.",
           src: [["Fitts & Posner 1967; Bainbridge 1983", "moderate"], ["spaced reviews: Cepeda et al. 2008", "strong"]], next: "Back to L3: two reviews in a row failed." },
@@ -157,7 +158,7 @@
       levelsInfoIntro: "The levels follow cognitive apprenticeship (Collins, Brown & Newman 1989): first demonstrate, then help that fades step by step, until you can do it yourself. Automation sits at the top, only once a skill is mastered (Fitts & Posner 1967).",
       route: "How you get from L0 to L4", perLevel: "Per level", start: "Start", startName: "placement open",
       upkeep: "Upkeep: a review when the skill comes by in your work.",
-      up: "Up", upText: "the harness proposes it right after the explanation that meets the criterion, and you say \"yes, promote\". The evidence is your last 10 explained tasks since the previous change. From L2 a jump is possible, for example L2 → L4 with the transfer task.",
+      up: "Up", upText: "the harness proposes it right after the explanation that meets the criterion, and you say \"yes, promote\". The evidence is your last 10 explained tasks since the previous change, also tasks of another skill in which you used this one. Only help about the skill itself counts. From L2 a jump is possible, for example L2 → L4 when you used it in two kinds of work.",
       down: "Down", downText: "if the evidence falls short (under 70% succeeded over at least 4 tasks, the last 2 not succeeded, or 2 reviews in a row failed), you get extra support: one level back, often only for a sub-pattern. Help about another concept does not count, and down waits for an open explanation. Automatically when autoDemote is on, otherwise as advice.",
       levelsInfoMore: "The strength of the evidence comes from the literature review. More:",
       howLink: "How it works", howHref: "../how-it-works/#learning-phases-per-skill",
@@ -168,11 +169,11 @@
       nsTo: "To {to}", nsSince: "counts since {date}", nsPlacement: "Placement", nsPlacementText: "your first task sets the level", nsMaintain: "Maintenance", nsNoReview: "no review planned",
       nsL0: "{have} of 2 examples explained and predicted", nsL1: "{have} of 3 gaps filled, with at most 1 hint", nsL3: "{have} of 3 times independent (rung 0; the transfer task counts)",
       nsRate: "{ok}/{n} succeeded ({pct}) · target {target}", nsNoTasks: "no explained tasks yet", nsEnough: "at least 5 tasks ({n}/5)", nsRateCheck: "{target} succeeded",
-      nsHalf: "half with hint 0–1 ({low}/{n})", nsDays: "on 2 days ({days}/2)", nsTransfer: "transfer task", nsMet: "Reached: the harness proposes to promote",
+      nsHalf: "half with hint 0–1 ({low}/{n})", nsDays: "on 2 days ({days}/2)", nsTransfer: "in other work, or the transfer task", nsMet: "Reached: the harness proposes to promote",
       nsMore1: "1 more task succeeded, with at most 1 hint", nsMore: "{k} more tasks succeeded, with at most 1 hint",
       nsMoreEx1: "1 more example to explain and predict", nsMoreEx: "{k} more examples to explain and predict",
       nsMoreGap1: "1 more gap to fill, with at most 1 hint", nsMoreGap: "{k} more gaps to fill, with at most 1 hint",
-      nsMoreSolo1: "1 more time independent", nsMoreSolo: "{k} more times independent", nsOtherDay: ", on another day", nsDoTransfer: "Do the transfer task: /mastery-check {id}",
+      nsMoreSolo1: "1 more time independent", nsMoreSolo: "{k} more times independent", nsOtherDay: ", on another day", nsDoTransfer: "1 more time independent in other work, or /mastery-check {id}",
       nsCountLabel: "{have} of {need}", nsDone: "reached", nsNotYet: "not yet", last10: "last 10: {ok}/{n} succeeded",
       solved: "{ok}/{n} succeeded", noTasks: "no explained tasks yet", open: "{n} explanation(s) open", next: "review {date}",
       reviewReady: "review ready", lastSeen: "last seen {date}", notSeen: "not seen yet", placementOpen: "placement open", skippedN: "{n} skipped",
@@ -186,7 +187,7 @@
       tasksChart: "Tasks per day", tasksHint: "Every task with its highest rung of help. Darker = more independent.",
       bSolo: "independent (rung 0)", bHint: "with a hint (rung 1–2)", bHelp: "a lot of help (rung 3–5)", bPending: "waiting for an explanation", bSkipped: "skipped (no explanation right away)", total: "total",
       noTaskChart: "No tasks in this selection yet.",
-      attention: "Signals", signalsUp: "Promotion signal", signalsDown: "Relapse signal", regression: "{n} test(s) went from green to red", regressionFixed: "{n} test(s) green again (repair, not a new task)",
+      attention: "Signals", signalsUp: "Promotion signal", signalsDown: "Relapse signal", signalsTransfer: "Last step to L4", regression: "{n} test(s) went from green to red", regressionFixed: "{n} test(s) green again (repair, not a new task)",
       override: "Override of {min} min", noSignals: "No signals in this selection.",
       calibration: "Calibration", calibrationHint: "Confidence before and after the session (1–5), as the learner wrote it down.",
       before: "before", after: "after the session", session: "Session", noCalibration: "No sessions with a number for confidence yet.",
@@ -195,7 +196,8 @@
       noDiary: "No diary entries yet.", activity: "Activity", sessions: "Sessions", hints: "Hints", holds: "No new rung", denials: "Guard denials", overridesUsed: "Overrides used",
       reviewHelp: "Review help", helpDropped: "Help dropped", viaReview: "via review", reviewOf: "after task {id}", concept: "Concept", noReviewHelp: "No review help.",
       reviewHelpHint: "Help in a review after a task only counts for the next task about the same concept.",
-      conceptHelp: "Help during another task", conceptHelpHint: "Help about this skill during a task of another skill. That task kept the rung; here it does not count as a task or in the success rate.",
+      conceptHelp: "Help during another task", conceptHelpHint: "Help about this skill during a task of another skill. With a lot of help (rung 3 or higher) that task counts here as not solved; with less help it counts once your explanation is also about this skill.",
+      usedIn: "in a task of {skill}", ownRung: "about this skill: {n}",
       duringTask: "During a task of", microProposals: "Proposals for a microskill", microProposalsHint: "The harness proposes a microskill after real help (rung 2 or higher). Only the learner's yes adds it.",
       microskill: "Microskill", why: "Why", outcome: "Outcome",
       evidence: { review: "review help", concept: "help about another concept", task: "task" }, mOutcome: { added: "added", declined: "no", noAnswer: "no answer" },
@@ -217,6 +219,13 @@
   let filter = "all";
   let showOriginal = false; // the switch at the top: the learner's own texts untranslated
   let data = null;
+  // The three views (#88): "mine" and "teacher" are drawn by views.js, "all" is the whole dashboard below. An index.html
+  // from the cache can be older than this file: without views.js there is only "all".
+  const VIEWS = ["mine", "teacher", "all"];
+  const hasViews = Boolean(window.LearnViews && window.LearnModel && window.NextStep);
+  const viewOf = (p) => (VIEWS.includes(p.get("view")) ? p.get("view") : "mine");
+  let view = viewOf(params);
+  let model = null;
   let fellBack = false;
   const tableOpen = new Set();
   const detailOpen = new Set();
@@ -361,13 +370,17 @@
     const ids = new Set(family(s));
     const fam = liveTasks().filter((x) => ids.has(x.skill));
     const done = fam.filter((x) => x.explained).slice(-10);
-    const ok = done.filter((x) => x.success && x.maxRung <= 2).length;
+    const ok = done.filter(solved).length;
     return { n: done.length, ok, pending: fam.filter((x) => !x.explained && !x.lapsed).length, skipped: fam.filter((x) => x.lapsed).length };
   }
   // Reviews only at L4 and never "overdue": a ready review waits until the skill comes by (setup review S2).
   const reviewReady = (s) => s.level === "L4" && s.nextReview && dayDiff(asOf(), s.nextReview) <= 0;
   const bucketOf = (x) => (x.lapsed ? "skipped" : !x.explained ? "pending" : x.maxRung === 0 ? "solo" : x.maxRung <= 2 ? "hint" : "help");
-  const conf = (v) => { const m = String(v ?? "").match(/(?:^|\D)([1-5])(?:\s*\/\s*5)?(?!\d)/); return m ? Number(m[1]) : null; };
+  // "onbekend (antwoord "1" was ...)" has a digit but no answer.
+  const NO_ANSWER = /^\s*["“]?(onbekend|unknown|niet gegeven|not given|niet beantwoord|not answered|overgeslagen|skipped)\b/i;
+  const conf = (v) => { const m = NO_ANSWER.test(String(v ?? "")) ? null : String(v ?? "").match(/(?:^|\D)([1-5])(?:\s*\/\s*5)?(?!\d)/); return m ? Number(m[1]) : null; };
+  // Solved as the harness counts it (#83): help about another concept in the same task does not count.
+  const solved = (x) => (window.NextStep?.solved ? window.NextStep.solved(x) : x.success && x.maxRung <= 2);
 
   // ---------- Building blocks ----------
   // footer: shown under the chart and under the table view alike.
@@ -614,10 +627,13 @@
 
   function skillDetail(s) {
     const ids = new Set(family(s));
-    const tasks = data.tasks.filter((x) => ids.has(x.skill));
+    // Its own tasks, and the tasks of another skill in which it was used (#84).
+    const useOf = (x) => (ids.has(x.skill) ? null : (x.uses ?? []).filter((u) => ids.has(u.skill)).sort((a, b) => b.rung - a.rung)[0] ?? null);
+    const tasks = data.tasks.filter((x) => ids.has(x.skill) || useOf(x));
     const reviews = data.reviews.filter((r) => r.skill === s.id);
     const hist = s.history ?? [];
-    const rungLabel = (x) => String(x.maxRung) + (x.reviewRung ? ` (${t("viaReview")})` : "") + (x.corrections.length ? " *" : "");
+    const rungLabel = (x) => (useOf(x) ? String(useOf(x).rung) : String(x.maxRung) + (x.reviewRung ? ` (${t("viaReview")})` : "") + (x.corrections.length ? " *" : "")
+      + (Number.isFinite(x.familyRung) && x.familyRung !== x.maxRung ? ` (${t("ownRung", { n: x.familyRung })})` : ""));
     const review = (data.reviewHelp ?? []).filter((r) => ids.has(r.skill));
     // Help about this skill during a task of another family, and proposals for a microskill below it
     // (setup review of 11 Nov, afternoon, #26 and #22). Shown only; neither counts as a task.
@@ -636,7 +652,7 @@
         hist.map((h) => [fmtDate(h.at), h.from ?? t("none"), `${h.to} ${levelName(h.to)}`,
           el("span", {}, `[${t(`kind.${kindOfChange(h)}`)}] `, h.notes?.[lang] ?? tx(h.note))])) : el("p", { class: "muted", text: t("noHistory") })),
       el("div", {}, el("h3", { text: t("tasks") }), tasks.length ? table([t("date"), t("task"), t("rung"), t("source"), t("explanation"), t("rejections"), t("corrections")],
-        tasks.map((x) => [fmtDate(x.at), el("span", {}, x.skill !== s.id ? `${x.skill}: ` : null, x.what ? tx(x.what) : x.id), rungLabel(x), t(`src.${x.source}`) === `src.${x.source}` ? (x.source ?? t("none")) : t(`src.${x.source}`),
+        tasks.map((x) => [fmtDate(x.at), el("span", {}, useOf(x) ? `${t("usedIn", { skill: x.skill })}: ` : x.skill !== s.id ? `${x.skill}: ` : null, x.what ? tx(x.what) : x.id), rungLabel(x), t(`src.${x.source}`) === `src.${x.source}` ? (x.source ?? t("none")) : t(`src.${x.source}`),
           explainCell(x),
           x.rejections.length ? el("span", {}, joinNodes(x.rejections.map((r) => el("span", {}, t(`by.${r.by}`), r.reasons.length ? [": ", joinNodes(r.reasons.map(tx), "; ")] : null)), " · ")) : t("none"),
           x.corrections.length ? el("span", {}, joinNodes(x.corrections.map((c) => el("span", {}, `${c.from} → ${c.to}`, c.reason ? [" (", tx(c.reason), ")"] : null)), " · ")) : t("none")]), [2]) : el("p", { class: "muted", text: t("noTaskRows") })),
@@ -657,7 +673,7 @@
   // the same rules and tasks as the harness): a bar with the target only at L2, pips for a count
   // (L0, L1, L3), and for L4 the maintenance. Counts the tasks since the last level change.
   function nextCell(s) {
-    const st = window.NextStep ? window.NextStep.nextStep(s, { tasks: liveTasks(), transfers: data.transfers ?? [], family: new Set(family(s)),
+    const st = window.NextStep ? window.NextStep.nextStep(s, { tasks: liveTasks(), transfers: data.transfers ?? [], works: data.works ?? [], family: new Set(family(s)),
       target: data.settings?.targetSuccess ?? 0.85 }) : null;
     const box = el("div", { class: "next" });
     if (!st) return box;
@@ -695,8 +711,8 @@
     else if (st.kind === "rate") todo = st.more === 1 ? t("nsMore1") : t("nsMore", { k: st.more });
     else if (s.level === "L0") todo = st.need - st.have === 1 ? t("nsMoreEx1") : t("nsMoreEx", { k: st.need - st.have });
     else if (s.level === "L1") todo = st.need - st.have === 1 ? t("nsMoreGap1") : t("nsMoreGap", { k: st.need - st.have });
-    // L3: the transfer task is one of the three (#36 b). Without it: two times without a hint, then the
-    // transfer task (on another day when both were on one day). With it: what is still missing.
+    // L3: one of the three is in other work, or the transfer task (#36 b, #85). Without it: two times without a hint, then
+    // other work (on another day when both were on one day). With it: what is still missing.
     else if (!st.transfer && st.solo >= 2) todo = t("nsDoTransfer", { id: s.id }) + (st.days < 2 ? t("nsOtherDay") : "");
     else if (!st.transfer) todo = (st.solo === 1 ? t("nsMoreSolo1") : t("nsMoreSolo", { k: 2 - st.solo })) + (st.days < 2 && st.solo >= 1 ? t("nsOtherDay") : "");
     else todo = (st.need - st.have <= 1 ? t("nsMoreSolo1") : t("nsMoreSolo", { k: st.need - st.have })) + (st.days < 2 ? t("nsOtherDay") : "");
@@ -782,7 +798,8 @@
   function signalsCard() {
     const items = [];
     for (const s of data.signals.filter((x) => inScope(x.skill))) {
-      items.push({ at: data.generatedAt, icon: s.dir === "up" ? "↑" : "↓", cls: s.dir === "up" ? "good" : "serious", label: s.dir === "up" ? t("signalsUp") : t("signalsDown"), text: s.texts?.[lang] ?? tx(s.text) });
+      const [icon, cls, key] = { up: ["↑", "good", "signalsUp"], transfer: ["→", "good", "signalsTransfer"] }[s.dir] ?? ["↓", "serious", "signalsDown"];
+      items.push({ at: data.generatedAt, icon, cls, label: t(key), text: s.texts?.[lang] ?? tx(s.text) });
     }
     for (const r of data.regressions.filter((x) => !x.skill || inScope(x.skill))) {
       items.push({ at: r.at, icon: r.fixed ? "↺" : "!", cls: r.fixed ? "good" : "critical", label: r.skill ?? "", text: r.fixed ? t("regressionFixed", { n: r.tests }) : t("regression", { n: r.tests }) });
@@ -852,9 +869,34 @@
   }
 
   // ---------- Page ----------
+  // The address of a view: the same page with ?view=, so a teacher can get a link to "Voor docenten".
+  function hrefOf(name) {
+    const p = new URLSearchParams(location.search);
+    if (name === "mine") p.delete("view"); else p.set("view", name);
+    return `?${p}`;
+  }
+  function viewLink(name, text, props = {}) {
+    return el("a", { href: hrefOf(name), ...props, onclick: (e) => {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (name !== view) { view = name; history.pushState(null, "", hrefOf(name)); }
+      render();
+      window.scrollTo(0, 0);
+      $("main").focus({ preventScroll: true });
+    } }, text);
+  }
+
   function chrome() {
     document.documentElement.lang = lang;
     document.title = t("title");
+    const nav = $("views");
+    if (nav && hasViews) {
+      const names = window.LearnViews.tabs(lang);
+      nav.hidden = false;
+      nav.setAttribute("aria-label", names.label);
+      nav.replaceChildren(...VIEWS.map((v) => viewLink(v, names[v], { "aria-current": v === view ? "page" : null })));
+      document.title = `${names[view]} · ${t("title")}`;
+    }
     $("title").textContent = t("title");
     $("brand").textContent = t("brand");
     $("brand").setAttribute("href", t("brandHref"));
@@ -891,6 +933,14 @@
       } else notes.push(el("p", { class: "notice", text: t("ownLanguage", { language: langName(data.language) }) }));
     }
     else if (source === "demo") notes.push(el("p", { class: "notice", text: t("demoNote") }));
+    const head = document.querySelector(".page-head");
+    const drawn = view !== "all" && model ? window.LearnViews[view]({ lang, data, model, showOriginal, el, txs, titleOf, levelName, fmtDate, link: viewLink }) : null;
+    if (head) head.hidden = Boolean(drawn);
+    if (drawn) {
+      main.replaceChildren(...notes, ...drawn.nodes);
+      drawn.mounted?.();
+      return;
+    }
     if (filter !== "all" && !mains().some((s) => s.id === filter)) filter = "all";
     main.replaceChildren(...notes, filters(), kpis(), phasesCard(), levelsCard(), skillsCard(), el("div", { class: "two" }, tasksCard(), signalsCard()),
       el("div", { class: "two" }, calibrationCard(), activityCard()), diaryCard());
@@ -909,10 +959,14 @@
       if (json.schema !== 1) throw new Error("schema");
       for (const k of ["skills", "tasks", "reviews", "regressions", "overrides", "signals", "activity", "diary", "reviewHelp", "helpDropped", "transfers", "conceptHelp", "microProposals"]) json[k] = Array.isArray(json[k]) ? json[k] : [];
       for (const x of json.tasks) { x.rejections = x.rejections ?? []; x.corrections = x.corrections ?? []; }
+      // The names, parts and update moments from before the export had them; without this file the views still work.
+      const past = hasViews && source !== "demo" && !fellBack ? await fetch("data/history.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
       data = json;
+      model = hasViews ? window.LearnModel.build(json, past) : null;
       render();
     } catch {
       data = null;
+      model = null;
       chrome();
       $("content").replaceChildren(el("p", { class: "notice", text: t("loadError", { file }) }));
     }
@@ -928,6 +982,16 @@
   for (const b of document.querySelectorAll("[data-source]")) b.addEventListener("click", () => {
     source = b.dataset.source;
     const p = new URLSearchParams(location.search); if (source === "demo") p.set("data", "demo"); else p.delete("data"); history.replaceState(null, "", `?${p}`);
+    load();
+  });
+  // Back and forward between the views; the address can also hold another language or the demo.
+  window.addEventListener("popstate", () => {
+    const p = new URLSearchParams(location.search);
+    view = viewOf(p);
+    const wanted = ["nl", "en"].includes(p.get("lang")) ? p.get("lang") : lang, from = p.get("data") === "demo" ? "demo" : "progress";
+    if (wanted === lang && from === source) { render(); return; }
+    lang = wanted;
+    source = from;
     load();
   });
   try { const saved = localStorage.getItem("leerharnas-theme"); if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved; } catch { /* no storage */ }

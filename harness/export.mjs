@@ -288,12 +288,12 @@ export async function build(project, { previous = null, todo = null } = {}) {
 
   // Tasks of a sensitive skill (the security skills, research §2.13) keep their numbers, but not their
   // free texts: an explanation or a test name can say where an employer's code is vulnerable.
-  for (const tk of tasks) {
-    if (!lib.isSensitive(data, tk.skill) && !lib.isSensitive(data, tk.retaggedFrom)) continue;
+  const withhold = (tk) => {
     tk.what = null; tk.explanation = null; tk.voidReason = null; tk.withheld = true;
     for (const r of tk.rejections) r.reasons = [];
     for (const c of tk.corrections) c.reason = null;
-  }
+  };
+  for (const tk of tasks) if (lib.isSensitive(data, tk.skill) || lib.isSensitive(data, tk.retaggedFrom)) withhold(tk);
 
   // What the tasks were for, and what else was in them (review of 24 Dec, #83-#87). A task keeps its own rung; familyRung
   // is the help about the skill itself, uses are the other skills in it, work and part say what it belonged to. The works
@@ -304,6 +304,7 @@ export async function build(project, { previous = null, todo = null } = {}) {
   const items = workFile.loadWork().items;
   // The title of a PBI, a design or own work, and the names of its parts, can name an employer's product: they stay home,
   // and so do the names of the project folders. Graded work of the course is shown, because its tasks are shown too.
+  const SHOWN = new Set(["exercises", "graded"]);
   const works = [], workIds = new Map(), repos = new Map();
   // Which works are from the same project, as r1, r2: the dashboard counts kinds of work like the harness, without a name.
   const repoId = (key) => { const r = lib.repoOf(key); if (!r) return null; if (!repos.has(r)) repos.set(r, `r${repos.size + 1}`); return repos.get(r); };
@@ -312,12 +313,15 @@ export async function build(project, { previous = null, todo = null } = {}) {
     if (workIds.has(key)) return workIds.get(key);
     const kind = key.split(":")[0];
     if (!["exercises", "graded", "pbi", "design", "own", "repo"].includes(kind)) return null;
-    const shown = kind === "graded";
+    const shown = SHOWN.has(kind) && kind !== "exercises";
     const item = items.find((x) => x.key === key);
     const title = shown ? scrub(item?.title ?? (G ? G.bases[0].split("/").pop() : null), "work.title") : null;
+    // builder: who built it once it is done, and until then who may build it now.
+    const builtBy = (p) => (p.state !== "done" ? workFile.builderOf(data, p, { graded: shown })
+      : events.some((e) => e.type === "delegated" && e.work === key && lib.slug(e.part) === lib.slug(p.name)) ? "claude" : "learner");
     const parts = (item?.parts ?? []).map((p) => ({
       name: shown ? scrub(p.name, "work.part") : null, state: p.state === "done" ? "done" : "open", doneAt: Number(p.doneAt) ? new Date(Number(p.doneAt)).toISOString() : null,
-      builder: workFile.builderOf(data, p, { graded: shown }), skills: (p.skills ?? []).filter(knownSkill), claudeLines: Number(p.claudeLines) || 0,
+      builder: builtBy(p), skills: (p.skills ?? []).filter(knownSkill), claudeLines: Number(p.claudeLines) || 0,
     }));
     const w = { id: `w${works.length + 1}`, kind, repo: repoId(key), title, parts };
     const entry = { id: w.id, item, w };
@@ -330,6 +334,8 @@ export async function build(project, { previous = null, todo = null } = {}) {
     const x = known.get(tk.id);
     const entry = x ? workOf(lib.workKeyOf(data, x, sessionsOf, G)) : null;
     tk.work = entry?.id ?? null;
+    // The same for the tasks of that work: a test name or an explanation can name the product too. The figures stay.
+    if (entry && !SHOWN.has(entry.w.kind)) withhold(tk);
     tk.part = partIndex(entry, x?.part);
     tk.familyRung = x && Number.isFinite(x.familyRung) ? x.familyRung : null;
     tk.uses = (x?.uses ?? []).filter((u) => knownSkill(u.skill)).map((u) => ({ skill: u.skill, rung: Number(u.rung) || 0, by: ["hint", "code", "part"].includes(u.by) ? u.by : null, explained: u.explained === true }));
@@ -463,6 +469,8 @@ export async function build(project, { previous = null, todo = null } = {}) {
     if (revertPrefixes.some((p) => String(h.note ?? "").toLowerCase().startsWith(p))) return "revert";
     return "manual";
   };
+  const placementOf = (s, h) => tidOf(h.tid ?? events.filter((e) => e.type === "placement" && e.skill === s.id && e.to === h.to).pop()?.tid);
+  const placedOf = (s) => { const h = (s.history ?? []).filter((x) => x.placement && x.to).pop(); return h ? { at: lib.levelChangeAt(s, h, events), to: h.to, task: placementOf(s, h) } : null; };
   // When the skill entered the record: its skill-add event, otherwise the start of the log.
   const firstEvent = events.length ? events[0].at : null;
   const addedAt = new Map(events.filter((e) => e.type === "skill-add" || e.type === "micro-add").map((e) => [e.skill, e.at]));
@@ -483,6 +491,8 @@ export async function build(project, { previous = null, todo = null } = {}) {
     // are left out of the history below.
     windowSince: s.kind === "zone" ? null : lib.lastLevelChange(s, events),
     placementTask: s.kind === "zone" ? null : tidOf(lib.placementTaskId(s, events)),
+    // The placement itself, also when the skill stayed on the level where it started (then it is not in the history below).
+    placed: placedOf(s),
     // changedAt: the exact moment of the change (see lib.levelChangeAt). Changes without a difference
     // (L3 -> L3) are left out (#45); kind says how it was decided, task which task placed the skill.
     history: (s.history ?? []).filter((h) => !(h.from && h.to && h.from === h.to)).map((h) => ({
@@ -490,7 +500,7 @@ export async function build(project, { previous = null, todo = null } = {}) {
       at: h.at, changedAt: h.to ? lib.levelChangeAt(s, h, events) : null, from: h.from ?? null, to: h.to,
       note: lib.isSensitive(data, s.id) && !notesOf(h.note ?? null) ? null : scrub(h.note ?? null, "skill.history"),
       notes: notesOf(h.note ?? null), auto: h.auto === true, placement: h.placement === true, kind: kindOf(h, s),
-      task: h.placement ? tidOf(h.tid ?? events.filter((e) => e.type === "placement" && e.skill === s.id && e.to === h.to).pop()?.tid) : null })),
+      task: h.placement ? placementOf(s, h) : null })),
   }));
 
   // The signals in both languages (texts), next to the text in the language of the record.
