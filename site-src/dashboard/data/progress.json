@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedAt": "2026-12-26",
-  "exportedAt": "2026-12-26T09:30:45.011Z",
+  "exportedAt": "2026-12-26T11:43:12.935Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -381,7 +381,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-12",
+      "lastSeen": "2026-12-26",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -4238,6 +4238,48 @@
       "familyRung": null,
       "level": "L1",
       "uses": []
+    },
+    {
+      "id": "my4be1cbvkaw",
+      "at": "2026-12-26T11:31:42.737Z",
+      "skill": "ood.klassen-properties",
+      "source": "done",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 0,
+      "reviewRung": null,
+      "what": "losse bool vervangen door de certificatenlijst",
+      "explained": true,
+      "explanation": "1 het is onnodig en het kan bugs verboren houden want het is een soort van schaduwboekhouding 2 weet ik niet 3 omdat = toewijzen betekend en == vergelijken of het gelijk is",
+      "explainedAt": "2026-12-26T11:35:09.676Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": [
+        {
+          "skill": "cs.basis",
+          "rung": 1,
+          "by": "hint",
+          "explained": true,
+          "level": "L2"
+        },
+        {
+          "skill": "test.unit-tests",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        }
+      ]
     }
   ],
   "reviews": [],
@@ -4538,6 +4580,24 @@
     },
     {
       "at": "2026-12-24T21:17:25.170Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-26T11:16:35.948Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-26T11:19:40.846Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-26T11:31:11.962Z",
       "skill": "test.unit-tests",
       "tests": 1,
       "fixed": true
@@ -4871,11 +4931,11 @@
     {
       "date": "2026-12-26",
       "sessions": 2,
-      "hints": 1,
+      "hints": 3,
       "holds": 0,
-      "denials": 3,
+      "denials": 4,
       "overridesUsed": 0,
-      "reviewHelp": 0,
+      "reviewHelp": 1,
       "helpDropped": 0
     }
   ],
@@ -5542,6 +5602,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen"
+    },
+    {
+      "date": "2026-12-26",
+      "n": 2,
+      "time": "2026-12-26 08:32–±11:40 (UTC)",
+      "skills": "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)",
+      "plan": "\"wat staat nog open?\"",
+      "confidenceBefore": "onbekend (de gelogde 2 hoorde bij het inhaaldagboek)",
+      "wentWell": "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld.",
+      "signals": "test.unit-tests L2 → L3: 9/10 gelukt, 9 met hint 0–1. Bevestigen met \"ja, doorzetten test.unit-tests\".",
+      "reflection": {
+        "learned": "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet",
+        "confusing": "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt",
+        "confidenceAfter": "2 (na deel 1: 3)",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -5592,6 +5669,12 @@
       "skill": "ood.polymorfie",
       "rung": 2,
       "reviewOf": "mxz6lfz2n2l4"
+    },
+    {
+      "at": "2026-12-26T11:35:09.666Z",
+      "skill": "cs.basis.referentie-vs-kopie",
+      "rung": 2,
+      "reviewOf": "my4be1cbvkaw"
     }
   ],
   "helpDropped": [
@@ -5940,6 +6023,34 @@
       "rung": 2,
       "taskSkill": "cs.basis.void-chaining",
       "task": "my21kvkbimgy"
+    },
+    {
+      "at": "2026-12-26T11:06:44.941Z",
+      "skill": "ood.klassen.veld-vs-lokaal",
+      "rung": 1,
+      "taskSkill": "test.unit-tests.grens-inclusief",
+      "task": "my4be1cbvkaw"
+    },
+    {
+      "at": "2026-12-26T11:09:14.633Z",
+      "skill": "ood.klassen-properties",
+      "rung": 1,
+      "taskSkill": "test.unit-tests.grens-inclusief",
+      "task": "my4be1cbvkaw"
+    },
+    {
+      "at": "2026-12-26T11:13:10.996Z",
+      "skill": "ood.klassen.veld-vs-lokaal",
+      "rung": 2,
+      "taskSkill": "test.unit-tests.grens-inclusief",
+      "task": "my4be1cbvkaw"
+    },
+    {
+      "at": "2026-12-26T11:29:10.734Z",
+      "skill": "cs.basis",
+      "rung": 1,
+      "taskSkill": "test.unit-tests.grens-inclusief",
+      "task": "my4be1cbvkaw"
     }
   ],
   "microProposals": [
@@ -5982,6 +6093,10 @@
     {
       "at": "2026-12-26T09:30:45.011Z",
       "diary": 39
+    },
+    {
+      "at": "2026-12-26T11:43:12.935Z",
+      "diary": 40
     }
   ],
   "translations": {
@@ -6168,6 +6283,8 @@
       "noteer het voor de harnas review\nomdat ik de lijst van certifications niet bij de construct aanmaakte\nnull, en add op null werkt niet daarom ging het mis": "note it for the harness review\nbecause I didn't create the list of certifications in the constructor\nnull, and add on null doesn't work, that's why it went wrong",
       "grenswaarden R4 certificaat": "boundary values R4 certificate",
       "dat echt gecontroleerd wordt dat je ook na aanvang van de sessie de hele sessie ook in het bezit blijft van een geldig sertificaat als gerbruiker\nUT_LCReservationOverCertitficationExpirationDate blijft groen omdat deze sessie vanaf de start niet geldig is": "that it is really checked that you as a user also stay in possession of a valid certificate for the whole session, after the start of the session too\nUT_LCReservationOverCertitficationExpirationDate stays green because this session is not valid from the start",
+      "losse bool vervangen door de certificatenlijst": "separate bool replaced by the list of certificates",
+      "1 het is onnodig en het kan bugs verboren houden want het is een soort van schaduwboekhouding 2 weet ik niet 3 omdat = toewijzen betekend en == vergelijken of het gelijk is": "1 it is unnecessary and it can keep bugs hidden because it is a kind of shadow bookkeeping 2 I don't know 3 because = means assigning and == comparing whether it is equal",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -6462,7 +6579,17 @@
       "test.unit-tests L2 → L3: 9/10 gelukt, 9 met hint 0–1 (stand van 26-12). Bevestigen met \"ja, doorzetten test.unit-tests\".": "test.unit-tests L2 → L3: 9/10 succeeded, 9 with hint 0–1 (as of 26-12). Confirm with \"ja, doorzetten test.unit-tests\".",
       "het debuggen van een nullreferenceexeption, waar deze nullref vandaan kwam": "debugging a NullReferenceException, where this nullref came from",
       "de volgende keer zou ik het uittesten bij andere rollen of het daar wel goed gaat en dan code vergelijken, eventueel werken met breakpoints tijdens debuggen": "next time I would test it with other roles to see if it does go well there and then compare code, possibly work with breakpoints while debugging",
-      "2 (\"level 2\")": "2 (\"level 2\")"
+      "2 (\"level 2\")": "2 (\"level 2\")",
+      "2026-12-26 08:32–±11:40 (UTC)": "2026-12-26 08:32–±11:40 (UTC)",
+      "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)": "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · final assignment Makerlab (graded work)",
+      "\"wat staat nog open?\"": "\"what is still open?\"",
+      "onbekend (de gelogde 2 hoorde bij het inhaaldagboek)": "unknown (the logged 2 belonged to the catch-up diary)",
+      "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld.": "the test plan and the tests of R4 and R5 match; the learner chose to adapt the code to the plan for R5. The boundary values of R4 succeeded with help up to rung 1, with an explanation of why only a session that starts valid and ends invalid shows the error. In part 2 the learner recognized the separate bool as \"shadow bookkeeping\" and replaced it with the list of certificates, succeeded with help up to rung 2; the red test GiveStudentLaserCutterCertification was fixed without a hint.",
+      "test.unit-tests L2 → L3: 9/10 gelukt, 9 met hint 0–1. Bevestigen met \"ja, doorzetten test.unit-tests\".": "test.unit-tests L2 → L3: 9/10 succeeded, 9 with hint 0–1. Confirm with \"ja, doorzetten test.unit-tests\".",
+      "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen": "unknown beforehand → succeeded with rung ≤ 2 → cannot be determined",
+      "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet": "making a reference · part 2: reminded that == sees two instances with the same shape as not the same",
+      "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt": "I mixed up vr and lasercutter, wasn't paying attention · part 2: that == looks at the instance and not at the content",
+      "2 (na deel 1: 3)": "2 (after part 1: 3)"
     }
   }
 }
