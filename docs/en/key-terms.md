@@ -59,6 +59,6 @@ The highest rung of help in a task decides how it counts. A task is **finished**
 
 **Spaced reinforcement** is reviewing a mastered skill at growing intervals, so it does not decay. Spaced practice beats massed practice (Cepeda et al., 2006), and cognitive skills such as writing correct code from memory decay faster than physical ones (Arthur et al., 1998). In the harness, a review at L4 is the next time the skill comes by in your own work. See [§2.5](research/literature.md#25-retention-after-mastery-spacing-retrieval-and-skill-decay) and [§5.7](research/design.md#57-spaced-reinforcement-after-mastery).
 
-## Transfer task
+## Transfer and a new situation
 
-A **transfer task** is a new exercise in another domain, done independently (without any hint), that shows a skill works outside the exercises you practised on. In the harness it is needed before a skill goes from L3 to L4. See [How it works](how-it-works.md#promotion-and-reviews).
+**Transfer** is using a skill in another situation than the one you practised it in; how far the two lie apart depends on many things (Barnett & Ceci, 2002). In the harness a skill only goes from L3 to L4 once it worked without a hint in two **situations**: in two parts of an assignment, or in two kinds of work. The harness sees that in your ordinary work and checks it off by itself; there is no separate exercise for it. See [How it works](how-it-works.md#promotion-and-reviews).

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Strict: scripts and styles only from this site; the only other host is the GitHub API (the learner's own repo). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<!-- Not in search results: a script draws the page. The documentation is /settings-page/. -->
+<meta name="robots" content="noindex, follow">
+<meta name="description" content="Settings of the learning harness: switch rules on or off per level and for graded work, saved in your own private GitHub repository.">
+<title>Learning harness settings</title>
+<link rel="icon" href="../assets/images/favicon.png">
+<link rel="stylesheet" href="../assets/fonts/static.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="../" id="brand">Learning harness</a>
+    <div class="controls" role="group" id="controls">
+      <div class="seg" role="group" id="lang-group" aria-label="Language">
+        <button type="button" data-lang="nl" aria-pressed="false">NL</button>
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      </div>
+      <button type="button" class="theme" id="theme" aria-label="Switch theme">◐</button>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <h1 id="title">Settings</h1>
+    <p class="subtitle" id="subtitle">Which rules of the learning harness hold, per level and for graded work.</p>
+  </div>
+  <noscript><p class="notice">This page needs JavaScript. Without it: edit config.json by hand (see the documentation) and run skill.mjs sync.</p></noscript>
+
+  <section class="card" id="how" aria-labelledby="how-title">
+    <h2 id="how-title"></h2>
+    <ol class="steps" id="how-list"></ol>
+    <p class="hint" id="how-privacy"></p>
+  </section>
+
+  <section class="card" id="connect" aria-labelledby="connect-title">
+    <div class="card-head">
+      <h2 id="connect-title"></h2>
+      <span class="status-pill" id="connect-state"></span>
+    </div>
+    <div id="connect-steps">
+      <div class="step">
+        <h3 id="step1-title"></h3>
+        <p class="hint" id="step1-text"></p>
+        <p class="actions"><a class="button" id="step1-link" rel="noopener noreferrer" target="_blank"></a></p>
+        <p class="hint"><span id="step1-alt"></span> <code id="step1-cmd">gh repo create leerharnas-config --private</code></p>
+      </div>
+      <div class="step">
+        <h3 id="step2-title"></h3>
+        <p class="hint" id="step2-text"></p>
+        <ul class="hint list" id="step2-list"></ul>
+        <p class="actions"><a class="button" id="step2-link" rel="noopener noreferrer" target="_blank"></a></p>
+      </div>
+      <form class="step" id="connect-form" autocomplete="off" novalidate>
+        <h3 id="step3-title"></h3>
+        <div class="field">
+          <label for="repo-input" id="repo-label"></label>
+          <input id="repo-input" name="repo" type="text" inputmode="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="owner/leerharnas-config" required>
+        </div>
+        <div class="field">
+          <label for="token-input" id="token-label"></label>
+          <input id="token-input" name="token" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+        </div>
+        <p class="hint" id="token-note"></p>
+        <p class="actions"><button type="submit" class="button primary" id="connect-button"></button></p>
+      </form>
+    </div>
+    <div id="connected" hidden>
+      <p id="connected-text"></p>
+      <p class="actions">
+        <button type="button" class="button" id="reload-button"></button>
+        <button type="button" class="button" id="disconnect-button"></button>
+      </p>
+    </div>
+    <p class="message" id="connect-message" role="status" aria-live="polite"></p>
+    <details class="offline">
+      <summary id="offline-summary"></summary>
+      <p class="hint" id="offline-text"></p>
+      <p class="actions">
+        <label class="button file" for="file-input" id="file-label"></label>
+        <input type="file" id="file-input" accept="application/json,.json" class="visually-hidden">
+      </p>
+    </details>
+  </section>
+
+  <section class="card" id="rules" aria-labelledby="rules-title">
+    <div class="card-head">
+      <h2 id="rules-title"></h2>
+      <span class="asof" id="rules-source"></span>
+    </div>
+    <p class="hint" id="rules-hint"></p>
+    <div class="tabs" role="tablist" id="tabs" aria-labelledby="rules-title"></div>
+    <div class="panel" role="tabpanel" id="panel" tabindex="0"></div>
+  </section>
+
+  <section class="card" id="save" aria-labelledby="save-title">
+    <h2 id="save-title"></h2>
+    <p class="hint" id="save-hint"></p>
+    <ul class="changes" id="changes"></ul>
+    <p class="graded-note" id="graded-note" hidden></p>
+    <p class="actions">
+      <button type="button" class="button primary" id="save-button"></button>
+      <button type="button" class="button" id="download-button"></button>
+      <button type="button" class="button" id="undo-button"></button>
+      <button type="button" class="button" id="defaults-button"></button>
+    </p>
+    <p class="message" id="save-message" role="status" aria-live="polite"></p>
+    <div id="sync" hidden>
+      <h3 id="sync-title"></h3>
+      <p class="hint" id="sync-text"></p>
+      <pre class="cmd"><code id="sync-cmd"></code></pre>
+      <p class="actions"><button type="button" class="button" id="copy-button"></button></p>
+      <p class="hint" id="sync-alt"></p>
+    </div>
+  </section>
+
+  <section class="card" id="history-card" aria-labelledby="history-title" hidden>
+    <h2 id="history-title"></h2>
+    <ul class="history" id="history"></ul>
+  </section>
+</main>
+<footer class="foot">
+  <div class="foot-inner">
+    <p><a id="docs-link" href="../settings-page/">Documentation</a> · <a id="review-link" href="../architecture-review/">Architecture review</a></p>
+    <p id="foot-privacy"></p>
+  </div>
+</footer>
+</body>
+</html>

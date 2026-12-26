@@ -27,9 +27,11 @@ Goal: self-regulation (plan → execution → reflection). The learner writes th
      - `deny`, `override`, `override-used`: what the guard did.
      - `review`, `level`, `micro-add`, `setting`: reviews, level changes, new microskills, settings.
      - Promotion: `promotion-offered` (the harness made a proposal, with `from` and `to`), `promotion-confirmed` and a `level` with `by: learner` and `via: voorstel` (the learner said "yes, promote"), `promotion-declined` (the learner said no). Name a promoted skill concretely, with the evidence.
-     - The transfer task (`/mastery-check`): `transfer-start`, `transfer-passed`, or `transfer-failed` (with `why`: `help` when there was a hint, `claude` when Claude judged it not passed).
+     - `new-situation`: a skill at L3 also worked without a hint in a new situation, such as another part. That step to L4 is checked off; name it with what went well.
      - Done automatically by the harness, mention it separately: `placement` (level of a new skill after its first task), `level` with `auto: true` (automatic demotion; `by` says by whom: harness, demotion analyst or backstop), `micro-add` with `auto: true` and `task-retag` (the analyst linked tasks to a microskill), `demotion-verdict` (the analyst's verdict, with reason). If it says `doubt: true`, note "the analyst was in doubt".
      - `review` with `auto: true`: the outcome of an L4 review, from normal work. `review-due`: the review came by.
+     - The work (#86): `work-set` and `work-closed` (what the learner worked on), `parts-confirmed` (the division), `part-done` (a part finished). A `task` can have `part` (the part) and `uses` (other skills in the same task, with their rung); `use-explained` says that the explanation covered them too.
+     - `delegated`: Claude built a part with skills the learner has at L4, and there is no task. Name it separately, with the part and what the learner said they checked. `claude-write`: the files and the number of lines.
    - The plan and confidence from the start: the events `plan` (the first message of the session) and `confidence` (the number after your question "(1–5)"). Without a `confidence` event the confidence before is "unknown". With more than one, the last one counts (#66). The answer to question 3 of the diary is logged as `confidence-after`: never use it as the confidence before (#73).
    - `graded-tooling`: fixed tooling you ran in graded work (#55). Name the commands.
    - `check-question`: the outcome of the check questions (`right`, `half`, `open`).
@@ -44,6 +46,8 @@ Goal: self-regulation (plan → execution → reflection). The learner writes th
    > 1. What did you learn? Explain it as if you were telling a classmate.
    > 2. What was confusing, or what would you do differently next time?
    > 3. How confident are you now (1–5), and what is your next step?
+
+   Was the work a backlog item, a design or own work? Then add: "Do not name a customer, product or colleague." The export leaves the names of that work out, but takes the diary along in full.
 
    Without a dashboard (`dashboardRepo` not set, or `off`), the line above the questions is:
    > Note: your answers stay in this folder. They only go online if you set up a dashboard and publish it yourself.
@@ -77,7 +81,8 @@ Goal: self-regulation (plan → execution → reflection). The learner writes th
 - Hint rungs: <e.g. 1, 2> · marked help: <[rung N] ...> · refused without an attempt: <n> · worked solution given: <yes/no>
 - Review help: <[review-rung N #id] at task [tid], or "none"> · dropped help (help-dropped): <rung, or "none">
 - Tasks: <id [tid]: succeeded/not, highest rung, source (check/done/chat), explanation approved/rejected/skipped>
-- Written by the learner: <...> · written by the AI: <...>
+- Work: <assignment, backlog item, design or own work> · parts finished: <name, built by you or by Claude, or "none">
+- Written by the learner: <...> · written by the AI: <..., for a delegated part with the number of lines>
 - Tests (by the learner, check.mjs): <green/red, new green>
 - Guard denials: <n> · overrides: <n, with reason> · voided tasks: <n>
 - Reviews (L4, from normal work): <id: pass/shaky/fail → next date, or "none">

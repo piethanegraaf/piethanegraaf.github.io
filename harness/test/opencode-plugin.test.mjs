@@ -163,6 +163,24 @@ test("opencode: an override via the learner's ! command lifts the session rule a
   fs.rmSync(path.join(p.state, "overrides.json"));
 });
 
+test("opencode: a confirmed part decides who builds, with the lines of the diff (review of 24 Dec, #86)", async () => {
+  const sid = "ses_parts";
+  await created(sid);
+  const say = async (text) => { await oc.hooks.session.prompt({ sessionID: sid, messageID: `msg_${text.length}`, prompt: { text }, delivery: "steer" }); };
+  const edit = async (file, patch) => (await evaluate({ sessionID: sid, action: "edit", resources: [file], metadata: { files: [{ file, patch, status: "added" }] } })).effect;
+  await say("werk: Winkelmand");
+  const now = Date.now();
+  oc.session(sid).messages = [userMsg("werk: Winkelmand", now - 2000), assistantMsg('Voorstel:\n[onderdeel "Scherm" #demo.l4 "src/Scherm/**"]\n[onderdeel "Regels" #demo.l2 "src/Regels/**"]', [], now - 1000)];
+  await oc.hooks.session["experimental.idle"]({ sessionID: sid, background: [] });
+  assert.equal(await edit("src/Scherm/A.cs", "@@\n+class A { }\n"), "deny", "not before the learner's own yes");
+  await say("ja, klopt");
+  assert.equal(await edit("src/Scherm/A.cs", "@@\n+class A { }\n"), "ask", "every skill at L4: Claude may build it");
+  assert.equal(await edit("src/Regels/B.cs", "@@\n+class B { }\n"), "deny", "a skill at L2: the learner builds it");
+  assert.equal(await edit("src/Elders/C.cs", "@@\n+class C { }\n"), "deny", "outside the parts");
+  await say("werk: klaar");
+  assert.equal(await edit("src/Scherm/A.cs", "@@\n+class A { }\n"), "deny", "the work is closed");
+});
+
 test("opencode: the same guard decisions as the Claude Code adapter", async () => {
   const cases = [
     ["opdrachten/02-b/B.cs", "class B { }"], ["opdrachten/03-c/C.cs", "x"], ["opdrachten/04-d/D.cs", "x"], [".learning/skills.json", "{}"], ["voorbeelden/V.cs", "x"],

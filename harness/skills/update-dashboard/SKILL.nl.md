@@ -28,6 +28,7 @@ De shell kan bij elk commando in een andere map beginnen (in een oefensessie: de
    - **3b. Nieuw:** de branch heet `dashboard-JJJJ-MM-DD` (vandaag); is die naam bezet, lokaal of op `origin` (`git -C "<repo>" branch -a --list "*dashboard-JJJJ-MM-DD*"`), voeg dan `-2`, `-3` enzovoort toe. `git -C "<repo>" worktree add --no-track -b <branch> <pad> origin/main`.
    - Draai elk volgend commando in de worktree.
 4. **Voorbeeld:** `node harness/export.mjs "<oefenmap>" --dry-run`. Laat de gebruiker zien wat er gefilterd wordt en hoeveel teksten nog geen vertaling hebben. Heeft de map geen `.learning/private.json`? Zeg dat, en vraag of je verder mag.
+   - Van een PBI, een ontwerp of eigen werk gaan geen namen, taaknamen en uitleg mee, alleen cijfers. Het dagboek gaat wel helemaal mee: staat er een klant, product of collega in, laat de gebruiker die dan eerst in `.learning/private.json` zetten.
    - In een oefensessie laat de guard dit programma bewust toe: het is het enige dat daar `.learning/state/last-export.json` mag schrijven (een moment en drie totalen). Geef het nooit `--out` mee.
 5. **Exporteren:** `node harness/export.mjs "<oefenmap>"`.
    - Exitcode 0: ga naar stap 7.
@@ -48,14 +49,14 @@ De shell kan bij elk commando in een andere map beginnen (in een oefensessie: de
    - `git push -u origin <branch>`. Weigert een hook de push? Laat het zien en stop; gebruik nooit `--no-verify`.
    - **Nieuwe branch:** `gh pr create --repo <origin-repo> --base main --head <branch>`, met een titel zoals de commit, en een body met wat er veranderde, de controles die je draaide en de vertalingen om naar te kijken. **Open pull request:** zeg dat hij een nieuwe commit kreeg, met de URL.
    - `git -C "<repo>" worktree remove <pad>`. Weigert git (er zijn nog wijzigingen)? Laat ze zien en vraag het; forceer niets. De branch blijft op GitHub staan.
-   - Geef de gebruiker de URL van de pull request. Merge hem nooit.
+   - Geef de gebruiker de URL van de pull request. Merge hem nooit. Zeg erbij dat het dashboard na het mergen opent op deze update ("Voor mij"), en dat docenten een eigen weergave hebben (`?view=teacher`).
 
 ## Vertalen
 
 - **Getrouw:** dezelfde betekenis, toon en lengte. Niets verbeteren, aanvullen, samenvatten of toevoegen. Een korte, informele reflectie blijft kort en informeel. Vertaal wat bedoeld is: een tikfout hoef je niet over te nemen.
 - **De eigen woorden van de student:** uitleg (`task.explanation`) en reflecties (`diary.reflection.*`) houden de stem van de student. Het dashboard markeert elke vertaling en toont het origineel ernaast.
 - **Ongewijzigd:** code, identifiers en testnamen, vaardigheids-id's (zoals `cs.basis`), niveaus (L0-L4), compilercodes (zoals CS0161), getallen, datums, tijden en placeholders tussen vierkante haken (zoals `[privé]`).
-- **De woorden van het dashboard:** trede = rung, vaardigheid = skill, microvaardigheid = microskill, uitleg = explanation, herhaling = review, doorstroom = promotion, terugval = relapse, opdracht = exercise, dagboek = diary, plaatsing = placement, zelfvertrouwen = confidence, kalibratie = calibration, (leer)harnas = (learning) harness, overgeslagen = skipped.
+- **De woorden van het dashboard:** trede = rung, vaardigheid = skill, microvaardigheid = microskill, uitleg = explanation, herhaling = review, doorstroom = promotion, terugval = relapse, opdracht = exercise, dagboek = diary, plaatsing = placement, onderdeel = part, uitbesteden = delegate, zelfvertrouwen = confidence, kalibratie = calibration, (leer)harnas = (learning) harness, overgeslagen = skipped.
 - **Consequent:** kijk hoe de eerdere vertalingen in `progress.json` dezelfde zin weergeven, en houd je daaraan.
 - **Onduidelijke tekst:** vertaal zo letterlijk mogelijk, verzin nooit context, en noem hem in stap 8.
 - Vul alleen het todo-bestand in. Wijzig `progress.json` nooit met de hand: de export schrijft hem, met de privacyfilters.

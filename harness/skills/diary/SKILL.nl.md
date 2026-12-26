@@ -27,9 +27,11 @@ Doel: zelfregulatie (plan → uitvoering → reflectie). De student schrijft de 
      - `deny`, `override`, `override-used`: wat de guard deed.
      - `review`, `level`, `micro-add`, `setting`: herhalingen, niveauwijzigingen, nieuwe microvaardigheden, instellingen.
      - Doorstromen: `promotion-offered` (de harnas deed een voorstel, met `from` en `to`), `promotion-confirmed` en een `level` met `by: learner` en `via: voorstel` (de student zei "ja, doorzetten"), `promotion-declined` (de student zei nee). Noem een doorgezette vaardigheid concreet, met het bewijs.
-     - De transfertaak (`/mastery-check`): `transfer-start`, `transfer-passed`, of `transfer-failed` (met `why`: `help` als er een hint was, `claude` als Claude hem niet gehaald vond).
+     - `new-situation`: een vaardigheid op L3 lukte zonder hint ook in een nieuwe situatie, zoals een ander onderdeel. Die stap naar L4 is afgevinkt; noem haar bij wat goed ging.
      - Automatisch gedaan door de harnas, noem het apart: `placement` (niveau van een nieuwe vaardigheid na de eerste taak), `level` met `auto: true` (automatisch omlaag; `by` zegt door wie: harnas, demotie-analist of achtervang), `micro-add` met `auto: true` en `task-retag` (de analist koppelde taken aan een microvaardigheid), `demotion-verdict` (het oordeel van de analist, met reden). Staat daar `doubt: true`, noteer dan "twijfel van de analist".
      - `review` met `auto: true`: de uitkomst van een L4-herhaling, uit gewoon werk. `review-due`: de herhaling kwam langs.
+     - Het werk (#86): `work-set` en `work-closed` (waar de student aan werkte), `parts-confirmed` (de verdeling), `part-done` (een onderdeel af). Een `task` heeft soms `part` (het onderdeel) en `uses` (andere vaardigheden in dezelfde taak, met hun trede); `use-explained` zegt dat de uitleg die ook dekte.
+     - `delegated`: Claude bouwde een onderdeel met vaardigheden die de student op L4 heeft, en er is geen taak. Noem dat apart, met het onderdeel en wat de student zei te hebben gecontroleerd. `claude-write`: de bestanden en het aantal regels.
    - Het plan en zelfvertrouwen van het begin: de events `plan` (het eerste bericht van de sessie) en `confidence` (het getal na jouw vraag "(1–5)"). Staat er geen `confidence`, dan is het zelfvertrouwen vooraf "onbekend". Staan er meer, dan telt de laatste (#66). Het antwoord op vraag 3 van het dagboek staat als `confidence-after`: gebruik dat nooit als het zelfvertrouwen vooraf (#73).
    - `graded-tooling`: vaste tooling die je in beoordeeld werk draaide (#55). Noem de commando's.
    - `check-question`: de uitkomst van de controlevragen (`right`, `half`, `open`).
@@ -44,6 +46,8 @@ Doel: zelfregulatie (plan → uitvoering → reflectie). De student schrijft de 
    > 1. Wat heb je geleerd? Leg het uit alsof je het aan een klasgenoot vertelt.
    > 2. Wat was verwarrend, of wat zou je de volgende keer anders doen?
    > 3. Hoe zeker ben je nu (1–5), en wat is je volgende stap?
+
+   Was het werk een PBI, een ontwerp of eigen werk? Zet er dan bij: "Noem geen klant, product of collega." De export laat de namen van dat werk weg, maar neemt het dagboek helemaal mee.
 
    Zonder dashboard (`dashboardRepo` niet ingesteld, of `off`) staat er deze regel boven de vragen:
    > Let op: je antwoorden blijven in deze map. Ze gaan pas online als je zelf een dashboard instelt en publiceert.
@@ -77,7 +81,8 @@ Doel: zelfregulatie (plan → uitvoering → reflectie). De student schrijft de 
 - Hinttredes: <bv. 1, 2> · gemarkeerde hulp: <[trede N] ...> · geweigerd zonder poging: <n> · uitwerking gegeven: <ja/nee>
 - Review-hulp: <[review-trede N #id] bij taak [tid], of "geen"> · vervallen hulp (help-dropped): <trede, of "geen">
 - Taken: <id [tid]: gelukt/niet, hoogste trede, bron (check/done/chat), uitleg goedgekeurd/afgewezen/overgeslagen>
-- Zelf geschreven: <...> · AI schreef: <...>
+- Werk: <opdracht, PBI, ontwerp of eigen werk> · onderdelen af: <naam, door jou of door Claude gebouwd, of "geen">
+- Zelf geschreven: <...> · AI schreef: <..., bij een uitbesteed onderdeel met het aantal regels>
 - Tests (door student, check.mjs): <groen/rood, nieuw groen>
 - Guard-weigeringen: <n> · overrides: <n, met reden> · geschrapte taken: <n>
 - Herhalingen (L4, uit gewoon werk): <id: pass/shaky/fail → volgende datum, of "geen">

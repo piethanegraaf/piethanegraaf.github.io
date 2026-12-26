@@ -84,3 +84,20 @@ test("events: a ToolRequested event becomes guard requests with the same decisio
   assert.equal(guard(sh[0]).decision, "deny");
   assert.equal(guard(toGuardRequests({ kind: "read", sid: "s1" })[0]).decision, "allow");
 });
+
+// A final deny cannot look at a change, so the gray zone and Delegate stay closed there (#87, 24 Dec): only the hook opens them.
+test("static rules: every assignment and every AI-use log is closed, whatever the AI level", () => {
+  const work = path.join(p.root, "Makerlab");
+  const graded = { paths: [work], logDir: path.join(work, "ai-verantwoording") };
+  const patterns = (extra) => {
+    const data = fakeSkills({ graded: { ...graded, ...extra } });
+    return staticDenyRules(data).rules.filter((r) => r.why === "graded").map((r) => r.pattern.slice(r.pattern.lastIndexOf("/Makerlab")));
+  };
+  const all = ["/Makerlab/**", "/Makerlab", "/Makerlab/ai-verantwoording/**", "/Makerlab/ai-verantwoording"];
+  assert.deepEqual(patterns({}), all);
+  assert.deepEqual(patterns({ aiLevel: 1 }), all);
+  assert.deepEqual(patterns({ aiLevel: 0 }), all);
+  assert.deepEqual(patterns({ aiLevel: 2, approval: "Docent X, per mail, 5 januari 2027", approvedPaths: [work] }), all, "a setting of an earlier version opens nothing");
+  const other = path.join(p.root, "anders", "Makerlab-2");
+  assert.deepEqual(patterns({ logDir: undefined, paths: [work, other] }), ["/Makerlab/**", "/Makerlab", "/Makerlab-2/**", "/Makerlab-2", ...all.slice(2), "/Makerlab-2/ai-verantwoording/**", "/Makerlab-2/ai-verantwoording"], "each with its own log");
+});

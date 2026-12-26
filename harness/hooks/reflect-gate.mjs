@@ -9,11 +9,14 @@
 //                                                that concept (setup review of 11 Nov, S3); otherwise an ordinary rung
 //    [uitleg-ok <tid>] / [explain-ok <tid>]   -> task counts, but ONLY if the learner's own words since the task was
 //                                                logged, together, also pass checkExplanation() (S1)
+//    [uitleg-ok <tid> #id #id]                -> the same, and the explanation also covered those skills of the task: it
+//                                                counts for them too, when the harness saw them in that task (review of 24 Dec, #84)
+//    [onderdeel "naam" #id "globs"]           -> a part of the work the learner is doing: the harness checks it and shows who
+//                                                builds what; it counts after the learner's own "ja, klopt" (#86)
 //    [uitleg-nee <tid>] / [explain-no <tid>]  -> logged; task stays open
-//    [transfer-start|ok|nee <id>]             -> the transfer task of /mastery-check (setup review §9.4);
-//                                                ok only without help since the start AND when the learner's message passes checkExplanation()
 //    Right after an explanation that meets a promotion criterion, the harness itself shows the
 //    proposal to the learner (§9.2, §9.6). The learner confirms with "ja, doorzetten" (prompt-gate).
+//    When the explained task was in a new situation for a skill at L3, the harness checks that step to L4 off (#89).
 // 2. When the learner said they want to stop, Claude may only finish once the
 //    diary entry (with reflection) for this session exists. Blocks at most 2x per stop request.
 //
@@ -25,23 +28,30 @@
 import {
   readStdin, loadSession, saveSession, sessionExists, diaryHasSession, logEvent, pendingTasks, checkExplanation,
   isLearnerEntry, learnerEntryText, entryText, readTranscript, loadSkills, findSkill, familyIds, autoDemote,
-  applyVerdict, findVerdict, lapseTasks, promotionAdvice, offerIsNew, offerText, newWorkSignal, beginNewWork, explanationText,
+  applyVerdict, findVerdict, lapseTasks, promotionAdvice, offerIsNew, offerText, newSituation, newWorkSignal, beginNewWork, explanationText,
   noteConceptHelp, checkMicroProposal, microOfferText, readEvents, isOtherFamily, familyOf, placeAfterExplanation, recheckDemotion,
-  verdictFromAgent, t, gradedOf, isGradedPath, isGradedDir, mentionsGraded, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro,
+  verdictFromAgent, t, gradedOf, gradedFor, gradedAt, gradedAbout, isGradedPath, isGradedDir, sessionWork, effectiveLevel, keywordHits, keywordMap, isMicro, allTasks,
 } from "../core/lib.mjs";
 import path from "node:path";
-import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, EXPLAIN_MARK, TRANSFER_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK } from "../core/patterns.mjs";
-import { logAnswer, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
+import { RUNG_MARK, GIVEN_MARK, PROSE_RUNG_MARK, PROSE_RUNG_RECAP, REVIEW_RUNG_MARK, GRAY_MARK, EXPLAIN_MARK, MICRO_MARK, parseMicroMark, ASKS_CONFIDENCE, CHECK_MARK, LOG_MARK, idsIn } from "../core/patterns.mjs";
+import { coveredUses, placeByUse, titles } from "../core/task.mjs";
+import { currentWork, partsFrom, previewOffer, isNewOffer, workLines, placeNames, shortTitle } from "../core/work.mjs";
+import { logAnswer, logOpenRows, openRows, fillLastColumn, sid8 } from "../core/graded.mjs";
 import { turnOf } from "../core/transcript.mjs";
 import { codeFloor } from "../core/floor.mjs";
 import { fromClaudeCode } from "./cc-transcript.mjs";
+import { ruleOn, sessionMode } from "../core/config.mjs";
+import { ruleById } from "../core/ruleset.mjs";
 
 let input;
 try { input = JSON.parse(await readStdin()); } catch { process.exit(0); }
 const sid = input.session_id ?? "onbekend";
 // No learner prompt in this session yet (prompt-gate creates the file): nothing to judge, and no
-// empty session file either (setup review 3.5).
-if (!sessionExists(sid)) process.exit(0);
+// empty session file either (setup review 3.5). Only the AI-use log goes on: an agent can have written in graded work.
+if (!sessionExists(sid)) {
+  try { logOpenRows(gradedOf(loadSkills())); } catch { /* the next session tries again */ }
+  process.exit(0);
+}
 const st = loadSession(sid);
 let data = null;
 try { data = loadSkills(); } catch { /* messages stay in the default language */ }
@@ -50,7 +60,7 @@ try { data = loadSkills(); } catch { /* messages stay in the default language */
 // Claude with the next prompt (st.notices, read by prompt-gate).
 const notices = [];
 const notice = (m) => { if (m) { notices.push(m); st.notices = [...(st.notices ?? []), m].slice(-10); } };
-// A proposal (promotion or transfer task): shown to the learner now, and passed to Claude with the
+// A proposal (promotion or microskill): shown to the learner now, and passed to Claude with the
 // next prompt as a proposal the learner answers (st.proposals), not as something already done.
 const proposal = (m) => { if (m) { notices.push(m); st.proposals = [...(st.proposals ?? []), m].slice(-5); } };
 const block = (reason) => {
@@ -86,9 +96,13 @@ const folder = data && st.folderSkill ? findSkill(data, st.folderSkill) : null;
 const rungSkill = folder && !(st.activeSkill && familyIds(data, folder.id).includes(st.activeSkill)) ? folder.id : st.activeSkill ?? null;
 // `other`: help about a concept of another family (#34). It raises the rung of the task (honest), but not
 // st.famRung, the rung that counts for the task's own family in automatic demotion and placement.
-const rungMark = (n, extra = {}, other = false) => {
-  // During a transfer task every hint counts: the transfer only passes without any help (§9.4).
-  if (st.transfer) st.transfer.maxRung = Math.max(st.transfer.maxRung ?? 0, n);
+// `id`: the concept the marker names. What the help was about is settled when the task is logged (#83): st.labelled is
+// the help with an id, st.bareRung the help without one. An older session file with help already in it keeps neither.
+const knownId = (id) => { const s = id && data ? findSkill(data, id) : null; return s && s.kind !== "zone" ? s.id : null; };
+const rungMark = (n, extra = {}, other = false, id = null) => {
+  if (typeof st.bareRung !== "number" && !(st.maxRung > 0)) st.bareRung = 0;
+  if (id) st.labelled = [...(Array.isArray(st.labelled) ? st.labelled : []), { skill: id, rung: n }].slice(-40);
+  else if (typeof st.bareRung === "number") st.bareRung = Math.max(st.bareRung, n);
   if (!other) st.famRung = Math.max(typeof st.famRung === "number" ? st.famRung : st.maxRung ?? 0, n);
   else if (typeof st.famRung !== "number") st.famRung = st.maxRung ?? 0;
   if (n > (st.maxRung ?? 0)) {
@@ -101,7 +115,7 @@ const rungMark = (n, extra = {}, other = false) => {
 for (const m of answer.matchAll(RUNG_MARK)) {
   const n = Number(m[1]);
   const other = m[2] && data && isOtherFamily(data, m[2], rungSkill) ? findSkill(data, m[2]).id : false;
-  rungMark(n, {}, other);
+  rungMark(n, {}, other, knownId(m[2]));
   if (m[2] && data) noteConceptHelp(data, st, m[2], n, { taskSkill: rungSkill, session: sid });
 }
 // A rung in the text instead of a marker, "(trede 1)" (real session in opencode 2 with GLM, 18 Nov): the model gave a
@@ -138,17 +152,22 @@ if (data && !input.stop_hook_active) {
 // hint on L2 is still logged. But when Claude's answer to that prompt says honestly that it gave less
 // ([trede N] lower than the unlocked rung, also [trede 0]), the unlock is taken back: the ladder, the task's
 // rung and the family rung go back to what was really given. Without a mark the unlock stays given.
+// The same when the answer only judges an explanation ([uitleg-ok] or [uitleg-nee], no rung and no code): an explanation with
+// "ik denk" or "exception" in it looked like a hint request, and the next task then started with a hint nobody gave (#83).
 if (st.unlocked) {
-  const marks = [...answer.matchAll(GIVEN_MARK)].map((m) => ({ n: Number(m[1]), other: m[2] && data && isOtherFamily(data, m[2], rungSkill) }));
-  if (marks.length) {
-    const given = Math.max(...marks.map((m) => m.n));
+  const marks = [...answer.matchAll(GIVEN_MARK)].map((m) => ({ n: Number(m[1]), id: knownId(m[2]), other: m[2] && data && isOtherFamily(data, m[2], rungSkill) }));
+  const judged = !marks.length && [...answer.matchAll(EXPLAIN_MARK)].length > 0 && ![...answer.matchAll(PROSE_RUNG_MARK)].length && !codeFloor(answer, data).rung;
+  if (marks.length || judged) {
+    const given = Math.max(0, ...marks.map((m) => m.n));
     const { rung, before } = st.unlocked;
+    // The unlock counted as help about the task itself. When the answer says what it was about, that decides (#83):
+    // [trede 3 #cs.basis.datum-tijd] is help about dates, also when rung 3 was unlocked for it.
+    if (typeof st.bareRung === "number") st.bareRung = Math.max(Number(before.bareRung) || 0, 0, ...marks.filter((m) => !m.id).map((m) => m.n));
     if (given < rung) {
       st.rung = Math.max(before.rung, given);
       st.maxRung = Math.max(before.maxRung, given);
       const fam = marks.filter((m) => !m.other).map((m) => m.n);
       st.famRung = typeof before.famRung === "number" || fam.length ? Math.max(typeof before.famRung === "number" ? before.famRung : before.maxRung, ...fam) : before.famRung;
-      if (st.transfer) st.transfer.maxRung = Math.max(st.transfer.maxRung ?? 0, given);
       logEvent({ type: "hint-unused", skill: rungSkill, rung, given, session: sid });
     }
   }
@@ -162,7 +181,13 @@ if (st.unlocked) {
   const lv = s ? effectiveLevel(data, s) : null;
   if (lv === "L2" || lv === "L3") {
     const f = codeFloor(answer, data);
-    if (f.rung > (st.maxRung ?? 0)) rungMark(f.rung, { floor: true, lines: f.lines });
+    if (f.rung > (st.maxRung ?? 0)) {
+      // The one concept the answer names is what the block was about (#83); without an id it counts for the task itself.
+      const ids = [...new Set([...answer.matchAll(RUNG_MARK)].map((m) => knownId(m[2])))];
+      const id = ids.length === 1 ? ids[0] : null;
+      rungMark(f.rung, { floor: true, lines: f.lines }, id && isOtherFamily(data, id, rungSkill) ? id : false, id);
+      if (id) noteConceptHelp(data, st, id, f.rung, { taskSkill: rungSkill, session: sid });
+    }
   }
 }
 
@@ -179,7 +204,6 @@ for (const m of reviewMarks) {
   const n = Number(m[1]);
   const concept = m[2] && data ? findSkill(data, m[2]) : null;
   if (!concept || concept.kind === "zone" || !st.lastTask) { rungMark(n, { review: true }); continue; }
-  if (st.transfer) st.transfer.maxRung = Math.max(st.transfer.maxRung ?? 0, n);
   st.reviewHelp = st.reviewHelp ?? [];
   const before = st.reviewHelp.filter((r) => r.skill === concept.id).reduce((a, r) => Math.max(a, r.rung), 0);
   if (n > before) {
@@ -190,13 +214,44 @@ for (const m of reviewMarks) {
 
 const pending = new Map(pendingTasks().map((task) => [task.tid, task]));
 st.explainChecked = st.explainChecked ?? [];
-const explainedSkills = new Set();
+const explainedSkills = new Set(), explainedNow = new Set(); // the skills, and the tasks (tid) that count from this answer on
+// The task also counts for the other skills the explanation covered (#84): say so, place a skill that had no level yet,
+// and look for a proposal for each of them (1b).
+const countsFor = (task, ids) => {
+  if (!ids.length) return;
+  notice(t("rg.countsFor", { list: titles(ids.map((id) => findSkill(data, id)).filter(Boolean)) }));
+  placeByUse(data, task, ids).forEach(notice);
+  ids.forEach((id) => explainedSkills.add(id));
+};
+// The task that was explained last, with a second explanation about another skill in it: "[uitleg-ok <tid> #id]" again,
+// after a new message of the learner and before the next task.
+function explainUses(tid, ids) {
+  const task = allTasks().find((x) => x.tid === tid && x.explained && !x.lapsed);
+  if (!task || st.lastTask?.tid !== tid || st.explainedAt === `${tid}:${promptKey}`) return;
+  const { covered, short } = coveredUses(data, task, ids, learnerMsg, { base: 4 });
+  if (!covered.length && !short.length) return;
+  const chk = checkExplanation(learnerMsg, earlierClaude);
+  if (!chk.ok) {
+    logEvent({ type: "explain-rejected", tid, by: "hook", skills: ids, reasons: chk.reasons, session: sid });
+    if (!input.stop_hook_active) block(t("rg.badUse", { tid, ids: ids.map((id) => `#${id}`).join(" "), reasons: chk.reasons.join("; ") }));
+    return;
+  }
+  st.explainedAt = `${tid}:${promptKey}`;
+  logEvent({ type: "use-explained", tid, skills: covered, text: learnerMsg.slice(0, 600), session: sid });
+  explainedNow.add(tid);
+  countsFor(task, covered);
+}
 for (const m of answer.matchAll(EXPLAIN_MARK)) {
   const verdict = m[1].toLowerCase() === "ok" ? "ok" : "nee";
   const tid = m[2];
+  const ids = data ? idsIn(m[3]) : [];
   // Evaluate each (marker, learner message) pair once; a new explanation attempt is checked again.
   const key = `${verdict}:${tid}:${promptKey}`;
-  if (!pending.has(tid) || st.explainChecked.includes(key)) continue;
+  if (st.explainChecked.includes(key)) continue;
+  if (!pending.has(tid)) {
+    if (verdict === "ok" && ids.length) { st.explainChecked = [...st.explainChecked.slice(-50), key]; explainUses(tid, ids); }
+    continue;
+  }
   st.explainChecked = [...st.explainChecked.slice(-50), key];
   if (verdict === "nee") { logEvent({ type: "explain-rejected", tid, by: "claude", session: sid }); continue; }
   // All of the learner's own messages since the task was logged, judged together (setup review of
@@ -206,14 +261,19 @@ for (const m of answer.matchAll(EXPLAIN_MARK)) {
   if (chk.ok) {
     const task = pending.get(tid);
     const skillId = task.skill;
-    logEvent({ type: "task-explained", tid, skill: skillId, text: text.slice(0, 1000), session: sid });
+    const { covered, short, unseen } = data ? coveredUses(data, task, ids, text) : { covered: [], short: [], unseen: [] };
+    if (short.length || unseen.length) logEvent({ type: "use-not-counted", tid, short, unseen, session: sid });
+    logEvent({ type: "task-explained", tid, skill: skillId, text: text.slice(0, 1000), ...(covered.length ? { skills: covered } : {}), session: sid });
+    st.explainedAt = `${tid}:${promptKey}`;
     if (st.explainWords) delete st.explainWords[tid];
     pending.delete(tid);
     explainedSkills.add(skillId);
+    explainedNow.add(tid);
     if (data) {
       // A new skill is placed now, at the approved explanation (setup review of 12 Nov, #44), with its
       // own message that names the evidence (#31: up is loud).
       notice(placeAfterExplanation(data, skillId, task));
+      countsFor(task, covered);
       // A pending demotion of this family is judged again on the evidence of now (#32).
       const s = findSkill(data, skillId);
       if (st.demotionPending && s && familyIds(data, familyOf(s)).includes(st.demotionPending.skill)) {
@@ -234,53 +294,6 @@ for (const m of answer.matchAll(EXPLAIN_MARK)) {
   }
 }
 
-// ---------- 1a. Transfer task (/mastery-check, setup review §9.4) ----------
-// [transfer-start <id>] starts it (only on L2 or L3). From then on every [trede N] counts against
-// it. [transfer-ok <id>] passes it only without any help and when the learner's own message (the
-// answers to the why-questions) passes the same check as an explanation. [transfer-nee <id>] ends it.
-// A refused marker blocks only after the proposals (1b), so a proposal from the same turn is not lost.
-let transferBlock = null;
-for (const m of answer.matchAll(TRANSFER_MARK)) {
-  const kind = m[1].toLowerCase(), s = data ? findSkill(data, m[2]) : null;
-  const key = `transfer:${kind}:${m[2]}:${promptKey}`;
-  if (!s || s.kind === "zone" || st.explainChecked.includes(key)) continue;
-  st.explainChecked = [...st.explainChecked.slice(-50), key];
-  if (kind === "start") {
-    if (!["L2", "L3"].includes(s.level)) {
-      logEvent({ type: "transfer-rejected", skill: s.id, why: "level", level: s.level, session: sid });
-      transferBlock = transferBlock ?? t("rg.transferLevel", { id: s.id, level: s.level });
-      continue;
-    }
-    st.transfer = { skill: s.id, startedAt: Date.now(), maxRung: 0 };
-    logEvent({ type: "transfer-start", skill: s.id, session: sid });
-    continue;
-  }
-  if (st.transfer?.skill !== s.id) continue;
-  if (kind === "ok") {
-    const rung = st.transfer.maxRung ?? 0;
-    if (rung > 0) {
-      logEvent({ type: "transfer-failed", skill: s.id, why: "help", rung, session: sid });
-      st.transfer = null;
-      notice(t("rg.transferHelp", { id: s.id, rung }));
-      continue;
-    }
-    const chk = checkExplanation(learnerMsg, earlierClaude);
-    if (!chk.ok) {
-      logEvent({ type: "transfer-rejected", skill: s.id, why: "explanation", reasons: chk.reasons, session: sid });
-      transferBlock = transferBlock ?? t("rg.transferBad", { id: s.id, reasons: chk.reasons.join("; ") });
-      continue;
-    }
-    logEvent({ type: "transfer-passed", skill: s.id, text: String(learnerMsg).slice(0, 600), session: sid });
-    st.transfer = null;
-    notice(t("rg.transferPassed", { id: s.id }));
-    explainedSkills.add(s.id);
-  } else {
-    logEvent({ type: "transfer-failed", skill: s.id, why: "claude", session: sid });
-    st.transfer = null;
-    notice(t("rg.transferFailed", { id: s.id }));
-  }
-}
-
 // ---------- 1b. Promotion proposal right after the explanation (setup review §9.2, §9.6) ----------
 // The harness shows it to the learner itself, with the evidence. Promoting stays the learner's
 // decision: prompt-gate only promotes on the learner's own "ja, doorzetten".
@@ -292,13 +305,16 @@ if (data) {
       if (!x || seen.has(x.id)) continue;
       seen.add(x.id);
       const a = promotionAdvice(data, x);
-      if (!a || !offerIsNew(x, a)) continue;
-      if (a.dir === "up") {
-        const text = offerText(a);
-        proposal(text);
+      if (a?.dir === "up" && offerIsNew(x, a)) {
+        proposal(offerText(a, placeNames(data, a.situations)));
         st.lastOffer = { skill: x.id, from: a.from, to: a.to, lastTid: a.lastTid, fresh: true };
-      } else proposal(t("offer.transfer", { text: a.text, show: a.show }));
-      logEvent({ type: "promotion-offered", skill: x.id, from: x.level, to: a.to ?? "transfer", lastTid: a.lastTid, session: sid });
+        logEvent({ type: "promotion-offered", skill: x.id, from: x.level, to: a.to, lastTid: a.lastTid, session: sid });
+        continue; // the proposal names the situations too
+      }
+      const places = newSituation(data, x, explainedNow);
+      if (!places) continue;
+      notice(t("rg.newSituation", { name: shortTitle(x), list: placeNames(data, places).join(", ") }));
+      logEvent({ type: "new-situation", skill: x.id, session: sid }); // without the names: they stay in the tasks
     }
   }
 }
@@ -328,7 +344,37 @@ if (data) {
     logEvent({ type: "micro-offered", skill: o.id, parent: o.parent, level: o.level, title: o.title, keywords: o.keywords, evidence: o.why.kind, rung: o.why.rung, session: sid });
   }
 }
-if (transferBlock && !input.stop_hook_active) block(transferBlock);
+// ---------- 1g. The parts of the work (review of 24 Dec, #86) ----------
+// Claude names them; the harness checks them, works out who builds what from the levels of now, and shows it. Only the
+// learner's own "ja, klopt" makes them count (prompt-gate).
+let partBlock = null;
+{
+  // After a refusal Claude answers again in the same turn, with every part once more: then only that last answer counts, or the
+  // refused marker of the first one would keep the new division away from the learner.
+  const again = Boolean(input.stop_hook_active) && data && lastMessage ? partsFrom(data, lastMessage) : null;
+  const found = again ?? (data ? partsFrom(data, answer) : null);
+  const key = found ? `parts${again ? 2 : ""}:${JSON.stringify(found).length}:${found.parts.map((p) => p.name).join("|").slice(0, 200)}:${promptKey}` : null;
+  if (found && !st.explainChecked.includes(key)) {
+    st.explainChecked = [...st.explainChecked.slice(-50), key];
+    const work = currentWork(data);
+    if (work.kind === "exercise") partBlock = t("rg.partExercise");
+    else if (found.errors.length) {
+      logEvent({ type: "parts-rejected", errors: found.errors, session: sid });
+      partBlock = t("rg.partBad", { error: found.errors.join("; ") });
+      if (input.stop_hook_active) notices.push(t("rg.partBadAgain", { error: found.errors.join("; ") })); // a second time is not blocked
+    } else if (!isNewOffer(work, found.parts)) {
+      // Claude names the parts the learner confirmed already: shown, but not asked again.
+      delete st.planOffer;
+      notices.push(workLines(data, work));
+    } else {
+      st.planOffer = { parts: found.parts, fresh: true, at: Date.now() };
+      const text = workLines(data, previewOffer(work, found.parts), { ask: true });
+      if (text) notices.push(text);
+      logEvent({ type: "parts-offered", work: work.key, n: found.parts.length, session: sid });
+    }
+  }
+}
+if (partBlock && !input.stop_hook_active) block(partBlock);
 if (conceptBlock && !input.stop_hook_active) block(conceptBlock);
 if (microBlock && !input.stop_hook_active) block(microBlock);
 
@@ -373,18 +419,22 @@ if (st.demotionPending && data) {
 // A session is about graded work when prompt-gate saw that (this project, the working folder, or a prompt
 // that names the folder), or when Claude used a tool on a graded path in this turn (it read a file there).
 // Then every answer gets a row in the log, and the export of the session is written again.
-const G = data ? gradedOf(data) : null;
-if (G && !st.graded) {
-  const turn = entries.slice(lastPromptIdx + 1);
-  const touched = turn.some((e) => e.type === "assistant" && Array.isArray(e.message?.content) && e.message.content.some((p) => {
-    if (p.type !== "tool_use") return false;
-    const x = p.input ?? {};
-    return [x.file_path, x.notebook_path, x.path].some((v) => typeof v === "string" && isGradedPath(data, v, input.cwd ?? undefined, G))
-      || (typeof x.command === "string" && mentionsGraded(G, x.command));
-  }));
-  const why = touched ? "tool" : input.cwd && isGradedDir(data, input.cwd, undefined, G) ? "cwd" : null;
-  if (why) { st.graded = true; logEvent({ type: "graded-session", why, session: sid }); }
+const setting = data ? gradedOf(data) : null;
+if (setting?.here && !st.graded) { st.graded = true; logEvent({ type: "graded-session", why: "project", session: sid }); }
+if (setting && !setting.here) {
+  // From another project: the assignment Claude read or named in this turn gets the row, else the one of the prompt.
+  let touched = false;
+  for (const e of entries.slice(lastPromptIdx + 1)) for (const p of e.type === "assistant" && Array.isArray(e.message?.content) ? e.message.content : []) {
+    if (p.type !== "tool_use") continue;
+    const x = p.input ?? {}, file = [x.file_path, x.notebook_path, x.path].find((v) => typeof v === "string" && isGradedPath(data, v, input.cwd ?? undefined, setting));
+    const at = file ? gradedAt(setting, file, input.cwd ?? undefined) : typeof x.command === "string" ? gradedAbout(setting, { prompt: x.command, names: false }) : null;
+    if (file || at) touched = true;
+    if (at) st.gradedKey = at.key;
+  }
+  const why = st.graded ? null : touched ? "tool" : input.cwd && isGradedDir(data, input.cwd, undefined, setting) ? "cwd" : null;
+  if (why) { st.graded = true; st.gradedKey = st.gradedKey ?? gradedAbout(setting, { cwd: input.cwd })?.key; logEvent({ type: "graded-session", why, session: sid }); }
 }
+const G = setting?.here ? setting : gradedFor(setting, st.gradedKey);
 if (G && st.graded) {
   const rungs = [...answer.matchAll(RUNG_MARK)].map((m) => Number(m[1]));
   const reviews = [...answer.matchAll(REVIEW_RUNG_MARK)].map((m) => Number(m[1]));
@@ -395,8 +445,16 @@ if (G && st.graded) {
     logEvent({ type: "graded-over-max", rung, max: G.maxRung, session: sid });
     notice(t("rg.graded.overMax", { rung, max: G.maxRung }));
   }
-  const r = logAnswer(G, st, { sid, entries, lastMessage, key: String(promptKey), skill: rungSkill, rung, review });
+  // Help from the gray zone in the chat ([grijs <id>]): a row each; a choice that is off says so in its row.
+  const chatGray = [...new Set([...answer.matchAll(GRAY_MARK)].map((m) => `graded.${m[1].toLowerCase()}`))]
+    .filter((id) => ruleById(id)).map((id) => ({ rule: id, chat: true, ...(ruleOn(id, "graded") && G.aiLevel === 1 ? {} : { off: true }) }));
+  const r = logAnswer(G, st, { sid, entries, lastMessage, key: String(promptKey), skill: rungSkill, rung, review, chatGray });
   if (!r.ok) logEvent({ type: "graded-log-error", error: r.error, session: sid });
+  // An older README of the log says that Claude wrote nothing here. Once, after the first act that makes that untrue.
+  if (r.readme && !readEvents().some((e) => e.type === "graded-readme-note" && e.work === G.list[0].key)) {
+    logEvent({ type: "graded-readme-note", work: G.list[0].key, session: sid });
+    notice(t("rg.graded.readme", { file: "README.md" }));
+  }
   if (r.ok && st.endRequested && openRows(G, sid) > 0 && !st.gradedReminded) {
     st.gradedReminded = true;
     notice(t("rg.graded.fillIn", { n: openRows(G, sid), file: path.basename(r.log) }));
@@ -474,6 +532,13 @@ if (diaryHasSession(sid)) {
 if (ASKS_CONFIDENCE.test(answer) && st.diaryAsked !== String(promptKey)) {
   st.diaryAsked = String(promptKey);
   logEvent({ type: "diary-asked", session: sid });
+  done();
+}
+
+// session.diary off (settings page): closing does not wait for the diary. A diary the learner still writes counts
+// as before (above: open tasks lapse, the end request ends).
+if (!ruleOn("session.diary", sessionMode(Boolean(G && st.graded)))) {
+  if (!st.diaryOptional) { st.diaryOptional = true; logEvent({ type: "diary-optional", session: sid }); }
   done();
 }
 

@@ -1,6 +1,7 @@
 // install.mjs: shows first, never overwrites without a backup, --update never touches data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,7 +37,7 @@ test("a fresh install: code, data from the map, settings with $CLAUDE_PROJECT_DI
       assert.ok(exists(d, `.claude/hooks/${f}`), f);
     }
     assert.ok(exists(d, ".claude/skills/diary/SKILL.md"));
-    assert.match(read(d, ".claude/skills/mastery-check/SKILL.md"), /^---\r?\nname: mastery-check\r?\n[\s\S]*\[transfer-start <id>\]/);
+    assert.deepEqual(fs.readdirSync(path.join(d, ".claude", "skills")).sort(), ["diary", "update-dashboard"]);
     assert.match(read(d, ".claude/agents/demotie-analist.md"), /^---\r?\nname: demotie-analist\r?\n/);
     assert.match(read(d, ".claude/leerharnas.md"), /Over dit vak/);
     assert.ok(exists(d, ".learning/diary"));
@@ -47,7 +48,7 @@ test("a fresh install: code, data from the map, settings with $CLAUDE_PROJECT_DI
     assert.equal(cmds.length, 5);
     assert.match(settings.hooks.SessionEnd[0].hooks[0].command, /session-end\.mjs"$/);
     for (const c of cmds) assert.match(c, /^node "\$CLAUDE_PROJECT_DIR\/\.claude\/hooks\/[a-z-]+\.mjs"$/);
-    assert.equal(settings.hooks.PreToolUse[0].matcher, "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell");
+    assert.equal(settings.hooks.PreToolUse[0].matcher, "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor");
     assert.ok(!read(d, ".claude/settings.json").includes(d), "no absolute paths");
     assert.equal(settings.promptSuggestionEnabled, false, "prompt suggestions can give away hints (setup review §4)");
 
@@ -207,6 +208,32 @@ test("--update of an older install: absolute hook paths are replaced, your own s
     const backups = listAll(path.join(d, ".claude/leerharnas-backup"));
     for (const f of [".claude/settings.json", "CLAUDE.md", ".claude/hooks/guard.mjs"]) assert.ok(backups.some((b) => b.endsWith(f)), f);
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("--update takes a skill that no longer exists away, with its folder, and leaves a folder with files of your own (#89)", () => {
+  for (const own of [false, true]) {
+    const d = tmp();
+    try {
+      install(d, "--yes");
+      // As the version of 17 November left it: the separate transfer task, in the manifest too.
+      const rel = ".claude/skills/mastery-check/SKILL.md", text = "---\nname: mastery-check\n---\n";
+      fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true });
+      fs.writeFileSync(path.join(d, rel), text);
+      if (own) fs.writeFileSync(path.join(d, ".claude/skills/mastery-check/notities.md"), "van mij\n");
+      const m = JSON.parse(read(d, ".claude/leerharnas.json"));
+      m.files[rel] = crypto.createHash("sha256").update(text).digest("hex");
+      fs.writeFileSync(path.join(d, ".claude/leerharnas.json"), JSON.stringify(m, null, 2));
+      assert.match(install(d, "--update").stdout, /verwijderen\s+\.claude\/skills\/mastery-check\/SKILL\.md/);
+      assert.ok(exists(d, rel), "the plan alone changes nothing");
+      const r = install(d, "--update", "--yes");
+      assert.equal(r.code, 0, r.stderr);
+      assert.deepEqual(fs.readdirSync(path.join(d, ".claude/skills")).sort(), own ? ["diary", "mastery-check", "update-dashboard"] : ["diary", "update-dashboard"]);
+      assert.equal(exists(d, rel), false);
+      if (own) assert.equal(read(d, ".claude/skills/mastery-check/notities.md"), "van mij\n");
+      assert.ok(listAll(path.join(d, ".claude/leerharnas-backup")).some((f) => f.endsWith(rel)), "with a backup");
+      assert.equal(JSON.parse(read(d, ".claude/leerharnas.json")).files[rel], undefined);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  }
 });
 
 test("refuses: invalid settings.json, update without install, unknown options, the harness folder itself", () => {

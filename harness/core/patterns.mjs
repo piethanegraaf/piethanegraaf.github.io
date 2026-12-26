@@ -138,17 +138,26 @@ export const CAUSAL = any(
 // counts, and only at its start: "ja, doorzetten" (optionally with the skill id) confirms. A bare
 // "nee" or "later" declines, but prompt-gate only listens for that right after a proposal.
 const PROMOTE_YES = any(
-  String.raw`^\s*ja,?\s+(doorzetten|zet\s+(het\s+|maar\s+)?door)\b`,
-  String.raw`^\s*yes,?\s+(promote|go up)\b`,
+  String.raw`^\s*(ja|jep|jup|yep),?\s*(doorzetten|zet\s+(het\s+|maar\s+)?door)\b`,
+  String.raw`^\s*(yes|yep|yeah),?\s*(promote|go up)\b`,
 );
 const PROMOTE_NO = any(
   String.raw`^\s*(nee|later|nee,?\s+later|nee,?\s+niet\s+doorzetten|niet\s+doorzetten|nog\s+niet)[\s.!]*$`,
   String.raw`^\s*(no|not now|no,?\s+later|not yet|don'?t promote)[\s.!]*$`,
 );
 const SKILL_ID = /#?\b([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\b/i;
+// A doubt, a condition or a "not" behind the yes: "ja, doorzetten lijkt me nog te vroeg" (review of 24 Dec). Then it is no
+// yes ("unclear") and the harness asks again. "Ja, doorzetten maar" and "ja, doorzetten en verder met 09" are.
+const DOUBT = any(
+  String.raw`\b(niet|nog|geen|niets|behalve|liever|eerst|later|straks|morgen|vroeg|wacht|twijfel\w*|misschien|lijkt|denk|alleen|pas|tenzij|als|mits|toch|bijna)\b|\bmaar\s+[a-z]`,
+  String.raw`\b(not|yet|but|except|rather|first|later|tomorrow|early|wait|maybe|perhaps|think|only|unless|if|almost|however)\b|n't\b`,
+);
+// Without the id of the skill: "cs.basis.if-else" and "linq.first-or-default" have such a word in it.
+const yesOrDoubt = (s, re) => { const m = s.match(re); return !m ? null : DOUBT.test(s.slice(m.index + m[0].length).replace(SKILL_ID, " ")) ? "unclear" : "yes"; };
 export function promotionAnswer(text) {
   const s = String(text ?? "");
-  if (PROMOTE_YES.test(s)) return { answer: "yes", id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
+  const yes = yesOrDoubt(s, PROMOTE_YES);
+  if (yes) return { answer: yes, id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
   if (PROMOTE_NO.test(s)) return { answer: "no", id: null };
   return null;
 }
@@ -161,7 +170,8 @@ const MICRO_YES = any(
 );
 export function microAnswer(text) {
   const s = String(text ?? "");
-  if (MICRO_YES.test(s)) return { answer: "yes", id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
+  const yes = yesOrDoubt(s, MICRO_YES);
+  if (yes) return { answer: yes, id: s.match(SKILL_ID)?.[1]?.toLowerCase() ?? null };
   if (PROMOTE_NO.test(s)) return { answer: "no", id: null };
   return null;
 }
@@ -173,6 +183,9 @@ const CATCHUP_YES = any(
   String.raw`^\s*yes,?\s+catch\s*(it\s+)?up\b`,
 );
 const BARE_YES = /^\s*(ja|yes|ok[eé]?|graag|sure)[\s.!]*$/i;
+// "ja", "klopt" or "that's right" as the answer to a question of the harness, without a "not" or a doubt behind it.
+const AGREES = any(String.raw`^\s*((ja|jep|jup),?\s*)?((dat|dit|het)\s+)?klopt\b`, String.raw`^\s*((yes|yep|yeah),?\s*)?(that'?s\s+)?(correct|right)\b`);
+export const agrees = (text) => BARE_YES.test(String(text ?? "")) || yesOrDoubt(String(text ?? ""), AGREES) === "yes";
 export function catchUpAnswer(text, { first = false } = {}) {
   const s = String(text ?? "");
   if (CATCHUP_YES.test(s) || (first && BARE_YES.test(s))) return { answer: "yes" };
@@ -205,9 +218,13 @@ export function parseMicroMark(body) {
 // The concept id is required. The pattern also matches a marker without an id, so the Stop hook can
 // count that one as an ordinary [trede N] (the cautious side) instead of dropping it.
 export const REVIEW_RUNG_MARK = /\[(?:review-trede|review-rung) ([1-5])(?:\s+#([\w.-]+))?\]/gi;
-export const EXPLAIN_MARK = /\[(?:uitleg|explain)-(ok|nee|no) ([a-z0-9]+)\]/gi;
-// The transfer task of /mastery-check (§9.4): start, passed or not passed, with the skill id.
-export const TRANSFER_MARK = /\[transfer-(start|ok|nee|no) ([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*)\]/gi;
+// With skill ids after the task id, the explanation also covered those skills of the task (review of 24 Dec, #84):
+// [uitleg-ok <tid> #cs.basis.datum-tijd]. The Stop hook only counts an id it saw in that task itself.
+export const EXPLAIN_MARK = /\[(?:uitleg|explain)-(ok|nee|no) ([a-z0-9]+)((?:\s+#[\w.-]+)*)\s*\]/gi;
+export const idsIn = (text) => [...String(text ?? "").matchAll(/#([\w.-]+)/g)].map((m) => m[1].toLowerCase().replace(/\.+$/, ""));
+// Help from the gray zone of graded work in the chat (24 Dec 2026): [grijs hand.translate], [gray order.outline]. The
+// id of a rule under Organise or Manual work, with or without "graded."; the Stop hook gives it a row in the AI-use log.
+export const GRAY_MARK = /\[(?:grijs|gray|grey)\s+(?:graded\.)?((?:order|hand)\.[a-z][a-z-]{1,40})\]/gi;
 // A check question at the end of a session (review of 13 Nov, night, #58b): [controlevraag <id> goed|half|open]
 // or [check-question <id> right|half|open]. The id is a skill id; the hook logs the result as an event.
 export const CHECK_MARK = /\[(?:controlevraag|check-question)\s+#?([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\s+(goed|right|half|open)\]/gi;
@@ -217,3 +234,54 @@ export const CHECK_MARK = /\[(?:controlevraag|check-question)\s+#?([a-z][a-z0-9-
 export const LOG_MARK = /\[(?:logboek|log)(?:\s+([0-9a-f]{8}))?\s+"([^"\]]{1,800})"\]/gi;
 // The diary marker <!-- sessie: <id> --> (or <!-- session: <id> -->).
 export const sessionMarker = (sid) => new RegExp(`(?:sessie|session):\\s*${String(sid).replace(/[^\w-]/g, "")}(?![\\w-])`, "i");
+
+// ---- The work the learner is doing (review of 24 Dec, #86) ----
+// The learner says what the work is: "werk: 4127 Reservering annuleren", "werk: docs/ontwerp.md", "werk: <title>", or
+// "werk: klaar" to close it. Only at the start of the learner's own message.
+export const WORK_PREFIX = /^\s*(?:werk|work)\s*:\s*(\S[\s\S]{0,199})/i;
+export const WORK_CLOSED = /^(?:klaar|af|afgerond|gereed|done|finished|closed)[\s.!]*$/i;
+// A part of that work, which Claude puts in its answer and the harness shows to the learner:
+// [onderdeel "naam" #id #id "glob, glob"] or [part "name" #id "globs"]; [onderdeel "naam" vervalt] drops it.
+export const PART_MARK = /\[(?:onderdeel|part)\s+"([^"\]\r\n]{1,120})"([^\]\r\n]*)\]/gi;
+export function parsePartMark(name, body) {
+  const files = (String(body ?? "").match(/"([^"]*)"/) ?? [])[1] ?? "";
+  const rest = String(body ?? "").replace(/"[^"]*"/g, " ");
+  return { name: String(name).replace(/\s+/g, " ").trim(), ids: [...new Set(idsIn(rest))], drop: /(^|\s)(vervalt|dropped)(\s|$)/i.test(rest),
+    files: globsIn(files) };
+}
+// "src/{User,Staff}.cs" is two files: a choice between braces is written out, and the comma in it separates no files. A
+// project with every class in one folder needs it. A list that is too long comes back one longer than the limit, so the
+// caller can refuse it; `steps` keeps "{,}{,}{,}..." from running on.
+export const MAX_GLOBS = 40;
+export function globsIn(text) {
+  const parts = [""], out = [];
+  let depth = 0, steps = 2000;
+  for (const c of String(text ?? "").replace(/\\/g, "/")) {
+    if (c === "{") depth++;
+    if (c === "}") depth = Math.max(0, depth - 1);
+    if (c === "," && !depth) parts.push(""); else parts[parts.length - 1] += c;
+  }
+  const add = (g) => {
+    if (out.length > MAX_GLOBS || steps-- <= 0) return;
+    const m = g.match(/\{([^{}]*)\}/);
+    if (!m) { if (g.trim()) out.push(g.trim()); return; }
+    for (const x of m[1].split(",")) add(g.slice(0, m.index) + x.trim() + g.slice(m.index + m[0].length));
+  };
+  parts.forEach(add);
+  return out.length > MAX_GLOBS || steps < 0 ? Array(MAX_GLOBS + 1).fill(out[0] ?? "") : [...new Set(out)];
+}
+// The learner's answer to the parts the harness showed. It opens files for Claude, so a yes is a message that says nothing
+// else: "ja, klopt" or "yes, correct" (review of 24 Dec: "ja klopt, behalve Gebruikers" confirmed everything). A yes with
+// something added, or a bare "ja", is "unclear"; a yes later than the next message is "again". Then the harness asks.
+const PLAN_YES = any(
+  String.raw`^\s*((ja|jep|jup|yep|ok[eé]?),?\s*)*((dat|dit|het|zo|alles|allemaal)\s+)?klopt(\s+(ja|zo|helemaal|allemaal|precies|hoor))?(\W+(dank\s?je(\s?wel)?|bedankt|top|prima|mooi|super|perfect))?[^a-z0-9?]*$`,
+  String.raw`^\s*((yes|yep|yeah|ok(ay)?),?\s*)*((that|this|it)('?s|\s+is)\s+)?(all\s+)?(correct|right)(\W+(yes|thanks|thank\s+you|great|perfect))?[^a-z0-9?]*$`,
+);
+const PLAN_LIKE = any(String.raw`^\s*((ja|jep|jup)\b[^?]{0,40}\bklopt\b|(dat\s+)?klopt\s*([,.!]|(maar|behalve|bijna|niet)\b))`, String.raw`^\s*((yes|yep|yeah)\b[^?]{0,40}|that'?s\s+)\b(right|correct)\b`);
+export function planAnswer(text, { fresh = false } = {}) {
+  const s = String(text ?? "");
+  if (PLAN_YES.test(s)) return { answer: fresh ? "yes" : "again" };
+  if (PLAN_LIKE.test(s) || (fresh && BARE_YES.test(s))) return { answer: "unclear" };
+  if (fresh && PROMOTE_NO.test(s)) return { answer: "no" };
+  return null;
+}

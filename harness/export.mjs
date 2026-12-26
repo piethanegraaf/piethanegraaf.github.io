@@ -130,6 +130,7 @@ export function translatableTexts(out) {
   }
   for (const o of out.overrides ?? []) add(o.reason, "override.reason");
   for (const s of out.signals ?? []) if (!s.texts) add(s.text, "signal");
+  for (const w of out.works ?? []) for (const p of w.parts ?? []) add(p.name, "work.part");
   for (const d of out.diary ?? []) {
     for (const k of DIARY_TEXTS) add(d[k], `diary.${k}`);
     for (const [k, v] of Object.entries(d.reflection ?? {})) add(v, `diary.reflection.${k}`);
@@ -287,12 +288,87 @@ export async function build(project, { previous = null, todo = null } = {}) {
 
   // Tasks of a sensitive skill (the security skills, research §2.13) keep their numbers, but not their
   // free texts: an explanation or a test name can say where an employer's code is vulnerable.
-  for (const tk of tasks) {
-    if (!lib.isSensitive(data, tk.skill) && !lib.isSensitive(data, tk.retaggedFrom)) continue;
+  const withhold = (tk) => {
     tk.what = null; tk.explanation = null; tk.voidReason = null; tk.withheld = true;
     for (const r of tk.rejections) r.reasons = [];
     for (const c of tk.corrections) c.reason = null;
+  };
+  for (const tk of tasks) if (lib.isSensitive(data, tk.skill) || lib.isSensitive(data, tk.retaggedFrom)) withhold(tk);
+
+  // What the tasks were for, and what else was in them (review of 24 Dec, #83-#87). A task keeps its own rung; familyRung
+  // is the help about the skill itself, uses are the other skills in it, work and part say what it belonged to. The works
+  // come from the harness itself (lib.workKeyOf, core/work.mjs), so an older task has one too when the log can tell.
+  const known = new Map(lib.allTasks({ voided: true }).filter((x) => x.tid).map((x) => [x.tid, x]));
+  const sessionsOf = lib.gradedSessionsOf(events), G = lib.gradedOf(data);
+  const workFile = await import("./core/work.mjs"), { delegations } = await import("./core/delegate.mjs");
+  const items = workFile.loadWork().items;
+  // The title of a PBI, a design or own work, and the names of its parts, can name an employer's product: they stay home,
+  // and so do the names of the project folders. Graded work of the course is shown, because its tasks are shown too.
+  const SHOWN = new Set(["exercises", "graded"]);
+  const staysHome = (key) => typeof key === "string" && key !== "" && !SHOWN.has(key.split(":")[0]);
+  const assignmentOf = (key) => G?.list.find((x) => key === x.key || key.startsWith(`${x.key}/`)) ?? null;
+  const works = [], workIds = new Map(), repos = new Map();
+  // The work and the part of every task, and of what Claude built. An older task only knows the path of the assignment: with
+  // one project in it, that is the one (the harness counts it as one piece of work too, distinctWorks).
+  const placed = [...[...known.values()].map((x) => ({ key: lib.workKeyOf(data, x, sessionsOf, G), part: x.part, skill: x.skill })),
+    ...events.filter((e) => e.type === "delegated").map((e) => ({ key: e.work, part: e.part, skill: e.skill }))].filter((x) => x.key);
+  const allKeys = new Set(placed.map((x) => x.key));
+  const resolved = (key) => { const inside = key.startsWith("graded:") ? [...allKeys].filter((k) => k.startsWith(`${key}/`)) : []; return inside.length === 1 ? inside[0] : key; };
+  // A part that later went out of the division still has its tasks, and for the harness it stays a situation of its own
+  // (#89). So it comes after the parts of now, with the state "gone".
+  const partsOf = (key, item) => {
+    const list = [...(item?.parts ?? [])];
+    for (const x of placed) if (x.part && resolved(x.key) === key && !list.some((p) => lib.slug(p.name) === lib.slug(x.part))) list.push({ name: x.part, skills: [x.skill], state: "gone" });
+    return list;
+  };
+  // Which works are from the same project, as r1, r2: the dashboard counts situations like the harness, without a name.
+  const repoId = (key) => { const r = lib.repoOf(key); if (!r) return null; if (!repos.has(r)) repos.set(r, `r${repos.size + 1}`); return repos.get(r); };
+  const workOf = (from) => {
+    if (!from) return null;
+    const key = resolved(from);
+    if (workIds.has(key)) return workIds.get(key);
+    const kind = key.split(":")[0];
+    if (!["exercises", "graded", "pbi", "design", "own", "repo"].includes(kind)) return null;
+    const shown = SHOWN.has(kind) && kind !== "exercises";
+    const item = items.find((x) => x.key === key);
+    const graded = kind === "graded", at = graded ? assignmentOf(key) : null;
+    const title = shown ? scrub(item?.title ?? (at ?? G?.list[0])?.name ?? null, "work.title") : null;
+    // builder: who built it once it is done, and until then who may build it now. An assignment that is no longer in the
+    // setting has no approvals.
+    const over = (p) => p.state === "done" || p.state === "gone";
+    const builtBy = (p) => (!over(p) ? (graded && !at ? "learner" : workFile.builderOf(data, p, { at }))
+      : events.some((e) => e.type === "delegated" && e.work === key && lib.slug(e.part) === lib.slug(p.name)) ? "claude" : "learner");
+    const list = partsOf(key, item);
+    const parts = list.map((p) => ({
+      name: shown ? scrub(p.name, "work.part") : null, state: over(p) ? p.state : "open", doneAt: Number(p.doneAt) ? new Date(Number(p.doneAt)).toISOString() : null,
+      builder: builtBy(p), skills: (p.skills ?? []).filter(knownSkill), claudeLines: workFile.claudeLinesIn(key, p.name, events),
+    }));
+    // delegated: the skills Claude may build there now, with the teacher's approval. Never who approved it, or the link.
+    const w = { id: `w${works.length + 1}`, kind, repo: repoId(key), title, parts, ...(at ? { delegated: delegations(data, G, { at }).filter((x) => x.ok).map((x) => x.skill.id) } : {}) };
+    const entry = { id: w.id, list, w };
+    works.push(w);
+    workIds.set(key, entry);
+    return entry;
+  };
+  const partIndex = (entry, name) => { const i = (entry?.list ?? []).findIndex((p) => lib.slug(p.name) === lib.slug(name)); return name && i !== -1 ? i : null; };
+  for (const tk of tasks) {
+    const x = known.get(tk.id);
+    const entry = x ? workOf(lib.workKeyOf(data, x, sessionsOf, G)) : null;
+    tk.work = entry?.id ?? null;
+    // The same for the tasks of that work: a test name or an explanation can name the product too. The figures stay.
+    if (entry && !SHOWN.has(entry.w.kind)) withhold(tk);
+    tk.part = partIndex(entry, x?.part);
+    tk.familyRung = x && Number.isFinite(x.familyRung) ? x.familyRung : null;
+    // The level of the skill at that moment: on L0 and L1 there was help up front, and such a task carries no jump (§9.6).
+    const levelOf = (v) => (lib.LEVELS.includes(v) ? v : null);
+    tk.level = levelOf(x?.level);
+    tk.uses = (x?.uses ?? []).filter((u) => knownSkill(u.skill)).map((u) => ({ skill: u.skill, rung: Number(u.rung) || 0, by: ["hint", "code", "part"].includes(u.by) ? u.by : null, explained: u.explained === true, level: levelOf(u.level) }));
   }
+  // What Claude built itself: numbers and ids, no file names.
+  const delegated = events.filter((e) => e.type === "delegated").map((e) => {
+    const entry = workOf(e.work);
+    return { at: e.at, skill: knownSkill(e.skill), work: entry?.id ?? null, part: partIndex(entry, e.part), skills: (e.skills ?? []).filter(knownSkill), lines: Number(e.lines) || 0 };
+  });
 
   // Regressions per skill (folder -> skill), without test names or paths.
   const regressions = events.filter((e) => e.type === "regression" || e.type === "regression-fixed").map((e) => {
@@ -345,18 +421,15 @@ export async function build(project, { previous = null, todo = null } = {}) {
   }
 
   // The reason of an override for a sensitive skill stays home, like the texts of its tasks (security review V6):
-  // "I need the fix for the SQLi in the refund search" says where an employer's code is vulnerable.
+  // "I need the fix for the SQLi in the refund search" says where an employer's code is vulnerable. The same for a reason or
+  // a note that was typed in a PBI, a design or own work.
   const overrides = events.filter((e) => e.type === "override").map((e) => {
-    const withheld = e.skill !== "*" && lib.isSensitive(data, e.skill);
+    const withheld = (e.skill !== "*" && lib.isSensitive(data, e.skill)) || staysHome(e.work);
     return {
       at: e.at, skill: e.skill === "*" ? "*" : knownSkill(e.skill), minutes: Number(e.minutes ?? 0),
       reason: withheld ? null : scrub(e.reason ?? null, "override.reason"), ...(withheld ? { withheld: true } : {}),
     };
   });
-  // The transfer task (/mastery-check): passed or not, per skill. The step L3 -> L4 needs a pass.
-  const transfers = events.filter((e) => e.type === "transfer-passed" || e.type === "transfer-failed").map((e) => ({
-    at: e.at, skill: knownSkill(e.skill), passed: e.type === "transfer-passed",
-  }));
   const reviews = events.filter((e) => e.type === "review").map((e) => ({
     at: e.at, skill: knownSkill(e.skill), result: ["pass", "shaky", "fail"].includes(e.result) ? e.result : null, nextReview: e.nextReview ?? null,
     auto: e.auto === true,
@@ -417,6 +490,8 @@ export async function build(project, { previous = null, todo = null } = {}) {
     if (revertPrefixes.some((p) => String(h.note ?? "").toLowerCase().startsWith(p))) return "revert";
     return "manual";
   };
+  const placementOf = (s, h) => tidOf(h.tid ?? events.filter((e) => e.type === "placement" && e.skill === s.id && e.to === h.to).pop()?.tid);
+  const placedOf = (s) => { const h = (s.history ?? []).filter((x) => x.placement && x.to).pop(); return h ? { at: lib.levelChangeAt(s, h, events), to: h.to, task: placementOf(s, h) } : null; };
   // When the skill entered the record: its skill-add event, otherwise the start of the log.
   const firstEvent = events.length ? events[0].at : null;
   const addedAt = new Map(events.filter((e) => e.type === "skill-add" || e.type === "micro-add").map((e) => [e.skill, e.at]));
@@ -437,14 +512,16 @@ export async function build(project, { previous = null, todo = null } = {}) {
     // are left out of the history below.
     windowSince: s.kind === "zone" ? null : lib.lastLevelChange(s, events),
     placementTask: s.kind === "zone" ? null : tidOf(lib.placementTaskId(s, events)),
+    // The placement itself, also when the skill stayed on the level where it started (then it is not in the history below).
+    placed: placedOf(s),
     // changedAt: the exact moment of the change (see lib.levelChangeAt). Changes without a difference
     // (L3 -> L3) are left out (#45); kind says how it was decided, task which task placed the skill.
     history: (s.history ?? []).filter((h) => !(h.from && h.to && h.from === h.to)).map((h) => ({
       // A free note of a sensitive skill stays home too; a fixed note of the harness (notes) is safe.
       at: h.at, changedAt: h.to ? lib.levelChangeAt(s, h, events) : null, from: h.from ?? null, to: h.to,
-      note: lib.isSensitive(data, s.id) && !notesOf(h.note ?? null) ? null : scrub(h.note ?? null, "skill.history"),
+      note: (lib.isSensitive(data, s.id) || staysHome(h.work)) && !notesOf(h.note ?? null) ? null : scrub(h.note ?? null, "skill.history"),
       notes: notesOf(h.note ?? null), auto: h.auto === true, placement: h.placement === true, kind: kindOf(h, s),
-      task: h.placement ? tidOf(h.tid ?? events.filter((e) => e.type === "placement" && e.skill === s.id && e.to === h.to).pop()?.tid) : null })),
+      task: h.placement ? placementOf(s, h) : null })),
   }));
 
   // The signals in both languages (texts), next to the text in the language of the record.
@@ -484,8 +561,14 @@ export async function build(project, { previous = null, todo = null } = {}) {
     settings: { defaultLevel: settings.defaultLevel, targetSuccess: settings.targetSuccess, stuckTimerMinutes: settings.stuckTimerMinutes },
     skills, tasks, reviews, regressions, overrides, signals,
     activity: [...activity.values()].sort((a, b) => a.date.localeCompare(b.date)).map((a) => ({ ...a, sessions: a.sessions.size })),
-    diary, reviewHelp, helpDropped, transfers, conceptHelp, microProposals,
+    diary, reviewHelp, helpDropped, conceptHelp, microProposals,
+    // Review of 24 Dec (#86-#88): the works with their parts, what Claude built, and the AI level of graded work. exports: every moment the dashboard was updated and the number of diary sessions then, for "what is
+    // new since the previous update".
+    works, delegated, graded: G ? { aiLevel: G.aiLevel } : null, exports: [],
   };
+  const before = Array.isArray(previous?.exports) ? previous.exports : [{ at: previous?.exportedAt, diary: previous?.diary?.length }];
+  out.exports = [...before, { at: out.exportedAt, diary: diary.length }].filter((x) => typeof x?.at === "string" && !Number.isNaN(Date.parse(x.at)))
+    .map((x) => ({ at: x.at, diary: Number(x.diary) || 0 })).sort((a, b) => a.at.localeCompare(b.at)).slice(-400);
   const { memory, fromTodo } = translationMemory(settings.language, { previous, todo });
   const { texts, missing } = applyTranslations(out, { memory }, scrub);
   // The totals for last-export.json, counted by the harness itself, on the same events as this export.

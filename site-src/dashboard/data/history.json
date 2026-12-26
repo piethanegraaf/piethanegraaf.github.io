@@ -1,0 +1,966 @@
+{
+ "schema": 1,
+ "about": "Made by hand once (24 December 2026), for the time before the harness kept this itself: readable names of tasks and skills, the parts of Makerlab with the tasks that belong to them, and the earlier moments of an update. New updates get all of this from the export. The division into parts was made by Claude from the tasks and the diary, and checked by nobody else yet.",
+ "course": {
+  "nl": "Object-Oriented Design",
+  "en": "Object-Oriented Design"
+ },
+ "works": [
+  {
+   "kind": "exercises",
+   "title": {
+    "nl": "Snek-oefeningen",
+    "en": "Snek exercises"
+   },
+   "from": null
+  },
+  {
+   "kind": "graded",
+   "title": {
+    "nl": "Makerlab",
+    "en": "Makerlab"
+   },
+   "from": "2026-11-13T12:00:00.000Z"
+  }
+ ],
+ "exports": [
+  {
+   "at": "2026-11-10T16:22:52.000Z",
+   "diary": 1
+  },
+  {
+   "at": "2026-11-10T23:41:04.492Z",
+   "diary": 2
+  },
+  {
+   "at": "2026-11-11T00:00:15.363Z",
+   "diary": 2
+  },
+  {
+   "at": "2026-11-11T06:32:39.089Z",
+   "diary": 2
+  },
+  {
+   "at": "2026-11-11T12:50:56.906Z",
+   "diary": 3
+  },
+  {
+   "at": "2026-11-11T14:06:02.784Z",
+   "diary": 4
+  },
+  {
+   "at": "2026-11-11T20:13:56.415Z",
+   "diary": 4
+  },
+  {
+   "at": "2026-11-11T21:38:29.093Z",
+   "diary": 5
+  },
+  {
+   "at": "2026-11-11T22:04:54.374Z",
+   "diary": 5
+  },
+  {
+   "at": "2026-11-12T08:03:28.966Z",
+   "diary": 6
+  },
+  {
+   "at": "2026-11-12T10:30:01.969Z",
+   "diary": 7
+  },
+  {
+   "at": "2026-11-12T17:25:12.867Z",
+   "diary": 8
+  },
+  {
+   "at": "2026-11-12T22:19:48.607Z",
+   "diary": 9
+  },
+  {
+   "at": "2026-11-13T20:06:17.930Z",
+   "diary": 10
+  },
+  {
+   "at": "2026-11-13T21:25:10.795Z",
+   "diary": 10
+  },
+  {
+   "at": "2026-11-14T13:16:34.537Z",
+   "diary": 11
+  },
+  {
+   "at": "2026-11-14T13:51:23.824Z",
+   "diary": 11
+  },
+  {
+   "at": "2026-11-16T06:22:39.634Z",
+   "diary": 13
+  },
+  {
+   "at": "2026-11-16T20:56:38.563Z",
+   "diary": 14
+  },
+  {
+   "at": "2026-11-17T21:37:03.893Z",
+   "diary": 16
+  },
+  {
+   "at": "2026-11-18T10:52:45.298Z",
+   "diary": 17
+  },
+  {
+   "at": "2026-11-18T14:39:55.696Z",
+   "diary": 18
+  },
+  {
+   "at": "2026-11-18T16:02:29.918Z",
+   "diary": 19
+  },
+  {
+   "at": "2026-11-18T21:01:08.223Z",
+   "diary": 20
+  },
+  {
+   "at": "2026-11-19T12:05:33.899Z",
+   "diary": 21
+  },
+  {
+   "at": "2026-11-19T16:23:04.466Z",
+   "diary": 22
+  },
+  {
+   "at": "2026-11-19T18:48:12.525Z",
+   "diary": 23
+  },
+  {
+   "at": "2026-11-26T13:15:18.716Z",
+   "diary": 24
+  },
+  {
+   "at": "2026-11-26T14:38:39.683Z",
+   "diary": 25
+  },
+  {
+   "at": "2026-11-28T06:45:13.164Z",
+   "diary": 26
+  },
+  {
+   "at": "2026-11-28T11:51:48.198Z",
+   "diary": 27
+  },
+  {
+   "at": "2026-11-28T12:04:54.249Z",
+   "diary": 27
+  },
+  {
+   "at": "2026-12-01T16:59:54.778Z",
+   "diary": 28
+  },
+  {
+   "at": "2026-12-01T21:23:20.350Z",
+   "diary": 29
+  },
+  {
+   "at": "2026-12-01T21:56:11.430Z",
+   "diary": 30
+  },
+  {
+   "at": "2026-12-02T21:53:16.875Z",
+   "diary": 31
+  },
+  {
+   "at": "2026-12-03T15:48:39.395Z",
+   "diary": 32
+  },
+  {
+   "at": "2026-12-07T22:48:10.753Z",
+   "diary": 33
+  },
+  {
+   "at": "2026-12-12T09:32:33.778Z",
+   "diary": 34
+  },
+  {
+   "at": "2026-12-12T22:22:44.579Z",
+   "diary": 35
+  },
+  {
+   "at": "2026-12-23T16:47:27.485Z",
+   "diary": 37
+  },
+  {
+   "at": "2026-12-23T21:03:25.528Z",
+   "diary": 38
+  }
+ ],
+ "skills": {
+  "cs.basis": {
+   "nl": "C#-basis",
+   "en": "C# basics"
+  },
+  "cs.basis.lijst-filteren": {
+   "nl": "Lijst filteren",
+   "en": "Filtering a list"
+  },
+  "cs.basis.strings": {
+   "nl": "Strings",
+   "en": "Strings"
+  },
+  "cs.basis.void-chaining": {
+   "nl": "Void-methoden",
+   "en": "Void methods"
+  },
+  "cs.basis.referentie-vs-kopie": {
+   "nl": "Referentie of kopie",
+   "en": "Reference or copy"
+  },
+  "cs.basis.lus-grenzen": {
+   "nl": "Lusgrenzen",
+   "en": "Loop limits"
+  },
+  "cs.basis.datum-tijd": {
+   "nl": "Datum en tijd",
+   "en": "Date and time"
+  },
+  "cs.basis.decimal-afronden": {
+   "nl": "Afronden",
+   "en": "Rounding"
+  },
+  "cs.basis.linq-groupby": {
+   "nl": "Groeperen met LINQ",
+   "en": "Grouping with LINQ"
+  },
+  "ood.klassen-properties": {
+   "nl": "Klassen en properties",
+   "en": "Classes and properties"
+  },
+  "ood.klassen.veld-vs-lokaal": {
+   "nl": "Veld of lokale variabele",
+   "en": "Field or local variable"
+  },
+  "ood.overerving": {
+   "nl": "Overerving",
+   "en": "Inheritance"
+  },
+  "ood.associaties": {
+   "nl": "Associaties",
+   "en": "Associations"
+  },
+  "ood.aggregatie-compositie": {
+   "nl": "Aggregatie en compositie",
+   "en": "Aggregation and composition"
+  },
+  "ood.aggregatie-compositie.deel-in-property": {
+   "nl": "Deel in een property",
+   "en": "Part in a property"
+  },
+  "ood.encapsulatie": {
+   "nl": "Encapsulatie",
+   "en": "Encapsulation"
+  },
+  "test.unit-tests": {
+   "nl": "Unit tests",
+   "en": "Unit tests"
+  },
+  "test.uitvoer-lezen": {
+   "nl": "Testuitvoer lezen",
+   "en": "Reading test output"
+  },
+  "test.zichtbaar-gedrag": {
+   "nl": "Zichtbaar gedrag testen",
+   "en": "Testing visible behaviour"
+  },
+  "test.unit-tests.grens-inclusief": {
+   "nl": "Grenswaarden",
+   "en": "Boundary values"
+  },
+  "ood.interfaces": {
+   "nl": "Interfaces",
+   "en": "Interfaces"
+  },
+  "ood.exceptions": {
+   "nl": "Exceptions",
+   "en": "Exceptions"
+  },
+  "ood.generics-dictionary": {
+   "nl": "Generics en Dictionary",
+   "en": "Generics and Dictionary"
+  },
+  "pattern.strategy": {
+   "nl": "Strategy",
+   "en": "Strategy"
+  },
+  "pattern.factory": {
+   "nl": "Factory",
+   "en": "Factory"
+  },
+  "pattern.observer": {
+   "nl": "Observer",
+   "en": "Observer"
+  },
+  "debug.zonder-foutmelding": {
+   "nl": "Debuggen zonder foutmelding",
+   "en": "Debugging without an error"
+  },
+  "uml.klassendiagram": {
+   "nl": "Klassendiagram",
+   "en": "Class diagram"
+  },
+  "uml.klassendiagram.rol-vs-subklasse": {
+   "nl": "Rol of subklasse",
+   "en": "Role or subclass"
+  },
+  "ood.polymorfie": {
+   "nl": "Polymorfie",
+   "en": "Polymorphism"
+  },
+  "ood.solid": {
+   "nl": "SOLID",
+   "en": "SOLID"
+  },
+  "arch.lagen": {
+   "nl": "Lagen",
+   "en": "Layers"
+  },
+  "uml.sequentiediagram": {
+   "nl": "Sequentiediagram",
+   "en": "Sequence diagram"
+  },
+  "ood.logging": {
+   "nl": "Logging",
+   "en": "Logging"
+  },
+  "test.integratie": {
+   "nl": "Integratietests",
+   "en": "Integration tests"
+  },
+  "ood.casting": {
+   "nl": "Casting",
+   "en": "Casting"
+  },
+  "cs.records-structs": {
+   "nl": "Records en structs",
+   "en": "Records and structs"
+  },
+  "ood.object-methodes": {
+   "nl": "Object-methodes",
+   "en": "Object methods"
+  },
+  "cs.extra": {
+   "nl": "Overige C#",
+   "en": "Other C#"
+  },
+  "pattern.creational": {
+   "nl": "Creational patterns",
+   "en": "Creational patterns"
+  },
+  "pattern.structural": {
+   "nl": "Structural patterns",
+   "en": "Structural patterns"
+  },
+  "pattern.behavioral": {
+   "nl": "Behavioral patterns",
+   "en": "Behavioral patterns"
+  },
+  "pattern.behavioral.state": {
+   "nl": "State pattern",
+   "en": "State pattern"
+  },
+  "cs.static": {
+   "nl": "Static",
+   "en": "Static"
+  },
+  "test.technieken": {
+   "nl": "Testtechnieken",
+   "en": "Test techniques"
+  },
+  "test.proces": {
+   "nl": "Testproces",
+   "en": "Test process"
+  },
+  "uml.toestandsdiagram": {
+   "nl": "Toestandsdiagram",
+   "en": "State diagram"
+  },
+  "web.aspnet-efcore": {
+   "nl": "ASP.NET Core en EF Core",
+   "en": "ASP.NET Core and EF Core"
+  },
+  "web.auth": {
+   "nl": "Authenticatie",
+   "en": "Authentication"
+  },
+  "cs.csv-import": {
+   "nl": "CSV importeren",
+   "en": "CSV import"
+  },
+  "devops.container-cicd": {
+   "nl": "Docker en CI/CD",
+   "en": "Docker and CI/CD"
+  },
+  "test.testbasis": {
+   "nl": "Testbasis",
+   "en": "Test basis"
+  }
+ },
+ "tasks": {
+  "legacy-1": {
+   "nl": "Laatste drie getallen",
+   "en": "Last three numbers"
+  },
+  "mwamitzelnw3": {
+   "nl": "Even getallen: negatief, twee, tien",
+   "en": "Even numbers: negative, two, ten"
+  },
+  "mwaomkq65jd3": {
+   "nl": "Even getallen: elf",
+   "en": "Even numbers: eleven"
+  },
+  "mwap7637x7ps": {
+   "nl": "Reeks even getallen",
+   "en": "Series of even numbers"
+  },
+  "mwapms9xdydx": {
+   "nl": "Aantal even getallen",
+   "en": "Count of even numbers"
+  },
+  "mwauva89krib": {
+   "nl": "Auto: constructor en properties",
+   "en": "Car: constructor and properties"
+  },
+  "mwavm7sla2k8": {
+   "nl": "Auto: info",
+   "en": "Car: info"
+  },
+  "mwb0nd6d5pny": {
+   "nl": "Studenten: BSA en propedeuse",
+   "en": "Students: credits for the first year"
+  },
+  "mwb0q5ms7k4p": {
+   "nl": "Studenten: grens van 20 punten",
+   "en": "Students: the limit of 20 credits"
+  },
+  "mwb154du7lez": {
+   "nl": "Afgeleide toestand",
+   "en": "Derived state"
+  },
+  "mwbyvk78ij59": {
+   "nl": "Boek: tweede constructor",
+   "en": "Book: second constructor"
+  },
+  "mwbzo0wihxai": {
+   "nl": "Rechthoek: omtrek en oppervlak",
+   "en": "Rectangle: perimeter and area"
+  },
+  "mwc0ilc5upcg": {
+   "nl": "Docent met studenten",
+   "en": "Teacher with students"
+  },
+  "mwc69pxgu3ib": {
+   "nl": "Arts en patiënt",
+   "en": "Doctor and patient"
+  },
+  "mwck92mj1esf": {
+   "nl": "Student schrijft zich in",
+   "en": "Student enrols"
+  },
+  "mwckq492t8i2": {
+   "nl": "Passagier op een vlucht",
+   "en": "Passenger on a flight"
+  },
+  "mwcmr2d61txn": {
+   "nl": "Totaalprijs winkelwagen",
+   "en": "Total price of the shopping cart"
+  },
+  "mwd784536jf1": {
+   "nl": "Huis heeft kamers",
+   "en": "House has rooms"
+  },
+  "mwd7ijo6az2t": {
+   "nl": "Motor van de auto wijzigen",
+   "en": "Change the engine of the car"
+  },
+  "mwd7jta4bemd": {
+   "nl": "Auto heeft een motor",
+   "en": "Car has an engine"
+  },
+  "mwd852edkjji": {
+   "nl": "Persoon heeft een BSN",
+   "en": "Person has a citizen number"
+  },
+  "mwd8fkqdgnqt": {
+   "nl": "Computer heeft een processor",
+   "en": "Computer has a processor"
+  },
+  "mwd8uqxepvk9": {
+   "nl": "Storten en opnemen",
+   "en": "Deposit and withdraw"
+  },
+  "mwd8zxk2m14s": {
+   "nl": "Negatieve bedragen",
+   "en": "Negative amounts"
+  },
+  "mwddbhlsjjg7": {
+   "nl": "Salaris aanpassen",
+   "en": "Change a salary"
+  },
+  "mwddfuf78fzy": {
+   "nl": "Salaris nooit negatief",
+   "en": "Salary never negative"
+  },
+  "mwdsp8hyahgt": {
+   "nl": "Temperatuur instellen",
+   "en": "Set a temperature"
+  },
+  "mwdsygjhrw6r": {
+   "nl": "Temperatuur buiten bereik",
+   "en": "Temperature out of range"
+  },
+  "mwe3frl7kv9u": {
+   "nl": "Ongeldig cijfer",
+   "en": "Invalid grade"
+  },
+  "mwfg2tcjd2fr": {
+   "nl": "Klassendiagram: Device",
+   "en": "Class diagram: Device"
+  },
+  "mwfg5x2i6ov3": {
+   "nl": "Klassendiagram: apparaten erven van Device",
+   "en": "Class diagram: devices inherit from Device"
+  },
+  "mwgdcz2mxnpi": {
+   "nl": "Klassendiagram: abstracte methoden",
+   "en": "Class diagram: abstract methods"
+  },
+  "mwiuzbulg7q4": {
+   "nl": "Device en subklassen",
+   "en": "Device and subclasses"
+  },
+  "mwjqehjodeth": {
+   "nl": "Kosten VR-set",
+   "en": "Costs of the VR set"
+  },
+  "mwl75lucbl7y": {
+   "nl": "Kosten lasersnijder",
+   "en": "Costs of the laser cutter"
+  },
+  "mwlxw8m74cfz": {
+   "nl": "Kosten soldeerbout",
+   "en": "Costs of the soldering iron"
+  },
+  "mwm9llhenmnl": {
+   "nl": "Kosten 3D-printer",
+   "en": "Costs of the 3D printer"
+  },
+  "mwmkin2iauts": {
+   "nl": "Overlapcontrole",
+   "en": "Overlap check"
+  },
+  "mwnckmn7klyc": {
+   "nl": "Test: kosten VR-set",
+   "en": "Test: costs of the VR set"
+  },
+  "mwnj9oyndpuh": {
+   "nl": "Test: kosten soldeerbout",
+   "en": "Test: costs of the soldering iron"
+  },
+  "mwnssrwjx0hi": {
+   "nl": "Test: kosten 3D-printer",
+   "en": "Test: costs of the 3D printer"
+  },
+  "mwx4vrnqzk6h": {
+   "nl": "Klassendiagram gebruikers",
+   "en": "Class diagram of the users"
+  },
+  "mwxkc5tbeokd": {
+   "nl": "Budgethouder als rol",
+   "en": "Budget holder as a role"
+  },
+  "mwxmnfh0tz6v": {
+   "nl": "Certificaten",
+   "en": "Certificates"
+  },
+  "mx00pxptno4t": {
+   "nl": "Saldo ophogen",
+   "en": "Top up the balance"
+  },
+  "mx0bmsj07b7z": {
+   "nl": "Student reserveert",
+   "en": "Student makes a reservation"
+  },
+  "mx4r8t9bsq89": {
+   "nl": "Inhoud van de reservering",
+   "en": "Content of the reservation"
+  },
+  "mx4x862qf2ui": {
+   "nl": "Extra controles op de reservering",
+   "en": "Extra checks on the reservation"
+  },
+  "mx53szp6rnuw": {
+   "nl": "Medewerker reserveert",
+   "en": "Staff member makes a reservation"
+  },
+  "mx58h08nqfuq": {
+   "nl": "Declaratie indienen",
+   "en": "Submit an expense claim"
+  },
+  "mx6k64pcw5b1": {
+   "nl": "Overlappende reservering weigeren",
+   "en": "Refuse an overlapping reservation"
+  },
+  "mx79hbj50p1t": {
+   "nl": "Overlap met een eerdere reservering",
+   "en": "Overlap with an earlier reservation"
+  },
+  "mx7nv5uiitsq": {
+   "nl": "3D-printer zonder filament",
+   "en": "3D printer without filament"
+  },
+  "mx7pokxpp53e": {
+   "nl": "3D-printer met filament",
+   "en": "3D printer with filament"
+  },
+  "mx7qe6mhf67z": {
+   "nl": "Maximale duur soldeerbout",
+   "en": "Maximum duration of the soldering iron"
+  },
+  "mxdtxr527wyh": {
+   "nl": "3D-printer niet beschikbaar",
+   "en": "3D printer not available"
+  },
+  "mxduoviuec9e": {
+   "nl": "3D-printer defect",
+   "en": "3D printer defective"
+  },
+  "mxk581hpmrrb": {
+   "nl": "Project in lagen",
+   "en": "Project in layers"
+  },
+  "mxkr7d8bt0sb": {
+   "nl": "MakeReservation zonder user",
+   "en": "MakeReservation without user"
+  },
+  "mxyx3ccq4d75": {
+   "nl": "3D-printer in onderhoud",
+   "en": "3D printer in maintenance"
+  },
+  "mxz6f08vl1xr": {
+   "nl": "Lasersnijder en soldeerbout defect",
+   "en": "Laser cutter and soldering iron defective"
+  },
+  "mxz6lfz2n2l4": {
+   "nl": "Soldeerbout in onderhoud",
+   "en": "Soldering iron in maintenance"
+  },
+  "mxzy9rdo17rf": {
+   "nl": "Lasersnijder beschikbaar",
+   "en": "Laser cutter available"
+  },
+  "my02lp6n5zxp": {
+   "nl": "VR-set defect of in onderhoud",
+   "en": "VR set defective or in maintenance"
+  },
+  "my0a8nekmmxg": {
+   "nl": "VR-set beschikbaar",
+   "en": "VR set available"
+  },
+  "my0gu6v4iyz5": {
+   "nl": "R5: tweede reservering geweigerd",
+   "en": "R5: second reservation refused"
+  },
+  "my0h8itawfqi": {
+   "nl": "R5: na de schoonmaaktijd",
+   "en": "R5: after the cleaning time"
+  },
+  "my0hdlu1r5bi": {
+   "nl": "R5: precies op 15 minuten",
+   "en": "R5: exactly at 15 minutes"
+  },
+  "my0hrx2a6gce": {
+   "nl": "R1: eigen exception voor overlap",
+   "en": "R1: own exception for overlap"
+  },
+  "my0kj1k77flg": {
+   "nl": "R2 en R3: eigen exceptions",
+   "en": "R2 and R3: own exceptions"
+  },
+  "my0kw4o9yel2": {
+   "nl": "R4: geen certificaat",
+   "en": "R4: no certificate"
+  },
+  "my0lp7bl7w3u": {
+   "nl": "R2: maximale duur printer en VR-set",
+   "en": "R2: maximum duration of printer and VR set"
+  }
+ },
+ "parts": [
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Apparaten en hun basisklasse",
+    "en": "Devices and their base class"
+   },
+   "req": null,
+   "tasks": [
+    "mwfg2tcjd2fr",
+    "mwfg5x2i6ov3",
+    "mwgdcz2mxnpi",
+    "mwiuzbulg7q4"
+   ],
+   "skills": [
+    "uml.klassendiagram",
+    "ood.overerving"
+   ],
+   "quote": {
+    "task": "mwfg5x2i6ov3",
+    "nl": "omdat een 3d printer een soort device is met veel van de zelfde eigenschappen van device",
+    "en": "because a 3d printer is a kind of device with many of the same properties as device"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Kostenfuncties met tests",
+    "en": "Cost functions with tests"
+   },
+   "req": null,
+   "tasks": [
+    "mwjqehjodeth",
+    "mwl75lucbl7y",
+    "mwlxw8m74cfz",
+    "mwm9llhenmnl",
+    "mwnckmn7klyc",
+    "mwnj9oyndpuh",
+    "mwnssrwjx0hi"
+   ],
+   "skills": [
+    "ood.overerving",
+    "cs.basis.decimal-afronden",
+    "test.unit-tests"
+   ],
+   "quote": {
+    "task": "mwnssrwjx0hi",
+    "nl": "dit is een risico omdat je niet zeker weet dat als je een onverwachte waarde geeft hij dan wel op rood gaat",
+    "en": "this is a risk because you don't know for sure that if you give an unexpected value it will actually go red"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Klassendiagram gebruikers",
+    "en": "Class diagram of the users"
+   },
+   "req": null,
+   "tasks": [
+    "mwx4vrnqzk6h",
+    "mwxkc5tbeokd",
+    "mwxmnfh0tz6v"
+   ],
+   "skills": [
+    "uml.klassendiagram"
+   ],
+   "quote": {
+    "task": "mwx4vrnqzk6h",
+    "nl": "Daarom heb ik er niet voor gekozen om ExternalUser van Staff te laten erven",
+    "en": "That's why I chose not to let ExternalUser inherit from Staff"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Reserveren door student en medewerker",
+    "en": "Reservations by student and staff"
+   },
+   "req": null,
+   "tasks": [
+    "mx00pxptno4t",
+    "mx0bmsj07b7z",
+    "mx4r8t9bsq89",
+    "mx4x862qf2ui",
+    "mx53szp6rnuw"
+   ],
+   "skills": [
+    "ood.klassen-properties",
+    "ood.overerving",
+    "test.unit-tests"
+   ],
+   "quote": {
+    "task": "mx4x862qf2ui",
+    "nl": "als het divice type bijvoorbeeld niet zou worden opgeslagen zou ik dat missen omdat ik alleen het aantal reserveringen zou checken",
+    "en": "if the device type for example weren't stored, I would miss that because I would only check the number of reservations"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Declaraties",
+    "en": "Expense claims"
+   },
+   "req": null,
+   "tasks": [
+    "mx58h08nqfuq"
+   ],
+   "skills": [
+    "cs.basis"
+   ],
+   "quote": {
+    "task": "mx58h08nqfuq",
+    "nl": "omdat je niet een string met een list van staff kan vergelijken direct",
+    "en": "because you cannot directly compare a string with a list of staff"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Reserveren zonder overlap",
+    "en": "Reservations without overlap"
+   },
+   "req": "R1",
+   "tasks": [
+    "mwmkin2iauts",
+    "mx6k64pcw5b1",
+    "mx79hbj50p1t"
+   ],
+   "skills": [
+    "cs.basis.datum-tijd",
+    "test.unit-tests"
+   ],
+   "quote": {
+    "task": "mx6k64pcw5b1",
+    "nl": "met deze nieuwe if kijk je of naar gevallen waar sowisoe geeen overlap is […] anders is er sowieso overlap",
+    "en": "with this new if you look at cases where there is no overlap at all […] otherwise there is overlap anyway"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "3D-printer alleen met filament",
+    "en": "3D printer only with filament"
+   },
+   "req": null,
+   "tasks": [
+    "mx7nv5uiitsq",
+    "mx7pokxpp53e"
+   ],
+   "skills": [
+    "test.unit-tests"
+   ],
+   "quote": {
+    "task": "mx7nv5uiitsq",
+    "nl": "omdat je dus platstic moet zetten voor de printer en die het anders niet doet",
+    "en": "because you have to set plastic for the printer and otherwise it doesn't work"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Project in lagen",
+    "en": "Project in layers"
+   },
+   "req": null,
+   "tasks": [
+    "mxk581hpmrrb"
+   ],
+   "skills": [
+    "arch.lagen",
+    "test.unit-tests"
+   ],
+   "quote": {
+    "task": "mxk581hpmrrb",
+    "nl": "dan zou de domein laag afhankelijk worden van de aplicatie laag en dat is niet de bedoeling omdat de bussines logica moet bepalen hoe de aplicatie laag werkt",
+    "en": "then the domain layer would become dependent on the application layer and that is not the idea because the business logic should determine how the application layer works"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "MakeReservation zonder user",
+    "en": "MakeReservation without user"
+   },
+   "req": null,
+   "tasks": [
+    "mxkr7d8bt0sb"
+   ],
+   "skills": [
+    "ood.klassen-properties"
+   ],
+   "quote": {
+    "task": "mxkr7d8bt0sb",
+    "nl": "geeft de User waarop de methode wordt aageroepen door aan de property van reservation",
+    "en": "passes the User the method is called on to the property of reservation"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Alleen beschikbare apparaten",
+    "en": "Only available devices"
+   },
+   "req": "R3",
+   "tasks": [
+    "mxdtxr527wyh",
+    "mxduoviuec9e",
+    "mxyx3ccq4d75",
+    "mxz6f08vl1xr",
+    "mxz6lfz2n2l4",
+    "mxzy9rdo17rf",
+    "my02lp6n5zxp",
+    "my0a8nekmmxg"
+   ],
+   "skills": [
+    "test.unit-tests",
+    "ood.overerving"
+   ],
+   "quote": {
+    "task": "mxduoviuec9e",
+    "nl": "er zou niet een regel getriggerd moeten worden op een status die niet hoort te bestaan",
+    "en": "a rule shouldn't be triggered on a status that shouldn't exist"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Schoonmaaktijd VR-sets",
+    "en": "Cleaning time of VR sets"
+   },
+   "req": "R5",
+   "tasks": [
+    "my0gu6v4iyz5",
+    "my0h8itawfqi",
+    "my0hdlu1r5bi"
+   ],
+   "skills": [
+    "test.unit-tests",
+    "test.unit-tests.grens-inclusief"
+   ],
+   "quote": {
+    "task": "my0hdlu1r5bi",
+    "nl": "dan zou deze gewijgerd worden omdat de grenswaarde er dan niet binnen valt",
+    "en": "then it would be rejected because the boundary value doesn't fall inside it"
+   }
+  },
+  {
+   "work": "Makerlab",
+   "name": {
+    "nl": "Eigen exceptions",
+    "en": "Own exceptions"
+   },
+   "req": "R1–R4",
+   "tasks": [
+    "my0hrx2a6gce",
+    "my0kj1k77flg",
+    "my0kw4o9yel2",
+    "my0lp7bl7w3u"
+   ],
+   "skills": [
+    "ood.exceptions",
+    "cs.basis.datum-tijd"
+   ],
+   "quote": {
+    "task": "my0kj1k77flg",
+    "nl": "omdat het dan lijkt alsof er echte tijd zit in de reservering terwijl de reservering helemaal niet kan",
+    "en": "because then it looks like there's real time in the reservation while the reservation isn't possible at all"
+   }
+  }
+ ]
+}

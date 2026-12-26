@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { HARNESS, makeProject, fakeSkills, decision } from "./helpers.mjs";
+import { RULES } from "../core/ruleset.mjs";
 
 const load = (l) => JSON.parse(fs.readFileSync(path.join(HARNESS, "i18n", `${l}.json`), "utf8"));
 const nl = load("nl");
@@ -21,20 +22,25 @@ test("each key has the same placeholders in both languages", () => {
 });
 
 test("every key used in the hooks and the installer exists", () => {
-  const PREFIX = "(?:advice|check|cli|explain|graded|guard|install|level|note|pg|progress|review|rg|rung|ss)";
+  const PREFIX = "(?:advice|cfg|check|cli|explain|graded|guard|install|level|note|pg|progress|review|rg|rung|ss)";
+  // The names of the rules of the settings page (graded.ladder ...) look like keys but are not.
+  const ruleIds = new Set(RULES.map((r) => r.id));
   const used = new Set();
   const sources = [...fs.readdirSync(path.join(HARNESS, "hooks")).filter((f) => f.endsWith(".mjs")).map((f) => path.join(HARNESS, "hooks", f)),
-    path.join(HARNESS, "install.mjs")];
+    path.join(HARNESS, "install.mjs"), path.join(HARNESS, "core", "config.mjs"), path.join(HARNESS, "core", "graded.mjs")];
   for (const file of sources) {
     const src = fs.readFileSync(file, "utf8");
-    for (const m of src.matchAll(new RegExp(`["'](${PREFIX}\\.[A-Za-z0-9.]+)["']`, "g"))) {
-      if (!/\.(mjs|json|md)$/.test(m[1])) used.add(m[1]); // file names such as "guard.mjs" are not keys
+    for (const m of src.matchAll(new RegExp(`["'](${PREFIX}\\.[A-Za-z0-9.-]+)["']`, "g"))) {
+      if (!/\.(mjs|json|md)$/.test(m[1]) && !ruleIds.has(m[1])) used.add(m[1]); // file names such as "guard.mjs" are not keys
     }
   }
   // Keys built at run time.
   for (const l of ["L0", "L1", "L2", "L3", "L4"]) used.add(`level.${l}`);
   for (const n of [0, 1, 2, 3, 4, 5]) { used.add(`rung.${n}`); used.add(`graded.kind.${n}`); }
-  for (const l of ["L1", "L2", "L3"]) used.add(`guard.advice.${l}`);
+  for (const l of ["L0", "L1", "L2", "L3", "L4"]) used.add(`guard.advice.${l}`);
+  // The checks of a config of the settings page (core/ruleset.mjs validateConfig, core/config.mjs syncConfig).
+  for (const c of ["empty", "too-big", "json", "not-object", "schema-version", "schema-newer", "no-rules", "bad-id", "bad-modes", "not-boolean",
+    "bad-field", "unknown-rule", "unknown-mode", "locked", "unknown-field"]) used.add(`cfg.issue.${c}`);
   for (const r of ["pass", "shaky", "fail"]) used.add(`cli.review.${r}`);
   for (const k of ["examples", "gaps", "tasks", "solved", "low", "solo", "days", "transfer"]) used.add(`progress.${k}`);
   for (const a of ["new", "same", "replace", "delete", "merge", "keep", "mkdir", "append"]) used.add(`install.action.${a}`);

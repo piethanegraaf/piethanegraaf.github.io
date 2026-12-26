@@ -7,7 +7,7 @@ description: "Design principles P1–P14 of the learning harness and its Claude 
 This page sets out the design of the learning harness: the principles I drew from [the literature](literature.md) (§2.11) and the Claude Code setup that puts them into practice (§5). For each choice I say how strong the evidence behind it is, with one of three labels: **Strong evidence**, **Limited evidence** or **Pragmatic choice**. A pragmatic choice is a rule the harness needs where the research does not settle the question; I say why I made it.
 
 !!! note "Where the build differs from this design"
-    I wrote §5 as a proposal, and the harness as built differs from it in seven places:
+    I wrote §5 as a proposal, and the harness as built differs from it in nine places:
 
     - **Microskills.** A skill can have parts with their own level and their own hint ladder.
     - **A test runner instead of an evidence hook.** The learner runs the tests with `check.mjs`. There is no PostToolUse hook that logs evidence.
@@ -15,9 +15,11 @@ This page sets out the design of the learning harness: the principles I drew fro
     - **Placement by a first attempt.** A new skill starts with the learner's attempt, and the first task sets its level.
     - **Automatic demotion on evidence.** With `autoDemote` on, a skill goes down when the evidence shows it. Going up stays the learner's decision.
     - **Fibonacci reviews at L4, through real work.** There are no separate review exercises.
-    - **A tooling zone.** The development environment, SDK versions, IDE settings, `.gitignore` and lock files count as L4. In graded work the guard allows only a short list of fixed tooling commands.
+    - **A tooling zone.** The development environment, SDK versions, IDE settings, `.gitignore` and lock files count as L4. In graded work the guard allows only a short list of fixed tooling commands, and changes of form that the learner chooses.
+    - **Work and parts.** The harness recognises what work the learner is doing, and divides an assignment, a backlog item or a design into parts. Claude builds what is at L4 ([§10.13](build-log.md#1013-revision-of-24-december-2026-getting-through-faster-and-delegating-what-you-can-do)).
+    - **No separate transfer task.** The harness sees in the ordinary work that a skill also works in a new situation. The `/mastery-check` skill of the proposal is gone ([§10.13.7](build-log.md#10137-a-new-situation-seen-in-ordinary-work)).
 
-    [How it works](../how-it-works.md) and the [Reference](../reference.md) describe the harness as built. The [build log](build-log.md#first-sessions) explains each change. For the day-to-day rules, the harness's own `CLAUDE.md` is authoritative.
+    [How it works](../how-it-works.md) and the [Reference](../reference.md) describe the harness as built. The [build log](build-log.md#first-sessions) explains each change. For the day-to-day rules, `.claude/leerharnas.md` is authoritative; `CLAUDE.md` loads that file.
 
 ## 2.11 Synthesis: design principles
 
@@ -111,7 +113,7 @@ flowchart LR
 
 In the proposal, five deterministic hooks sit around the Claude agent, and the learner's skill record, diary and session state live in a local `.learning/` folder. CLAUDE.md, the output style and the skills shape how the agent teaches, but only the hooks enforce rules.
 
-**As built:** the installer puts five hooks in the project. The diagram below shows the four that steer a session, two commands that only the learner runs, three skills and one agent. The table in §5.4 adds the fifth (`session-end`, which only takes notes) and the optional gate at user level for graded work (`graded-gate.mjs`). The proposal had a fifth hook (PostToolUse), a skill map in YAML and more skills. I replaced the fifth hook with `check.mjs`, which the learner runs, and the map with `skills.json`.
+**As built:** the installer puts five hooks in the project. The diagram below shows the four that steer a session, two commands that only the learner runs, two skills and one agent. The table in §5.4 adds the fifth (`session-end`, which only takes notes) and the optional gate at user level for graded work (`graded-gate.mjs`). The proposal had a fifth hook (PostToolUse), a skill map in YAML and more skills. I replaced the fifth hook with `check.mjs`, which the learner runs, and the map with `skills.json`.
 
 ```mermaid
 flowchart LR
@@ -127,7 +129,7 @@ flowchart LR
     end
     subgraph Agent["Claude"]
         C[Claude]
-        SK["skills: /diary,<br/>/mastery-check, /update-dashboard"]
+        SK["skills: /diary,<br/>/update-dashboard"]
         DA[demotion analyst<br/>read only]
     end
     subgraph Store[".learning/ (local, git-ignored)"]
@@ -154,7 +156,7 @@ flowchart LR
     RG -- session about graded work --> LOG
 ```
 
-As built, the hooks are deterministic. The guard blocks code at L1–L3, and every write in [graded work](../how-it-works.md#graded-work). The reflect-gate checks markers and explanations, places a new skill and shows proposals. The demotion analyst only reads, and its report goes to the reflect-gate, not into the chat.
+As built, the hooks are deterministic. The guard blocks code at L1–L3, and in [graded work](../how-it-works.md#graded-work) every write that changes more than the form, unless the teacher approved that Claude builds that skill there. The reflect-gate checks markers and explanations, places a new skill and shows proposals. The demotion analyst only reads, and its report goes to the reflect-gate, not into the chat.
 
 **Design choices.** I split the work as follows:
 
@@ -193,10 +195,8 @@ stateDiagram-v2
     L0_Demonstrate --> L1_Complete : 2 correct self-explanations + predicted output right
     L1_Complete --> L2_Guided : 3 gaps filled, tests pass, max 1 hint per gap
     L2_Guided --> L3_Independent : about 85% solved over 5+ tasks, at least half at rung 0-1 (learner confirms the proposal)
-    L2_Guided --> L4_Automated : jump - the same tasks also meet the L4 criterion, plus the transfer task (learner confirms)
-    L3_Independent --> MasteryCheck : 2x rung 0, the placement task counts
-    MasteryCheck --> L4_Automated : transfer task via /mastery-check is the 3rd time, 2+ days in total (learner confirms)
-    MasteryCheck --> L3_Independent : failed - targeted practice
+    L2_Guided --> L4_Automated : jump - the same tasks also meet the L4 criterion (learner confirms)
+    L3_Independent --> L4_Automated : 3x rung 0, on 2+ days and in 2 situations - two parts or two kinds of work (learner confirms)
 
     L1_Complete --> L0_Demonstrate : auto-demote
     L2_Guided --> L1_Complete : auto-demote
@@ -210,10 +210,11 @@ stateDiagram-v2
 ```
 
 - **Placement.** A skill below L4 with no history and no explained tasks of its own has an open placement. Until then it counts as L2, for the hint ladder and for the guard. So a new skill does not start at L0: L0 and L1 are forms of help that come *after* an attempt (P1). The highest rung of the first task sets the level (§5.3), at the approved explanation of that task; help about another concept does not count. *Pragmatic choice:* one task is a noisy measure, so automatic demotion catches a placement that is too high, and the learner corrects one that is too low with `set`.
-- **Promotion thresholds.** The criteria in the diagram (2 correct self-explanations, 3 gaps filled, about 85% solved over 5 or more tasks, and 3 times without a hint on at least 2 days, one of them the transfer task) are a *pragmatic choice*. The 85% is a rule of thumb (P4), not a finding; the transfer task follows P6.
+- **Promotion thresholds.** The criteria in the diagram (2 correct self-explanations, 3 gaps filled, about 85% solved over 5 or more tasks, and 3 times without a hint on at least 2 days and in 2 situations) are a *pragmatic choice*. The 85% is a rule of thumb (P4), not a finding; the second situation follows P6. A situation is a part of an assignment, or another kind of work. That this is a good enough check of transfer is plausible, but not tested ([§10.13.7](build-log.md#10137-a-new-situation-seen-in-ordinary-work)).
 - **Auto-demote** happens only when `settings.autoDemote` is on; it is off by default. The rule looks at the skill's own explained tasks since its last level change, at most the last 10. With at least 4 of them, it applies when under 70% were solved (at rung ≤ 2 within the skill's own family) or the last 2 were not solved. It also applies after 2 failed reviews in a row. It waits while an explanation of that family is open, and a pending demotion is checked again on the evidence of the moment it is applied. A microskill then goes down one level. For a parent skill, the demotion analyst first decides whether a microskill or the parent goes down (see [How it works](../how-it-works.md#promotion-and-reviews)). *Pragmatic choice:* the thresholds (4 tasks, 70%, 2 in a row) are mine, and the rule sits behind a setting that is off by default because it should only run on reliable data.
 - **Up** never happens automatically. The learner can undo any automatic change with `set`.
-- **L3 → L4:** the task that placed the skill counts, and the transfer task is one of the three times without a hint; its day counts as a day.
+- **L3 → L4:** the task that placed the skill counts, and so do tasks of another skill in which this one was used and explained. The harness sees by itself when a task was in a new situation and checks off that step; there is no separate transfer task.
+- **Only help about the skill itself counts**, for going up just as for going down and for the placement.
 
 > **"Just giving text input"** is L0. The learner describes intent and requirements in prose, and the AI writes a fully annotated example. Even here the learner is never fully passive: at L0 they give a short self-explanation or prediction before the session counts as progress ([Chi et al., 1989](https://doi.org/10.1207/s15516709cog1302_1); [Kazemitabaar et al., 2025](https://doi.org/10.1145/3708359.3712104)). As built, L0 comes only after an attempt.
 
@@ -344,10 +345,10 @@ The table gives each hook's job in the proposal and, where it differs, in the bu
 | Hook | Event | Job | Can it block? |
 |---|---|---|---|
 | `session-start.mjs` | `SessionStart` | *Proposal:* gives Claude a summary of the learner's skill record, the reviews due today, and the instruction to ask the learner for a plan (*forethought*). *As built:* no reviews at the start; it shows what went up in the last 7 days, the progress towards the next level in steps, and, once, that effort is the goal | No (context only) |
-| `prompt-gate.mjs` | `UserPromptSubmit` | Matches the learner's prompt to a skill using keywords from `skill-map.yaml`, adds the policy for that level and the current hint rung, starts or updates the stuck timer, and handles `/override`. *As built,* it also ignores agent reports, task notifications and system reminders, and logs `prompt-ignored` | Can add context. Can block only on abuse patterns (optional) |
+| `prompt-gate.mjs` | `UserPromptSubmit` | Matches the learner's prompt to a skill using keywords from `skill-map.yaml`, adds the policy for that level and the current hint rung, starts or updates the stuck timer, and handles `/override`. *As built,* it also ignores agent reports, task notifications and system reminders, and logs `prompt-ignored`. It also remembers what work the learner is doing and which division into parts they confirmed. The learner sets an override with `skill.mjs override`, not in the chat | Can add context. Can block only on abuse patterns (optional) |
 | `ownership-guard.mjs` | `PreToolUse` (matcher `Edit\|Write\|MultiEdit\|NotebookEdit`) | Blocks AI edits to files, or parts of files, that belong to a skill at L1–L3. At L1 it allows a write only if it contains `TODO(human)` gaps. *As built:* `guard.mjs`, which also blocks building and testing at L1–L3 | **Yes** (`permissionDecision: deny`) |
 | `check.mjs` (built in place of the proposed `evidence-log.mjs`) | CLI, which the learner runs with `!` (the proposal used `PostToolUse`) | The learner runs the tests, so a PostToolUse hook would never see them. `check.mjs` runs `dotnet test` with a trx logger, prints a readable summary, remembers per test method whether it was green, and logs a red→green transition as a task with the current hint rung. It works for any .NET test project (practice exercises and project work) | No |
-| `reflect-gate.mjs` | `Stop` | If the learner worked on a skill and there is no diary entry yet, it blocks **once** and tells Claude to run the reflection. It uses `stop_hook_active` to avoid loops. *As built,* it also reads Claude's last answer from the transcript and processes the `[trede N]` and `[uitleg-ok <tid>]` markers. That second marker is accepted only if the learner's own message passes the deterministic explanation check. At an approved explanation it places a new skill; it checks a pending demotion again; and it reads the demotion analyst's verdict from the agent's report. It logs check questions, notes when Claude asked for the confidence, and writes the learner's own words in the AI-use log | Yes, once |
+| `reflect-gate.mjs` | `Stop` | If the learner worked on a skill and there is no diary entry yet, it blocks **once** and tells Claude to run the reflection. It uses `stop_hook_active` to avoid loops. *As built,* it also reads Claude's last answer from the transcript and processes the `[trede N]` and `[uitleg-ok <tid>]` markers. That second marker is accepted only if the learner's own message passes the deterministic explanation check. At an approved explanation it places a new skill; it checks a pending demotion again; and it reads the demotion analyst's verdict from the agent's report. It logs check questions, notes when Claude asked for the confidence, checks off a new situation for the step to L4, checks the parts that Claude proposes, and writes the learner's own words in the AI-use log | Yes, once |
 | `session-end.mjs` | `SessionEnd` | *Build only:* notes how a session ended and whether there was work without a diary entry, so the next start can offer a catch-up diary | No |
 | `graded-gate.mjs` (user level, optional) | `UserPromptSubmit` and `PreToolUse`, in every project outside the graded folder | *Build only:* blocks a prompt that names the graded assignment and refuses every tool on its paths, reading too; the setup (`.claude/`, `CLAUDE.md`) stays open | **Yes** |
 
@@ -453,7 +454,7 @@ As designed, the skill record gives each skill a level (L0–L4), a probability 
 }
 ```
 
-**As built:** the record is flatter than the class diagram above. Each entry has `id`, `title`, `level`, `paths`, `nextReview`, `intervalIndex`, `failStreak` and `history`. The harness does not store evidence inside the skill. It writes it to a log that only grows (append-only), `.learning/state/events.jsonl`, with events such as `task`, `task-explained`, `test-green`, `hint-unlock` and `review`. **Microskills** are parts of a skill: entries with a `parent` and their own `keywords`:
+**As built:** the record is flatter than the class diagram above. Each entry has `id`, `title`, `level`, `paths`, `nextReview`, `intervalIndex`, `failStreak` and `history`. The harness does not store evidence inside the skill. It writes it to a log that only grows (append-only), `.learning/state/events.jsonl`, with events such as `task`, `task-explained`, `test-green`, `hint-unlock` and `review`. What work the learner is doing, and in which parts, is in `.learning/state/work.json`; every task names its work and part. **Microskills** are parts of a skill: entries with a `parent` and their own `keywords`:
 
 ```json
 { "id": "cs.basis.void-chaining", "parent": "cs.basis", "title": "void-methoden en chainen",
@@ -508,7 +509,7 @@ The diary and reflection loop runs from forethought (goal and confidence) throug
 **Calibration:** predicted 2 → performed at rung ≤2 → under-confident ✅ (good sign)
 ```
 
-**Weekly diary review** (15 minutes, `/diary --week`): Claude summarises the trends of the week: the success rate per skill, the number of overrides, gaps in calibration, and the skills closest to the next level. *The learner* decides what to focus on next week. In this way the review supports the learner's own monitoring, without doing the monitoring for them. *Pragmatic choice:* the weekly rhythm and the 15 minutes are mine.
+**Weekly diary review** (15 minutes; in the proposal `/diary --week`): Claude summarises the trends of the week: the success rate per skill, the number of overrides, gaps in calibration, and the skills closest to the next level. *The learner* decides what to focus on next week. In this way the review supports the learner's own monitoring, without doing the monitoring for them. *Pragmatic choice:* the weekly rhythm and the 15 minutes are mine. *As built,* there is no separate command for it: the learner looks back on the [dashboard](../progress-dashboard.md), which shows per update what changed and what is still needed for the next level.
 
 ### 5.7 Spaced reinforcement after mastery
 
@@ -838,6 +839,8 @@ if (state.activeSkill && !diaryHasEntry(input.session_id)) {
 ```
 
 ### G. `/mastery-check` skill protocol (summary)
+
+*Dropped on 24 December 2026:* the harness now sees in the ordinary work that a skill works in a new situation ([§10.13.7](build-log.md#10137-a-new-situation-seen-in-ordinary-work)). The sketch stays here as part of the proposal.
 
 1. Generate a **novel transfer task** for the skill in an unfamiliar domain (e.g. Strategy for tax rules instead of shipping).
 2. The learner solves it **with no hints**. The `prompt-gate` treats rung = 0 as locked.

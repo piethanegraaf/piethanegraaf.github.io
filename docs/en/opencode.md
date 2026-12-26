@@ -41,7 +41,7 @@ What lands in the folder:
 | `.opencode/plugins/leerharnas/` | The plugin |
 | `.opencode/hooks/`, `.opencode/core/` | The checks and your commands (`skill.mjs`, `check.mjs`), the same code as in `.claude/` |
 | `.opencode/leerharnas.md` | The rules, in opencode's words |
-| `.opencode/skills/`, `.opencode/agents/demotie-analist.md` | `/diary`, `/mastery-check`, `/update-dashboard` and the read-only analyst |
+| `.opencode/skills/`, `.opencode/agents/demotie-analist.md` | `/diary`, `/update-dashboard` and the read-only analyst |
 | `.opencode/opencode.jsonc` | The rules as instructions, Code Mode off, and policies that keep the model out of your record and the harness |
 | `AGENTS.md` | Yours; the harness only owns the block between its markers |
 
@@ -49,7 +49,7 @@ Your commands start with `! node .opencode/hooks/` instead of `! node .claude/ho
 
 ## What works the same
 
-The guard, the hint ladder, levels and microskills, the explanation check, reviews, the transfer task, the diary and the dashboard export all run the same code as in Claude Code. A test suite drives both versions with the same steps and checks that they make the same decisions and write the same `.learning/` data.
+The guard, the hint ladder, levels and microskills, the explanation check, work and parts, reviews, the diary and the dashboard export all run the same code as in Claude Code. A test suite drives both versions with the same steps and checks that they make the same decisions and write the same `.learning/` data.
 
 ## What works differently
 

@@ -12,7 +12,9 @@ export { t, setLanguage, language };
 export { HOST, HOST_DIR, hostText, cliPath };
 
 // The core lives in <project>/.claude/core/ (next to .claude/hooks/), so the project is two levels up.
-// LEERHARNAS_ROOT and LEERHARNAS_DATA only exist for testing (a temporary project and data).
+// LEERHARNAS_ROOT names the project otherwise: in the tests (a temporary project), and in a folder with the shared
+// install (review of 24 Dec 2026), whose stubs in .claude/hooks/ set it before they start the code in
+// ~/.claude/leerharnas/harness/. LEERHARNAS_DATA only exists for testing. The guard refuses both in commands.
 export const ROOT = process.env.LEERHARNAS_ROOT
   ? path.resolve(process.env.LEERHARNAS_ROOT)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -143,11 +145,11 @@ export function toolingRe(data) {
 // .claude/leerharnas-backup/ or a "leerharnas" folder elsewhere are not (setup review 3.6).
 export function isHarnessPath(r) {
   // Both hosts' harness files (opencode plan), whichever host runs: a folder can have both installed.
-  return r !== null && (/^\.claude\/(hooks\/|core\/|skills\/(diary|mastery-check|update-dashboard)\/|agents\/demotie-analist\.md$|settings(\.local)?\.json$|leerharnas[^/]*\.(md|json)$)/i.test(r)
+  return r !== null && (/^\.claude\/(hooks\/|core\/|skills\/(diary|update-dashboard)\/|agents\/demotie-analist\.md$|settings(\.local)?\.json$|leerharnas[^/]*\.(md|json)$)/i.test(r)
     // Every plugin and custom tool, not only the harness's own: opencode runs them as code at its next start, with
     // the same hooks as the harness, so a plugin the AI wrote could allow what the guard denies. It is opencode's
     // equivalent of the hooks in .claude/settings.json, which are closed as a whole.
-    || /^\.opencode\/(hooks\/|core\/|plugins?\/|tools?\/|skills\/(diary|mastery-check|update-dashboard)\/|agents\/demotie-analist\.md$|opencode\.jsonc?$|leerharnas[^/]*\.(md|json)$)/i.test(r)
+    || /^\.opencode\/(hooks\/|core\/|plugins?\/|tools?\/|skills\/(diary|update-dashboard)\/|agents\/demotie-analist\.md$|opencode\.jsonc?$|leerharnas[^/]*\.(md|json)$)/i.test(r)
     || /^opencode\.jsonc?$/i.test(r));
 }
 
@@ -163,6 +165,23 @@ export function saveSkills(data) {
   // Reviews are only for L4: an older schedule on a lower level disappears (setup review S2).
   for (const s of data.skills ?? []) if (s.nextReview && !REVIEWED.has(s.level)) s.nextReview = null;
   fs.writeFileSync(SKILLS_FILE, JSON.stringify(data, null, 2) + "\n");
+  keepGraded(data);
+}
+// The setting for graded work, once more in the state folder: when skills.json cannot be read, the guard still knows
+// which folders are graded (guard.mjs). Without the record no skill is known, so nothing is delegated then. When a record
+// in another folder is gone as a whole, this project counts as graded: that is what such a record is for (#53).
+const GRADED_COPY = path.join(STATE_DIR, "graded.json");
+export function keepGraded(data) {
+  try {
+    const text = JSON.stringify(data?.settings?.graded ?? null) + "\n";
+    if (!fs.existsSync(GRADED_COPY) ? text === "null\n" : fs.readFileSync(GRADED_COPY, "utf8") === text) return;
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.writeFileSync(GRADED_COPY, text);
+  } catch { /* never break a hook */ }
+}
+export function keptGraded() {
+  try { const g = JSON.parse(fs.readFileSync(GRADED_COPY, "utf8")); return g ? { ...g, aiLevel: String(g.aiLevel) === "0" ? 0 : 1 } : null; }
+  catch { return LEARN_ELSEWHERE ? { paths: [ROOT], aiLevel: 1 } : null; }
 }
 
 export function findSkill(data, id) {
@@ -354,10 +373,10 @@ export function isRecordFile(p, cwd = ROOT) {
 // ---- Whole folders of the harness and the record (security review of 13 Nov, V3) ----
 // A write with one of these folders as its target (rm -rf .claude/hooks or .claude/core, mv .learning x, cp -r … .claude) reaches
 // every file inside: the guard treats the folder like its files.
-const PROTECTED_DIRS = new Set([".claude", ".claude/hooks", ".claude/core", ".claude/skills", ".claude/skills/diary", ".claude/skills/mastery-check",
+const PROTECTED_DIRS = new Set([".claude", ".claude/hooks", ".claude/core", ".claude/skills", ".claude/skills/diary",
   ".claude/skills/update-dashboard", ".claude/agents", ".learning", ".learning/state",
   ".opencode", ".opencode/hooks", ".opencode/core", ".opencode/plugins", ".opencode/plugins/leerharnas", ".opencode/skills", ".opencode/skills/diary",
-  ".opencode/skills/mastery-check", ".opencode/skills/update-dashboard", ".opencode/agents"]);
+  ".opencode/skills/update-dashboard", ".opencode/agents"]);
 const sameDir = (a, b) => path.relative(path.resolve(a), path.resolve(b)) === "";
 export function protectedDirOf(p) {
   if (!p) return null;
@@ -396,13 +415,23 @@ export function isUserHarnessPath(p, { gone = false } = {}) {
 
 // ---- Graded work (setup of 13 Nov, #49, #50, #54) ----
 // OER art. 7.11, AI level 1: GenAI as an aid ("to generate ideas or bring structure"), never as the maker of
-// the work. settings.graded = { paths, aiLevel, maxRung, logDir }:
+// the work. settings.graded = { paths, aiLevel, maxRung, logDir, teacher, planFiles, approvals }:
 // - paths: absolute paths or globs; a relative one is relative to this project. A path without * or ? is a
 //   folder (or file) with everything under it. The guard tests them always, also outside this project (#54).
 // - aiLevel 1 (default): the hint ladder up to maxRung (default and at most 4, never a worked solution).
 //   aiLevel 0: no help on this work at all.
-// - logDir: where the AI-use log goes (#50). Default: <the first path>/ai-verantwoording (en: ai-use).
-// Claude writes nothing in these paths, at no level, also no tooling. Only the hooks write the log.
+// - logDir: where the AI-use log goes (#50). Default: <the assignment>/ai-verantwoording (en: ai-use).
+// - teacher: the GitHub user name of the teacher (gray zone of 24 Dec 2026). When set, only an approval of this
+//   teacher counts for Delegate (core/delegate.mjs).
+// - planFiles: the planning files the student points out (paths or globs, relative to this project): with the rule
+//   graded.order.planning Claude may write there.
+// - approvals: another path for the approvals file of Delegate (default: goedkeuringen.json in logDir).
+// - keys: the name of each path in the events and the parts of the work ("graded:makerlab"), given when the path was added.
+//   Two assignments can have the same folder name, and a name is never given twice.
+// With more than one assignment, the one this project is in comes first: its name and log count, and so do its approvals.
+// One path can also cover several projects (a folder with the repos of a year): then each project is an assignment of its own.
+// Claude writes nothing in these paths, at no level, except the gray zone of the settings page (core/grayzone.mjs) and
+// Delegate (core/delegate.mjs). Only the hooks write the log.
 
 // An absolute path with forward slashes, as a shell sees it: ~ and $HOME are the home folder, and on
 // Windows /c/... is C:/...
@@ -424,27 +453,106 @@ const baseOf = (pattern) => {
   return i === -1 ? pattern : parts.slice(0, i).join("/") || "/";
 };
 
-// The graded setting, checked: null when it is off or has no paths.
-export function gradedOf(data) {
+// A path of the setting as it is compared: absolute, with forward slashes and no slash at the end.
+export const gradedPath = (x) => absPath(x).replace(/(.)\/+$/, "$1");
+// What a path of the setting matches: the folder with everything under it, or the glob. Also by its real path, when the
+// setting names it by a link or a short 8.3 name (security review V7: a short home folder in the setting, the long one
+// behind a junction).
+function matchersOf(p) {
+  if (GLOB_CHAR.test(p)) return [globToRegex(p)];
+  const real = realPath(p).split(path.sep).join("/");
+  return [...new Set([p, real])].map((x) => new RegExp(`^${escapeRe(x)}(?:/.*)?$`, "i"));
+}
+
+// The names of the paths: the ones that were given when they were added (keys), and for the others the folder name, with a
+// number when it is taken. Also the names of paths that were removed stay taken.
+export function gradedKeys(paths, known = {}) {
+  const keys = { ...(known && typeof known === "object" ? known : {}) };
+  for (const p of paths) {
+    if (typeof keys[p] === "string" && keys[p]) continue;
+    const name = slug(baseOf(gradedPath(p)).split("/").pop()), taken = new Set(Object.values(keys));
+    let key = name;
+    for (let n = 2; taken.has(key); n++) key = `${name}-${n}`;
+    keys[p] = key;
+  }
+  return keys;
+}
+const lastPart = (p) => p.split("/").pop();
+const samePath = (a, b) => a.toLowerCase() === b.toLowerCase();
+// The project a folder belongs to, when it lies inside this path: its repo, or without any repo the folder itself. null:
+// the path is the project (also when the harness is in a folder of that repo).
+function projectIn(base, dir) {
+  if (!dir.toLowerCase().startsWith(`${base.toLowerCase()}/`)) return null;
+  for (let d = dir; d.length >= base.length; d = d.slice(0, d.lastIndexOf("/"))) {
+    if (fs.existsSync(`${d}/.git`)) return samePath(d, base) ? null : d;
+    if (samePath(d, base) || !d.includes("/")) break;
+  }
+  return dir;
+}
+// The graded setting, checked: null when it is off or has no paths. `list` has the assignments, the one of this project
+// first: { path, base, key, name, logDir, res, project? }. logDir, bases[0] and paths[0] are those of the first one.
+export function gradedOf(data, root = ROOT) {
   const g = settingsOf(data).graded;
   if (!g || typeof g !== "object" || Array.isArray(g)) return null;
-  const paths = (Array.isArray(g.paths) ? g.paths : []).filter((x) => typeof x === "string" && x.trim())
-    .map((x) => absPath(x).replace(/(.)\/+$/, "$1"));
-  if (!paths.length) return null;
+  const typed = (Array.isArray(g.paths) ? g.paths : []).filter((x) => typeof x === "string" && x.trim());
+  if (!typed.length) return null;
+  const keys = gradedKeys(typed, g.keys);
+  const list = typed.map((x) => { const p = gradedPath(x), base = baseOf(p); return { path: p, base, key: `graded:${keys[x]}`, name: lastPart(base), res: matchersOf(p) }; });
+  // This project: the deepest path it is in.
+  const at = [...new Set([absPath(root), realPath(root).split(path.sep).join("/")])];
+  const fits = list.filter((x) => at.some((r) => x.res.some((re) => re.test(`${r}/__probe__`)))).sort((a, b) => b.base.length - a.base.length);
+  const here = fits[0] ?? null;
+  if (here) { list.splice(list.indexOf(here), 1); list.unshift(here); }
+  const project = here ? at.map((r) => projectIn(here.base, r)).find(Boolean) ?? null : null;
+  if (project) { here.key = `${here.key}/${slug(project.slice(here.base.length))}`; here.name = lastPart(project); here.project = project; }
+  const logDir = typeof g.logDir === "string" && g.logDir.trim() ? gradedPath(g.logDir) : null;
+  for (const x of list) x.logDir = logDir ?? `${x.base}/${t("graded.dirName")}`;
   const aiLevel = String(g.aiLevel) === "0" ? 0 : 1;
   const want = Number(g.maxRung);
   const maxRung = aiLevel === 0 ? 0 : g.maxRung != null && Number.isInteger(want) && want >= 0 && want <= 4 ? want : 4;
-  const bases = paths.map(baseOf);
-  const logDir = typeof g.logDir === "string" && g.logDir.trim() ? absPath(g.logDir).replace(/(.)\/+$/, "$1") : `${bases[0]}/${t("graded.dirName")}`;
-  const res = paths.map((p) => (GLOB_CHAR.test(p) ? globToRegex(p) : new RegExp(`^${escapeRe(p)}(?:/.*)?$`, "i")));
-  res.push(new RegExp(`^${escapeRe(logDir)}(?:/.*)?$`, "i"));
-  // The same folders by their real path, when the setting names them by a link or a short 8.3 name (security
-  // review V7: a short home folder in the setting, the long one behind a junction).
-  for (const p of [...paths.filter((x) => !GLOB_CHAR.test(x)), logDir]) {
-    const real = realPath(p).split(path.sep).join("/");
-    if (real.toLowerCase() !== p.toLowerCase()) res.push(new RegExp(`^${escapeRe(real)}(?:/.*)?$`, "i"));
-  }
-  return { paths, bases, aiLevel, maxRung, logDir, res };
+  const teacher = typeof g.teacher === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(g.teacher) ? g.teacher : null;
+  const planFiles = (Array.isArray(g.planFiles) ? g.planFiles : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 20).map((x) => gradedPath(x));
+  const approvals = typeof g.approvals === "string" && g.approvals.trim() ? gradedPath(g.approvals) : null;
+  const G = { list, paths: list.map((x) => x.path), bases: list.map((x) => x.base), here: Boolean(here), aiLevel, maxRung, logDir: list[0].logDir, teacher, planFiles, approvals };
+  // The logs and the approvals are in it too, also when they are elsewhere: Claude may never approve a delegation itself.
+  return { ...G, res: [...list.flatMap((x) => x.res), ...hooksOnly(G)] };
+}
+// The folders of the AI-use logs: where they are now, and where they were in the other language or before the setting
+// named another folder. An old log is still a log.
+export const LOG_DIRS = ["ai-verantwoording", "ai-use"];
+const logDirsOf = (G) => [...new Set(G.list.flatMap((x) => [x.logDir, ...LOG_DIRS.map((d) => `${x.base}/${d}`)]))];
+// What only the hooks and the student write: the AI-use logs (with the approvals of Delegate next to them), and the
+// approvals file when the setting names another one.
+const hooksOnly = (G) => logDirsOf(G).flatMap(matchersOf).concat(G.approvals ? matchersOf(G.approvals) : []);
+
+// Is this file a planning file the student pointed out (settings.graded.planFiles)? Never the AI-use log.
+export function isPlanFile(G, file, cwd = ROOT) {
+  if (!G?.planFiles?.length || !file) return false;
+  const a = absPath(file, cwd);
+  const real = realPath(a).split(path.sep).join("/");
+  if (hooksOnly(G).some((re) => re.test(a) || re.test(real))) return false;
+  return G.planFiles.some((p) => (GLOB_CHAR.test(p) ? globToRegex(p).test(a) : samePath(a, p)));
+}
+
+// Only the AI-use log of graded work. The rules of graded work can be changed on the settings page (23 Dec 2026);
+// with graded.no-write off Claude may write the work itself, but never the log (graded.ai-log is locked).
+export function gradedLogOnly(G) {
+  if (!G) return null;
+  const dirs = logDirsOf(G);
+  return { ...G, paths: dirs, bases: dirs, res: hooksOnly(G) };
+}
+// The setting with this assignment first: for a session elsewhere that is about another one than the first.
+export function gradedFor(G, key) {
+  const x = G?.list.find((y) => y.key === key);
+  if (!x || x === G.list[0]) return G;
+  const list = [x, ...G.list.filter((y) => y !== x)];
+  return { ...G, list, paths: list.map((y) => y.path), bases: list.map((y) => y.base), logDir: x.logDir };
+}
+// The assignment a path is in: the deepest one, so a folder inside an assignment can be an assignment with its own approvals.
+export function gradedAt(G, p, cwd = ROOT) {
+  if (!G || !p) return null;
+  const a = absPath(p, cwd), real = realPath(a).split(path.sep).join("/");
+  return G.list.filter((x) => [a, `${a}/__probe__`, real, `${real}/__probe__`].some((s) => x.res.some((re) => re.test(s)))).sort((x, y) => y.base.length - x.base.length)[0] ?? null;
 }
 
 // Is p (relative to cwd) graded work, or the AI-use log? The record itself (learningDir, with the diary) is not.
@@ -460,20 +568,26 @@ export function isGradedPath(data, p, cwd = ROOT, G = gradedOf(data)) {
 // A folder counts when something inside it would (C:/repo for the pattern C:/repo/**).
 export const isGradedDir = (data, dir, cwd = ROOT, G = gradedOf(data)) => isGradedPath(data, `${absPath(dir, cwd)}/__probe__`, ROOT, G);
 
-// Does a text name a graded folder? In a command or tool input: the full folder. In a prompt (names: true)
-// also its last part, when that is at least 5 characters ("eindopdracht").
-export function mentionsGraded(G, text, { names = false } = {}) {
-  if (!G || !text) return false;
+// Which graded folder does a text name? In a command or tool input: the full folder, and not another one that only starts
+// the same ("C:/school/opdracht-oud" for "C:/school/opdracht"). In a prompt (names: true) also its last part, when that is at
+// least 5 characters ("eindopdracht"). Returns the index in G.bases of the longest one, or -1.
+function mentioned(G, text, names) {
+  if (!G || !text) return -1;
   const home = os.homedir().split(path.sep).join("/").toLowerCase();
   let s = String(text).toLowerCase().replace(/\\+/g, "/").replace(/(^|[\s"'=(])~\//g, `$1${home}/`);
   if (process.platform === "win32") s = s.replace(/(^|[\s"'=(])\/([a-z])\//g, "$1$2:/");
-  return G.bases.some((b) => {
-    const base = b.toLowerCase();
-    if (base.length > 3 && s.includes(base)) return true;
-    const name = base.split("/").pop();
-    return names && name.length >= 5 && new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(name)}($|[^\\p{L}\\p{N}])`, "u").test(s);
+  let best = -1;
+  G.bases.forEach((b, i) => {
+    const base = b.toLowerCase(), name = base.split("/").pop();
+    const hit = (base.length > 3 && new RegExp(`${escapeRe(base)}(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])`, "u").test(s))
+      || (names && name.length >= 5 && new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(name)}($|[^\\p{L}\\p{N}])`, "u").test(s));
+    if (hit && (best === -1 || base.length > G.bases[best].length)) best = i;
   });
+  return best;
 }
+export const mentionsGraded = (G, text, { names = false } = {}) => mentioned(G, text, names) !== -1;
+// The assignment a prompt or a working folder is about, or null.
+export const gradedAbout = (G, { cwd = null, prompt = null, names = true } = {}) => (G && prompt ? G.list[mentioned(G, prompt, names)] : null) ?? (cwd ? gradedAt(G, `${absPath(cwd)}/__probe__`) : null) ?? null;
 
 // Why a session is about graded work, or null: this project is graded work, the working folder is,
 // or the prompt names a graded folder.
@@ -682,9 +796,9 @@ const sessionFile = (sid) => path.join(STATE_DIR, `session-${String(sid).replace
 // startedAt is set at the learner's first prompt (touch), not when a file happens to be created.
 const newSession = () => ({
   startedAt: null, lastActiveAt: null, activeMs: 0, activeSkill: null, folderSkill: null, folderSkillAt: null,
-  // famRung (#34) is not set here: an older session file without it counts all help (see taskRung).
+  // famRung (#34) and bareRung (#83) are not set here: an older session file without them counts all help (see taskRung).
   rung: 0, maxRung: 0, lastRungAt: null, lastRungActive: null, taskStartedAt: null, taskStartedActive: null,
-  endRequested: false, nudged: false, lastTask: null, reviewHelp: [], explainWords: {}, conceptHelp: [], openTid: null, microOffers: [],
+  endRequested: false, nudged: false, lastTask: null, reviewHelp: [], explainWords: {}, conceptHelp: [], labelled: [], openTid: null, microOffers: [],
 });
 
 export const sessionExists = (sid) => fs.existsSync(sessionFile(sid));
@@ -720,7 +834,7 @@ export const activeMinutesSince = (st, mark) => Math.max(0, Math.round(((st.acti
 // (conceptHelp, with the task id it reserved: openTid).
 function resetLadder(st, now) {
   Object.assign(st, {
-    rung: 0, maxRung: 0, famRung: 0, lastRungAt: null, lastRungActive: null, taskStartedAt: now, taskStartedActive: st.activeMs ?? 0,
+    rung: 0, maxRung: 0, famRung: 0, bareRung: 0, labelled: [], lastRungAt: null, lastRungActive: null, taskStartedAt: now, taskStartedActive: st.activeMs ?? 0,
     attempted: false, lastErrorSig: null, conceptHelp: [], openTid: null,
   });
   return st;
@@ -752,16 +866,21 @@ export function taskLogged(st, task, now = Date.now()) {
 // from the review of the previous task when it was about this task's family: the same id, the parent,
 // or a microskill of that parent (15c-1). Returns { rung, reviewRung }.
 // familyRung (setup review of 12 Nov, #34): the same without help about a concept of ANOTHER family
-// ([trede N #id]). The task keeps its full rung (honest); only automatic demotion and the placement
-// use the family rung, because the evidence belongs to the part it was about. An older session file
-// without st.famRung counts all help.
+// ([trede N #id]). The task keeps its full rung (honest); the levels (demotion, placement, and since the
+// review of 24 Dec also promotion, #83) use the family rung, because the evidence belongs to the part it was
+// about. What the help was about is decided here, when the task is logged: st.bareRung is the help without an id
+// (it counts for this task), st.labelled the help with one. Before, "another family" was judged against the skill of
+// the session at that moment, so a hint about dates while the session was on dates counted for the unit test that was
+// logged later. An older session file has only st.famRung, or nothing: then all help counts.
 export function taskRung(data, st, skillId) {
   const base = Number(st?.maxRung) || 0;
   const s = findSkill(data, skillId);
   const family = new Set(s ? familyIds(data, familyOf(s)) : [skillId]);
   const fromReview = (st?.reviewHelp ?? []).filter((r) => family.has(r.skill)).map((r) => Number(r.rung) || 0);
   const reviewRung = fromReview.length ? Math.max(...fromReview) : 0;
-  const fam = typeof st?.famRung === "number" ? Math.min(st.famRung, base) : base;
+  const named = (Array.isArray(st?.labelled) ? st.labelled : []).filter((h) => family.has(h.skill)).map((h) => Number(h.rung) || 0);
+  const own = typeof st?.bareRung === "number" ? Math.max(st.bareRung, ...named) : typeof st?.famRung === "number" ? st.famRung : base;
+  const fam = Math.min(own, base);
   return { rung: Math.max(base, reviewRung), reviewRung, familyRung: Math.max(fam, reviewRung) };
 }
 
@@ -796,8 +915,17 @@ export function noteConceptHelp(data, st, conceptId, rung, { taskSkill = null, s
   return e;
 }
 
+// Help with an id that was about the skill of the session at that moment gets no concept-help then: it was no help
+// about another concept. When the task is then logged for another skill (a hint about dates, and check.mjs logs the
+// unit test), it was. Called right before a task is logged (#83).
+export function settleHelp(data, st, skillId, { session = null } = {}) {
+  for (const h of Array.isArray(st?.labelled) ? st.labelled : []) {
+    if (isOtherFamily(data, h.skill, skillId)) noteConceptHelp(data, st, h.skill, Number(h.rung) || 0, { taskSkill: skillId, session });
+  }
+}
+
 // For `status`: help about a skill given during tasks of another family, since its last level change.
-// Shown only; it does not count in the success rate (that is still open, #26).
+// Shown only: since the review of 24 Dec it counts as evidence through task.uses (#84).
 export function conceptHelpOf(data, s, events = readEvents()) {
   const since = lastLevelChange(s, events);
   const ids = new Set(familyIds(data, s.id));
@@ -834,7 +962,7 @@ export function changedCodeFiles(data, since, { under = "", limit = 50 } = {}) {
 // diagram is Markdown), without build output, IDE folders, git, the harness and the AI-use log.
 // Absolute paths with forward slashes, newest first.
 const GRADED_SKIP = /^(bin|obj|\.vs|\.idea|\.vscode|\.git|\.claude|\.opencode|\.learning|node_modules|TestResults)$/i;
-export function gradedChangedFiles(G, since, { limit = 20 } = {}) {
+export function gradedChangedFiles(G, since, { limit = 20, first = false } = {}) {
   if (!G) return [];
   const out = [];
   let budget = 6000;
@@ -850,7 +978,8 @@ export function gradedChangedFiles(G, since, { limit = 20 } = {}) {
       try { const m = fs.statSync(f).mtimeMs; if (m > since) out.push({ file: f.split(path.sep).join("/"), mtime: m }); } catch { /* skip */ }
     }
   };
-  for (const b of G.bases) {
+  // In an assignment only its own files, elsewhere those of every assignment, or of the one the session is about (`first`).
+  for (const b of G.here || first ? G.bases.slice(0, 1) : G.bases) {
     try { if (fs.statSync(b).isDirectory()) walk(b); } catch { /* a base that does not exist yet */ }
   }
   return out.sort((a, b) => b.mtime - a.mtime).slice(0, limit);
@@ -995,17 +1124,78 @@ export function pickSession(family = null, data = null) {
 // Kept for older callers: the session where the learner was active most recently.
 export const latestSessionId = () => pickSession();
 
+// One line that cannot be read (a half line after a crash or a full disk) must not hide all the other ones.
+// The same file is read many times in one hook: it is parsed again only after it changed.
+let eventsMemo = null;
+export const eventsStamp = () => { try { const s = fs.statSync(EVENTS_FILE); return `${s.size}:${s.mtimeMs}`; } catch { return ""; } };
 export function readEvents() {
-  try {
-    return fs.readFileSync(EVENTS_FILE, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-  } catch { return []; }
+  const key = eventsStamp();
+  if (key && eventsMemo?.key === key) return [...eventsMemo.list];
+  let text = "";
+  try { text = fs.readFileSync(EVENTS_FILE, "utf8"); } catch { return []; }
+  const out = [];
+  for (const l of text.split("\n")) {
+    if (!l.trim()) continue;
+    try { const e = JSON.parse(l); if (e && typeof e === "object") out.push(e); } catch { /* skip this line */ }
+  }
+  eventsMemo = { key, list: out };
+  return [...out];
 }
 
+// Returns whether the event was written. Logging must never break a hook. A half line at the end of the file is closed
+// first, so it does not take the new event with it.
 export function logEvent(event) {
   try {
+    // A record in another folder that is gone (renamed, not mounted): do not make an empty one in its place.
+    if (LEARN_ELSEWHERE && !fs.existsSync(LEARN)) return false;
     fs.mkdirSync(STATE_DIR, { recursive: true });
-    fs.appendFileSync(EVENTS_FILE, JSON.stringify({ at: new Date().toISOString(), ...event }) + "\n");
-  } catch { /* logging must never break a hook */ }
+    fs.appendFileSync(EVENTS_FILE, `${endsHalfway(EVENTS_FILE) ? "\n" : ""}${JSON.stringify({ at: new Date().toISOString(), ...event })}\n`);
+    return true;
+  } catch { return false; }
+}
+// One hook at a time for a file that is read, changed and written again: two sessions can answer at the same moment. The
+// lock is a file in the state folder. Without it after 3 seconds the work goes on: a lock must never stop a hook.
+export function withLock(name, fn) {
+  const file = path.join(STATE_DIR, `${name}.lock`), end = Date.now() + 3000;
+  let fd = null;
+  try { fs.mkdirSync(STATE_DIR, { recursive: true }); } catch { /* no record: no lock */ }
+  while (fd === null) {
+    try { fd = fs.openSync(file, "wx"); } catch (e) {
+      if (e?.code !== "EEXIST" && e?.code !== "EPERM" && e?.code !== "EBUSY") break;
+      // Left behind by a hook that was stopped.
+      try { if (Date.now() - fs.statSync(file).mtimeMs > 10000) fs.rmSync(file, { force: true }); } catch { /* gone already */ }
+      if (Date.now() > end) break;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15);
+    }
+  }
+  try { return fn(); } finally {
+    if (fd !== null) { try { fs.closeSync(fd); } catch { /* closed */ } try { fs.rmSync(file, { force: true }); } catch { /* the next one waits it out */ } }
+  }
+}
+// Writes a file as a whole: nobody ever reads a half one. Windows refuses the rename while another program has the file
+// open; then it is written directly.
+export function writeWhole(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, file); }
+  catch { try { fs.rmSync(tmp, { force: true }); } catch { /* not made */ } fs.writeFileSync(file, text); }
+}
+function endsHalfway(file) {
+  let fd = null;
+  try {
+    const { size } = fs.statSync(file);
+    if (!size) return false;
+    fd = fs.openSync(file, "r");
+    const last = Buffer.alloc(1);
+    fs.readSync(fd, last, 0, 1, size - 1);
+    return last[0] !== 10;
+  } catch { return false; } finally { if (fd !== null) try { fs.closeSync(fd); } catch { /* closed */ } }
+}
+
+// The files Claude wrote in this session since its last task (guard.mjs, "claude-write"). From the events: the guard runs
+// several times at once when Claude writes several files, and must not write the session file.
+export function claudeWritesOf(st, session) {
+  const since = Math.max(Number(st?.lastTaskAt) || 0, Number(st?.startedAt) || 0);
+  return session ? readEvents().filter((e) => e.type === "claude-write" && e.session === session && Date.parse(e.at) >= since) : [];
 }
 
 // ---- Tasks ----
@@ -1016,17 +1206,21 @@ export function logEvent(event) {
 // at the end of the session or when the learner starts another exercise (setup review S1): a lapsed
 // task does not count, is not "open" any more, and the dashboard shows it as skipped. `replay` may
 // still explain it, with both keys. "task-retag" moves a task to a microskill (demotion analyst).
-export function allTasks() {
+// A task the learner took back (void) is left out, unless `voided` asks for it: the export has to know its work too.
+export function allTasks({ voided = false } = {}) {
   const tasks = [];
   const explained = new Map();
   const lapsed = new Map();
+  const covered = new Map(); // tid -> the other skills an explanation covered (#84)
+  const cover = (e) => { for (const id of Array.isArray(e.skills) ? e.skills : []) covered.set(e.tid, (covered.get(e.tid) ?? new Set()).add(id)); };
   for (const e of readEvents()) {
     if (e.type === "task") tasks.push({ ...e });
     else if (e.type === "task-void") {
       for (let i = tasks.length - 1; i >= 0; i--) {
         if (!tasks[i].void && (e.tid ? tasks[i].tid === e.tid : tasks[i].skill === e.skill)) { tasks[i].void = true; break; }
       }
-    } else if (e.type === "task-explained") explained.set(e.tid, e);
+    } else if (e.type === "task-explained") { explained.set(e.tid, e); cover(e); }
+    else if (e.type === "use-explained") cover(e);
     else if (e.type === "task-lapsed") lapsed.set(e.tid, e);
     else if (e.type === "task-retag") {
       const task = tasks.find((x) => x.tid === e.tid);
@@ -1038,16 +1232,18 @@ export function allTasks() {
         task.maxRung = Number(e.maxRung);
         if (task.maxRung >= 5) task.success = false;
         task.corrected = true;
-        // Nobody knows what the extra help was about: it counts for the family too (#34).
+        // Nobody knows what the extra help was about: it counts for the family too (#34), and for every skill in it (#84).
         delete task.familyRung;
+        if (Array.isArray(task.uses)) task.uses = task.uses.map((u) => ({ ...u, rung: Math.max(Number(u.rung) || 0, task.maxRung) }));
       }
     }
   }
-  return tasks.filter((t) => !t.void).map((t) => {
+  return tasks.filter((t) => voided || !t.void).map((t) => {
     const ex = t.tid ? explained.get(t.tid) : null;
     const isExplained = !t.tid || Boolean(ex);
     const lp = !isExplained ? lapsed.get(t.tid) : null;
-    return { ...t, explained: isExplained, explainedBy: ex?.source ?? null, lapsed: Boolean(lp), lapseReason: lp?.reason ?? null };
+    const uses = Array.isArray(t.uses) && t.uses.length ? { uses: t.uses.map((u) => ({ ...u, explained: covered.get(t.tid)?.has(u.skill) ?? false })) } : {};
+    return { ...t, ...uses, explained: isExplained, explainedBy: ex?.source ?? null, lapsed: Boolean(lp), lapseReason: lp?.reason ?? null };
   });
 }
 
@@ -1066,6 +1262,86 @@ export const verdictKey = (x) => (!x.success ? "pg.verdict.fail" : (x.maxRung ??
 // that failed only because of a worked example about another concept (rung 5 with #id) is solved here.
 export const familyRungOf = (x) => Number(x?.familyRung ?? x?.maxRung ?? 0) || 0;
 export const solvedInFamily = (x) => Boolean(x) && (x.success || x.familyRung != null) && familyRungOf(x) <= 2;
+// The same for "at most one hint" and "without a hint", as the promotion rules ask it (#83).
+const withRung = (x, max) => Boolean(x) && (x.success || x.familyRung != null) && familyRungOf(x) <= max;
+
+// ---- A task counts for every skill in it (review of 24 Dec, #84) ----
+// task.uses = [{ skill, rung, by, level }]: the skills a task used besides its own (code-skills.mjs, taskUses), with the
+// help about that skill in this task. A use is evidence for its skill when the explanation covered it:
+//   - Claude names it in the marker, [uitleg-ok <tid> #id], and the harness saw the skill in the task (two keys);
+//   - or it was the concept of the highest hint, because the explanation after help is about that concept (#28).
+// Help at rung 3 or higher about it always counts, as "not solved". A use never lowers a level by itself (automatic
+// demotion still looks at a skill's own tasks): that a skill occurs in a task is weaker evidence than a task about it.
+function useOf(x, ids, assumed) {
+  const mine = (x.uses ?? []).filter((u) => ids.has(u.skill));
+  if (!mine.length) return null;
+  const top = mine.reduce((a, u) => ((Number(u.rung) || 0) > (Number(a.rung) || 0) ? u : a));
+  const rung = Number(top.rung) || 0;
+  if (rung < 3 && !assumed && !mine.some((u) => u.explained)) return null;
+  const { familyRung, reviewRung, uses, ...rest } = x;
+  return { ...rest, skill: top.skill, maxRung: rung, success: rung < 5, level: top.level ?? null, usedIn: x.skill };
+}
+// The evidence for a family: its own explained tasks, and the explained tasks of other skills that used it.
+export function evidenceTasks(ids, { assume = [] } = {}) {
+  const extra = new Set(assume);
+  const out = [];
+  for (const x of allTasks()) {
+    if (x.lapsed || !(x.explained || extra.has(x.tid))) continue;
+    const y = ids.has(x.skill) ? x : useOf(x, ids, extra.has(x.tid));
+    if (y) out.push(y);
+  }
+  return out;
+}
+// The explained tasks of this skill that were done without any help about it (#83): also a task about something else that
+// used it (#84).
+export const soloTasks = (ids) => evidenceTasks(new Set(ids)).filter((x) => withRung(x, 0));
+// The concept of the highest hint, when it is another skill than the task's own: the explanation is about it (#28),
+// so an approved explanation covers it too.
+export const hintConcepts = (task) => (Number(task?.maxRung) > familyRungOf(task)
+  ? (task.uses ?? []).filter((u) => u.by === "hint" && Number(u.rung) === Number(task.maxRung)).map((u) => u.skill) : []);
+
+// ---- Which work a task belongs to (#85, #86) ----
+// task.work: "exercises" (every exercise folder together), "graded:<name>", "pbi:<repo>/<number>", "design:<repo>/<name>",
+// "own:<repo>/<name>", or "repo:<repo>" when the harness did not know more than the project (work.mjs). Older tasks have
+// none: an exercise folder or a session about graded work says it; otherwise it is unknown and says nothing about transfer.
+export const EXERCISES = "exercises";
+export const slug = (s) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "x";
+// An exercise folder is a numbered one: "ood-opdrachten-01/09-*/**", "oefeningen/01-*/**", "week 3/**". A folder of real
+// work can have a path of a skill too ("Webshop.Tests/**"), so a path alone does not make it an exercise.
+const EXERCISE_SEGMENT = /^(?:(?:week|les|lesson|opdracht|assignment|oefening|exercise|lab|hoofdstuk|chapter|deel|part)[-_ ]?)?\d{1,3}(?:[-_ ]|\*|$)/i;
+export const isExercisePattern = (p) => typeof p === "string" && !p.startsWith("**") && p.split("/").some((x) => EXERCISE_SEGMENT.test(x));
+export const isExerciseDir = (data, dir) => Boolean(dir) && data.skills.some((s) => s.kind !== "zone" && (s.paths ?? []).some((p) => isExercisePattern(p) && globToRegex(p).test(`${dir}/x.cs`)));
+// The name of the assignment of this project, or of the one a path is in.
+export const gradedKey = (G, p = null) => (G ? ((p === null ? null : gradedAt(G, p)) ?? G.list[0]).key : "graded");
+export function workKeyOf(data, x, gradedSessions, G = gradedOf(data)) {
+  if (typeof x?.work === "string" && x.work) return x.work;
+  // A session in the graded project itself: every task is about it, also in a folder with a path of a skill.
+  const why = x?.session ? gradedSessions.get(x.session) : undefined;
+  if (why === "project") return gradedKey(G);
+  if (isExerciseDir(data, x?.dir)) return EXERCISES;
+  return why !== undefined ? gradedKey(G) : null;
+}
+export const gradedSessionsOf = (events) => new Map(events.filter((e) => e.type === "graded-session").map((e) => [e.session, e.why ?? "tool"]));
+// The different kinds of work these keys are (#85). "repo:<repo>" is the project without a known piece of work, so next
+// to a known piece of work from the same repo it is not a second one.
+export const repoOf = (key) => { const m = String(key).match(/^(?:repo|graded|pbi|design|own):([^/]+)/); return m ? m[1] : null; };
+export function distinctWorks(keys) {
+  const set = new Set([...keys].filter(Boolean));
+  for (const k of [...set]) if (k.startsWith("repo:") && [...set].some((o) => o !== k && repoOf(o) === repoOf(k))) set.delete(k);
+  // An older task only knows the path of the assignment, not which project inside it.
+  for (const k of [...set]) if (k.startsWith("graded:") && [...set].some((o) => o.startsWith(`${k}/`))) set.delete(k);
+  return set;
+}
+// The situations these tasks were in (transfer, #89): [{ work, part }]. A situation is another part of the same work, or
+// another kind of work. The harness reads it from the tasks, so nobody has to do a separate exercise for it. All exercises
+// together are one situation: they are too much alike. A task without a part (part: null) only says which work it was for,
+// so next to a task of that work with a part it is no second situation.
+export function situationsOf(tasks) {
+  const parts = new Map(), keyOf = (x) => `${x.work}#${slug(x.part)}`;
+  for (const x of tasks) if (x.work && x.part && x.work !== EXERCISES && !parts.has(keyOf(x))) parts.set(keyOf(x), { work: x.work, part: x.part });
+  const divided = new Set([...parts.values()].map((p) => p.work));
+  return [...parts.values(), ...[...distinctWorks(tasks.map((x) => x.work))].filter((w) => !divided.has(w)).map((work) => ({ work, part: null }))];
+}
 
 // Let open tasks lapse. keep(task) says which ones stay open. Returns the lapsed tasks.
 export function lapseTasks(reason, keep = () => false, session = null) {
@@ -1087,9 +1363,12 @@ export function newTaskId() {
 // `reviewRung`: the part of maxRung that came from the review of the previous task (S3), if any.
 // `tid`: the id this task reserved when help about another concept was logged for it (#26).
 // `familyRung`: the rung without help about a concept of another family (#34); only stored when lower.
-export function logTask({ skill, success = true, maxRung = 0, minutes = null, source, what, session, dir, level, reviewRung = 0, tid = null, familyRung = null }) {
+// `uses`: the other skills in this task (#84). `work` and `part`: what it was for (#86).
+export function logTask({ skill, success = true, maxRung = 0, minutes = null, source, what, session, dir, level, reviewRung = 0, tid = null, familyRung = null, uses = [], work = null, part = null }) {
   const t = { type: "task", tid: tid || newTaskId(), skill, success, maxRung, minutes, source, what, session, ...(dir ? { dir } : {}), ...(level ? { level } : {}),
-    ...(reviewRung > 0 ? { reviewRung } : {}), ...(familyRung !== null && familyRung < maxRung ? { familyRung } : {}) };
+    ...(reviewRung > 0 ? { reviewRung } : {}), ...(familyRung !== null && familyRung < maxRung ? { familyRung } : {}),
+    ...(uses.length ? { uses: uses.map(({ skill: id, rung, by, level: lv }) => ({ skill: id, rung, by, ...(lv ? { level: lv } : {}) })) } : {}),
+    ...(work ? { work } : {}), ...(part ? { part } : {}) };
   logEvent(t);
   return t;
 }
@@ -1137,30 +1416,38 @@ export function effectiveLevel(data, s, tasks = null) {
 // Called right after a task is logged (check.mjs, done, chat): the outcome of a due review, or a note
 // that this task will place a new skill once it is explained (#44). Returns { messages, pending }
 // (pending: the demotion analyst is needed).
+// A due review also gets its outcome when the skill was used in a task about something else (#84): in project work a
+// task is rarely about an L4 skill, so its review stayed due for ever and Claude could not take that part over again.
 export function afterTask(data, skillId, task) {
   const s = findSkill(data, skillId);
   if (!s) return { messages: [], pending: null };
   const msgs = [];
   let pending = null;
+  // The review is the next time this skill comes by in real work: rung 0 pass, 1-2 shaky, else fail.
+  const review = (sk, rung, success) => {
+    const result = success === false || rung >= 3 ? "fail" : rung === 0 ? "pass" : "shaky";
+    const advice = scheduleOnReview(data, sk, result);
+    sk.lastReview = { at: today(), result, tid: task.tid };
+    saveSkills(data);
+    logEvent({ type: "review", skill: sk.id, result, nextReview: sk.nextReview, auto: true, tid: task.tid });
+    msgs.push(t(`cli.review.${result}`, { id: sk.id, date: sk.nextReview }));
+    if (advice && !settingsOf(data).autoDemote) msgs.push(advice);
+    // Two failed reviews in a row: the rule of automatic demotion applies (S2 -> S3).
+    if (result === "fail") {
+      const r = autoDemote(data, sk.id);
+      if (r?.messages) msgs.push(...r.messages);
+      if (r?.pending) pending = pending ?? r.pending;
+    }
+  };
   const rung = Math.min(5, Math.max(0, Number(task.maxRung) || 0));
   const earlier = allTasks().filter((x) => x.skill === s.id && x.tid !== task.tid);
   if (isPlacementPending(data, s, earlier)) {
     msgs.push(t("advice.placementNext", { id: s.id, to: PLACE[Math.min(5, familyRungOf(task))] }));
-  } else if (isReviewDue(s)) {
-    // The review is the next task of this skill in real work: rung 0 pass, 1-2 shaky, else fail.
-    const result = task.success === false || rung >= 3 ? "fail" : rung === 0 ? "pass" : "shaky";
-    const advice = scheduleOnReview(data, s, result);
-    s.lastReview = { at: today(), result, tid: task.tid };
-    saveSkills(data);
-    logEvent({ type: "review", skill: s.id, result, nextReview: s.nextReview, auto: true, tid: task.tid });
-    msgs.push(t(`cli.review.${result}`, { id: s.id, date: s.nextReview }));
-    if (advice && !settingsOf(data).autoDemote) msgs.push(advice);
-    // Two failed reviews in a row: the rule of automatic demotion applies (S2 -> S3).
-    if (result === "fail") {
-      const r = autoDemote(data, s.id);
-      if (r?.messages) msgs.push(...r.messages);
-      if (r?.pending) pending = r.pending;
-    }
+  } else if (isReviewDue(s)) review(s, rung, task.success);
+  for (const u of task.uses ?? []) {
+    if (u.by === "part") continue; // named in the plan, not seen
+    const used = findSkill(data, u.skill);
+    for (const sk of [used, used?.parent ? findSkill(data, used.parent) : null]) if (sk && sk.id !== s.id && isReviewDue(sk)) review(sk, Number(u.rung) || 0, true);
   }
   return { messages: msgs, pending };
 }
@@ -1475,69 +1762,80 @@ export function levelAdvice(data, s, { assume = [] } = {}) {
 // change of this skill, just like automatic demotion. The same tasks never carry two promotions (§9.3).
 // The task that placed the skill counts too (setup review of 12 Nov, #36 a): it is evidence of what the
 // learner could do on this level, and without it L4 took one exercise folder more than there are.
+// Since the review of 24 Dec a task of another skill that used this one counts too (#84), and every task knows its work (#85).
 export function promotionWindow(data, s, assume = []) {
-  const ids = new Set(familyIds(data, s.id));
   const events = readEvents();
   const since = lastLevelChange(s, events);
   const placed = placementTaskId(s, events);
-  const extra = new Set(assume);
-  return allTasks().filter((x) => ids.has(x.skill) && (x.explained || extra.has(x.tid)) && !x.lapsed &&
-    (!since || String(x.at) > since || (placed && x.tid === placed))).slice(-10);
+  const graded = gradedSessionsOf(events), G = gradedOf(data);
+  return evidenceTasks(new Set(familyIds(data, s.id)), { assume })
+    .filter((x) => !since || String(x.at) > since || (placed && x.tid === placed)).slice(-10)
+    .map((x) => ({ ...x, work: workKeyOf(data, x, graded, G) }));
 }
 
-// The transfer task of this skill passed since its last level change (/mastery-check, §9.4): the
-// event, or null.
-export function transferEvent(s, events = null) {
-  const since = lastLevelChange(s, events);
-  return (events ?? readEvents()).filter((e) => e.type === "transfer-passed" && e.skill === s.id && (!since || String(e.at) > since)).pop() ?? null;
+// The evidence for L3 -> L4 on the tasks of the window: { solo, days, situations, transfer }. transfer: the skill also worked
+// without a hint in a new situation (#89), for example first in one part of the assignment and later in another part.
+export function soloEvidence(tasks) {
+  const solo = tasks.filter((x) => withRung(x, 0));
+  const days = new Set(solo.map((x) => String(x.at).slice(0, 10))).size;
+  const situations = situationsOf(solo);
+  return { solo: solo.length, days, situations, transfer: situations.length >= 2 };
 }
-export const transferPassed = (s) => Boolean(transferEvent(s));
+// Where the next time without a hint has to be, when there is no second situation yet:
+//   "outside"  only exercises so far: outside them.
+//   "part"     one part so far: another part, or other work.
+//   "parts"    one piece of work, but not known which part: two of its parts, or other work.
+//   "two"      nothing known yet: two different situations.
+export function whereNext(ev) {
+  if (ev.transfer) return null;
+  const [one] = ev.situations;
+  return !one ? "two" : one.work === EXERCISES ? "outside" : one.part ? "part" : "parts";
+}
 
-// The evidence for L3 -> L4 on the tasks of the window. The transfer task counts as one of the three
-// times without a hint, and its day as a day (#36 b). { solo, n, days, transfer }.
-export function soloEvidence(tasks, transfer) {
-  const solo = tasks.filter((x) => x.success && (x.maxRung ?? 0) === 0);
-  const days = new Set(solo.map((x) => String(x.at).slice(0, 10)));
-  if (transfer) days.add(String(transfer.at).slice(0, 10));
-  return { solo: solo.length, n: solo.length + (transfer ? 1 : 0), days: days.size, transfer: Boolean(transfer) };
+// The tasks that were just explained (tids) gave this skill its second situation: the list of situations, or null. Only at L3,
+// where it counts. The harness then says that this step to L4 is checked off (reflect-gate).
+export function newSituation(data, s, tids) {
+  if (!s || s.kind === "zone" || s.level !== "L3" || isPlacementPending(data, s)) return null;
+  const tasks = promotionWindow(data, s), now = soloEvidence(tasks);
+  return now.transfer && !soloEvidence(tasks.filter((x) => !tids.has(x.tid))).transfer ? now.situations : null;
 }
 
 const nextLevel = (l) => LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(l) + 1)];
-const solvedTask = isSolved;
+// Every promotion rule counts the help about the skill itself (#83), like demotion and placement (#34). With all help,
+// one hard task about dates took away the proposal for unit tests (2 December), although the test was made alone.
+const solvedTask = solvedInFamily;
 
 // The criterion for one step up from `from`, on the tasks of the window. { ok, text, note } or
-// { ok: false, needsTransfer, text } when only the transfer task is missing (L3 -> L4).
-function stepUp(data, s, from, tasks, transfer) {
+// { ok: false, needsTransfer, text } when only a new situation is missing (L3 -> L4).
+function stepUp(data, s, from, tasks) {
   const id = s.id;
   if (from === "L0") {
     // Explained and correctly predicted: Claude gives [uitleg-ok] only when the prediction was right too.
-    const n = tasks.filter((x) => x.success).length;
+    const n = tasks.filter((x) => x.success || x.familyRung != null).length;
     return n >= 2 ? { ok: true, text: t("advice.examples", { id, n }), note: t("note.examples", { n }) } : { ok: false };
   }
   if (from === "L1") {
-    const gaps = tasks.filter((x) => x.success && (x.maxRung ?? 0) <= 1).length;
+    const gaps = tasks.filter((x) => withRung(x, 1)).length;
     return gaps >= 3 ? { ok: true, text: t("advice.gapsFilled", { id, n: gaps }), note: t("note.gapsFilled") } : { ok: false };
   }
   if (from === "L2") {
     // About 85% solved (rung <= 2) over at least 5 tasks, and mostly with hint 0-1: at least half (§9.5).
     const n = tasks.length, ok = tasks.filter(solvedTask).length;
-    const low = tasks.filter((x) => x.success && (x.maxRung ?? 0) <= 1).length;
+    const low = tasks.filter((x) => withRung(x, 1)).length;
     const target = settingsOf(data).targetSuccess;
     return n >= 5 && ok / n >= target && low * 2 >= n
       ? { ok: true, text: t("advice.target", { id, ok, n, pct: Math.round(target * 100), low }), note: t("note.solved", { ok, n }) }
       : { ok: false };
   }
   if (from === "L3") {
-    // Three times without a hint on at least 2 days, the transfer task being one of them (#36 b).
-    const ev = soloEvidence(tasks, transfer);
-    if (transfer) {
-      return ev.n >= 3 && ev.days >= 2
-        ? { ok: true, text: t("advice.soloTransfer", { id, n: ev.solo, days: ev.days }), note: t("note.solo", { n: ev.solo }) }
-        : { ok: false };
-    }
-    // Two tasks without a hint: the transfer task can be the third. On another day, if they were on one day.
+    // Three times without a hint, on at least 2 days (#36) and in at least 2 situations (#85, #89).
+    const ev = soloEvidence(tasks), vars = { id, n: ev.solo, days: ev.days, places: ev.situations.length };
+    if (ev.transfer) return ev.solo >= 3 && ev.days >= 2 ? { ok: true, text: t("advice.solo", vars), note: t("note.solo", vars) } : { ok: false };
+    // After two tasks without a hint the next one can be the last, when it is in a new situation (and on another day, if
+    // they were on one day).
     if (ev.solo < 2) return { ok: false };
-    return { ok: false, needsTransfer: true, text: t("advice.solo", { id, n: ev.solo, days: ev.days, otherDay: ev.days < 2 ? t("advice.solo.otherDay") : "" }) };
+    const next = t(`advice.next.${whereNext(ev)}`) + (ev.days < 2 ? t("advice.next.otherDay") : "");
+    return { ok: false, needsTransfer: true, next, text: t("advice.almost", { ...vars, next }) };
   }
   return { ok: false };
 }
@@ -1545,36 +1843,36 @@ function stepUp(data, s, from, tasks, transfer) {
 // Promotion advice for one skill. From L2 up the evidence may carry a jump: the walk goes on as long
 // as the next criterion also holds on the same tasks (§9.6). From L0 and L1 it is one step at a time:
 // a worked example or a skeleton was help given up front, and that is not in the rung.
-// Returns { dir: "up", from, to, jump, text, cmd, note, transferNext, tasks, lastTid },
-// { dir: "transfer", text, show } when only the transfer task is missing, or null.
+// Returns { dir: "up", from, to, jump, text, cmd, note, next, situations, tasks, lastTid },
+// { dir: "transfer", text } when only a new situation is missing, or null. next: what L4 still needs, when that is only a new
+// situation: then the learner can also wait with this step and go on to L4 in one go.
 export function promotionAdvice(data, s, { assume = [] } = {}) {
   if (!s || s.kind === "zone" || s.level === "L4" || !LEVELS.includes(s.level) || isPlacementPending(data, s)) return null;
   const tasks = promotionWindow(data, s, assume);
   if (!tasks.length) return null;
-  const transferOk = transferEvent(s);
   // A task of a microskill on L0/L1 also had help up front, even when the parent is higher.
   const helpUpFront = tasks.some((x) => x.level && LEVELS.indexOf(x.level) < 2);
   const canJump = LEVELS.indexOf(s.level) >= 2 && !helpUpFront;
-  let lvl = s.level, to = null, missingTransfer = null;
+  let lvl = s.level, to = null, almost = null;
   const texts = [], notes = [];
   while (lvl !== "L4") {
-    const r = stepUp(data, s, lvl, tasks, transferOk);
-    if (!r.ok) { if (r.needsTransfer) missingTransfer = r.text; break; }
+    const r = stepUp(data, s, lvl, tasks);
+    if (!r.ok) { if (r.needsTransfer) almost = r; break; }
     to = nextLevel(lvl); texts.push(r.text); notes.push(r.note);
     if (!canJump) break;
     lvl = to;
   }
   const lastTid = tasks[tasks.length - 1].tid;
-  if (!to) return missingTransfer ? { dir: "transfer", id: s.id, text: missingTransfer, show: `/mastery-check ${s.id}`, lastTid } : null;
+  if (!to) return almost ? { dir: "transfer", id: s.id, text: almost.text, lastTid } : null;
   return {
     dir: "up", id: s.id, from: s.level, to, jump: LEVELS.indexOf(to) - LEVELS.indexOf(s.level) > 1,
     text: texts.join("; "), note: notes.join("; "), cmd: `set ${s.id} ${to} "${notes.join("; ")}"`,
-    transferNext: Boolean(missingTransfer), tasks, lastTid,
+    next: almost?.next ?? null, situations: to === "L4" ? soloEvidence(tasks).situations : [], tasks, lastTid,
   };
 }
 
-// How a piece of advice is shown: a skill.mjs command, or the transfer task.
-export const adviceCommand = (a) => (a.dir === "transfer" ? a.show : `! node ${cliPath()} ${a.cmd}`);
+// The skill.mjs command of a piece of advice (up or down).
+export const adviceCommand = (a) => `! node ${cliPath()} ${a.cmd}`;
 
 // The promotion events of one skill since its last level change.
 function offerEvents(s) {
@@ -1593,30 +1891,31 @@ export function openOffer(data, s) {
   return { ...a, declined: Boolean(decline && decline.lastTid === a.lastTid) };
 }
 
-// Should the harness show this proposal (or the transfer hint) now? At most once per skill, level
-// and target level; after a "nee" only again when there is new evidence.
+// Should the harness show this proposal now? At most once per skill, level and target level; after a "nee" only again when
+// there is new evidence.
 export function offerIsNew(s, a) {
   const ev = offerEvents(s);
   const decline = ev.filter((e) => e.type === "promotion-declined").pop();
   if (decline && decline.lastTid === a.lastTid) return false;
-  const shown = ev.filter((e) => e.type === "promotion-offered" && e.to === (a.to ?? "transfer")).pop();
+  const shown = ev.filter((e) => e.type === "promotion-offered" && e.to === a.to).pop();
   return !shown || Boolean(decline && decline.at > shown.at);
 }
 
-// The text of a proposal: what, the evidence, what changes, and how to answer.
-export function offerText(a) {
+// The text of a proposal: what, the evidence, what changes, and how to answer. `places`: the names of the situations it
+// worked in without a hint (work.mjs), for a proposal to L4.
+export function offerText(a, places = []) {
   const tasks = a.tasks ?? [];
   const days = new Set(tasks.map((x) => String(x.at).slice(0, 10))).size;
   const dirs = [...new Set(tasks.map((x) => x.dir).filter(Boolean).map((d) => String(d).split("/").pop()))];
   const evidence = a.from === "L0"
     ? t("offer.evidenceL0", { n: tasks.filter((x) => x.success).length })
     : t("offer.evidence", {
-      ok: tasks.filter(solvedTask).length, n: tasks.length, rungs: tasks.map((x) => x.maxRung ?? 0).join(", "), days,
+      ok: tasks.filter(solvedTask).length, n: tasks.length, rungs: tasks.map(familyRungOf).join(", "), days,
       dirs: dirs.length ? t("offer.dirs", { list: dirs.join(", ") }) : "",
-    });
+    }) + (places.length ? t("offer.places", { list: places.join(", ") }) : "");
   return t("offer.block", {
     id: a.id, from: a.from, to: a.to, jump: a.jump ? t("offer.jump") : "", evidence, change: t(`offer.change.${a.to}`),
-    transfer: a.transferNext ? t("offer.transferNext", { id: a.id }) : "",
+    wait: a.next ? t("offer.wait", { next: a.next }) : "",
   });
 }
 
@@ -1644,17 +1943,17 @@ export function progressOf(data, s, { assume = [] } = {}) {
   const tasks = promotionWindow(data, s, assume);
   const to = nextLevel(s.level);
   const items = [];
-  if (s.level === "L0") items.push({ key: "examples", have: tasks.filter((x) => x.success).length, need: 2 });
-  else if (s.level === "L1") items.push({ key: "gaps", have: tasks.filter((x) => x.success && (x.maxRung ?? 0) <= 1).length, need: 3 });
+  if (s.level === "L0") items.push({ key: "examples", have: tasks.filter((x) => x.success || x.familyRung != null).length, need: 2 });
+  else if (s.level === "L1") items.push({ key: "gaps", have: tasks.filter((x) => withRung(x, 1)).length, need: 3 });
   else if (s.level === "L2") {
-    const n = tasks.length, ok = tasks.filter(solvedTask).length, low = tasks.filter((x) => x.success && (x.maxRung ?? 0) <= 1).length;
+    const n = tasks.length, ok = tasks.filter(solvedTask).length, low = tasks.filter((x) => withRung(x, 1)).length;
     const target = settingsOf(data).targetSuccess;
     items.push({ key: "tasks", have: n, need: 5 });
     items.push({ key: "solved", have: ok, need: Math.max(1, Math.ceil(target * Math.max(n, 5))) });
     items.push({ key: "low", have: low, need: Math.ceil(Math.max(n, 5) / 2) });
   } else {
-    const ev = soloEvidence(tasks, transferEvent(s));
-    items.push({ key: "solo", have: ev.n, need: 3 });
+    const ev = soloEvidence(tasks);
+    items.push({ key: "solo", have: ev.solo, need: 3 });
     items.push({ key: "days", have: ev.days, need: 2 });
     items.push({ key: "transfer", have: ev.transfer ? 1 : 0, need: 1 });
   }
@@ -1662,7 +1961,7 @@ export function progressOf(data, s, { assume = [] } = {}) {
   return { id: s.id, from: s.level, to, items, close: tasks.length > 0 || items.some((x) => x.have > 0) };
 }
 
-// One line for the learner: "↗ ood.encapsulatie L3 → L4: zonder hint 2/3 · dagen 1/2 · transfertaak ○".
+// One line for the learner: "↗ ood.encapsulatie L3 → L4: zonder hint 2/3 · dagen 1/2 · nieuwe situatie ○".
 export function progressLine(p) {
   if (!p) return "";
   const part = (it) => (it.key === "transfer" ? t("progress.transfer", { mark: it.done ? "✓" : "○" })
@@ -1670,14 +1969,15 @@ export function progressLine(p) {
   return t("progress.line", { id: p.id, from: p.from, to: p.to, items: p.items.map(part).join(" · ") });
 }
 
-// The progress of the skills that are on their way (at least one task or the transfer since the last
-// level change), main skills and microskills.
+// The progress of the skills that are on their way (at least one task since the last level change), main skills and
+// microskills.
 export const progressAll = (data) => data.skills.map((s) => progressOf(data, s)).filter((p) => p?.close);
 
 // ---- A next exercise when the folders run out (#36) ----
 // The exercise folders of a skill (of its parent, for a microskill) where no task was logged and no
-// test was measured yet. On L3 with none left, Claude names an existing next exercise: another exercise
-// of the course, a question of a practice test (logged with `done`), never an exercise it makes up.
+// test was measured yet. On L3 with none left, and without other work (needsNextExercise in work.mjs), Claude names an
+// existing next exercise: another exercise of the course, a question of a practice test (logged with `done`), never an
+// exercise it makes up.
 export function foldersLeft(data, s) {
   const owner = isMicro(s) ? findSkill(data, s.parent) : s;
   const dirs = exerciseDirs(owner);
@@ -1687,8 +1987,6 @@ export function foldersLeft(data, s) {
   const usedDirs = new Set([...allTasks().map((x) => x.dir).filter(Boolean), ...Object.keys(tested).map((k) => k.split("::")[0])]);
   return dirs.filter((d) => !usedDirs.has(d)).length;
 }
-
-export const needsNextExercise = (data, s) => Boolean(s && s.kind !== "zone" && s.level === "L3" && !isPlacementPending(data, s) && foldersLeft(data, s) === 0);
 
 // Recent level changes upwards (placement out of the start, a promotion), for the session start and
 // `status` (#31: up is loud). [{ id, from, to, at, placement }].
@@ -1786,6 +2084,8 @@ export function recentWins(data, days = 7) {
 const words = (s) => String(s).toLowerCase().replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " x ")
   .split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
 
+export const wordCount = (text) => words(text).length;
+
 export function checkExplanation(text, assistantTexts = []) {
   const reasons = [];
   const raw = String(text ?? "");
@@ -1816,7 +2116,7 @@ export function diaryHasSession(sid, { all = false } = {}) {
 // Was there work in a session that a diary entry should cover (review of 13 Nov, night, #56)? A task, help,
 // graded work, a refused "af:", or at least 10 active minutes.
 const WORK_EVENTS = new Set(["task", "rung-mark", "hint-unlock", "review-help", "concept-help", "task-explained", "graded-session",
-  "transfer-start", "af-refused", "graded-tooling"]);
+  "af-refused", "graded-tooling", "graded-gray", "graded-delegate"]);
 export function sessionWork(sid, st = null, events = readEvents()) {
   const kinds = [...new Set(events.filter((e) => e.session === sid && WORK_EVENTS.has(e.type)).map((e) => e.type))];
   const minutes = Math.round((Number(st?.activeMs) || 0) / 60000);
@@ -1853,7 +2153,7 @@ export function catchUpSessions(data, currentSid, { days = 7, limit = 1, now = D
     if (!last || now - last > days * 86400000 || (!st.endedAt && now - last < idle)) continue;
     const w = sessionWork(sid, st, events);
     if (!w.has || diaryHasSession(sid, { all: true })) continue;
-    out.push({ sid, last, minutes: w.minutes, kinds: w.kinds });
+    out.push({ sid, last, minutes: w.minutes, kinds: w.kinds, graded: Boolean(st.graded) });
   }
   return out.sort((a, b) => b.last - a.last).slice(0, limit);
 }

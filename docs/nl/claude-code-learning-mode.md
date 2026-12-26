@@ -22,7 +22,7 @@ description: "De Learning-outputstijl van Claude Code vraagt Claude wat code aan
 | **Als je vastzit** | De oplossing | Uitleg | Wat de regel zegt | Een hintladder van vijf treden: een vraag, een vindplaats, een schets, een klein voorbeeld, en een uitgewerkte oplossing alleen na jouw bevestiging; de volgende trede pas na een zichtbare poging |
 | **Controleert of je het snapt** | Nee | Nee | Nee | Je uitleg in je eigen woorden, beoordeeld door Claude en gecontroleerd door een hook (minstens 12 woorden, een reden, niet overgenomen) |
 | **Houdt een beheerste vaardigheid bij** | Nee | Nee | Nee | Korte herhalingen met groeiende tussenpozen, in je eigen werk |
-| **Beoordeeld werk** | Nee | Nee | Nee | In de paden die je noemt, schrijft Claude geen inhoud, en elk antwoord gaat in een AI-logboek |
+| **Beoordeeld werk** | Nee | Nee | Nee | In de paden die je noemt, schrijft Claude geen inhoud, tenzij je docent dat per vaardigheid goedkeurt, en elk antwoord gaat in een AI-logboek |
 | **Instellen** | Niets | `/output-style learning` | Eén regel | `node harness/install.mjs` ([installeren](install.md)) |
 
 ## Wat past bij jou

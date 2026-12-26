@@ -18,9 +18,12 @@ Met de leerharnas kunnen studenten Claude Code gebruiken in een programmeervak, 
 Staat je instelling AI als hulpmiddel toe bij beoordeeld werk, maar geen code van de AI? Bij CHE bijvoorbeeld staat de OER (art. 7.11) AI-niveau 1 toe: AI "om ideeën te genereren of structuur aan te brengen", met een verantwoording van hoe het is gebruikt. De student kan dan de repo van de opdracht als beoordeeld werk instellen. In die paden:
 
 - **Claude schrijft geen inhoud**, op geen enkel niveau en zonder override: geen code, tekst of diagrammen, niet bouwen of testen, en geen commits. Lezen mag. Vaste tooling mag wel, en wordt gelogd: een generator zoals `dotnet new`, de git-opzet (`git init`, `git remote add`), nieuwe mappen, en het officiële arc42-sjabloon, ongewijzigd. Daar maakt de generator of het sjabloon de inhoud, niet de AI.
+- **De grijze zone, zoals de student die kiest** (sinds 24 december 2026). Alleen wijzigingen van de vorm: hernoemen, bestanden verplaatsen of opsplitsen, opmaken, hele regels weghalen, de opmaak van een tekst, tikfouten, de ID's van het testplan bij de tests, en hulp in de chat zoals APA-verwijzingen of feedback langs het beoordelingsformulier. Ze staan standaard aan; de student zet ze uit op de [instellingenpagina](settings-page.md#de-grijze-zone-besluiten-van-24-december-2026). De guard controleert dat alleen de vorm verandert, en elke handeling is een regel in het AI-logboek. Onder *Uitbesteden* (standaard uit) mag Claude bouwen voor een vaardigheid die de student in het project zelfstandig liet zien, maar pas nadat jij het goedkeurt: de student vraagt het met een pull request in de repo van de opdracht, met jou als reviewer, en elke regel van Uitbesteden in het logboek linkt ernaar. Verslagtekst nooit.
 - **Dicht vanuit andere mappen**, als de student de poort op gebruikersniveau installeert: een vraag over de opdracht in een andere map wordt tegengehouden, en Claude kan de opdracht daarvandaan niet lezen. Zo blijft hulp bij de opdracht in de sessie waar het logboek wordt geschreven.
 - **Hulp stopt bij trede 4**: een vraag, waar het staat, een schets, of een voorbeeld van hoogstens 5 regels over een ander onderwerp. Een uitgewerkte oplossing (trede 5) is daar nooit beschikbaar. Op AI-niveau 0 geeft Claude helemaal geen hulp. De student stelt deze paden één keer zelf in (`setting graded add`); de harnas herkent beoordeeld werk niet vanzelf.
 - **Elk antwoord komt in een AI-logboek** in de repo, in `ai-verantwoording/`, geschreven door de hooks en niet door Claude: een regel per antwoord met de trede en het soort hulp, en een export van elke sessie. De laatste kolom is voor de student: wat die met de hulp deed en hoe die het controleerde.
+
+**Keur je goed dat een student met AI bouwt?** Dat regel je per vaardigheid, met *Uitbesteden*. De student zet het aan en vraagt je goedkeuring met een pull request in de repo van de opdracht; jij bekijkt en merget hem. Claude mag dan alleen bouwen wat bij die vaardigheid hoort, en pas als de student haar op L4 heeft én in deze opdracht minstens één taak ervan zelf maakte, zonder hint en met uitleg. L4 stelt de harnas pas voor na minstens drie taken zonder hint, met goedgekeurde uitleg, op twee dagen en in twee situaties: twee onderdelen van de opdracht, of de opdracht en ander werk. Een student kan een niveau ook zelf zetten: daarom zijn die eigen taak en jouw goedkeuring er ook nodig. Zit er in de code een vaardigheid die je niet goedkeurde, dan weigert de guard die regels. Het logboek noemt elk bestand dat Claude schreef, met het aantal regels en de link naar je goedkeuring. Die geldt alleen voor deze opdracht; je kunt er een einddatum aan geven of haar laten intrekken. Zo zie jij, of een collega, wat de student zelf bouwde en wat niet. Of bouwen met AI in jouw opdracht mag, en op welk AI-niveau dat valt, bepaalt je instelling: bij CHE is AI ingebouwd in de taak niveau 2.
 
 Zo heb je materiaal voor de verantwoording van het AI-gebruik, maar ook dit is geen bewijs: dezelfde grenzen als hierboven gelden. Of een voorbeeld op trede 4 nog telt als "ideeën genereren of structuur aanbrengen", bepaalt je instelling; het logboek noemt elk voorbeeld. Zie [Beoordeeld werk](how-it-works.md#beoordeeld-werk) en de onderbouwing in [§10.8 van het onderzoek](research/build-log.md#108-herziening-van-13-november-2026-beoordeeld-werk-volgens-de-oer).
 
@@ -33,6 +36,14 @@ De harnas leest een kaart met vaardigheden: de vaardigheden van je vak, de trefw
 - `notes.nl.md` en `notes.en.md`: de eigen afspraken van het vak voor Claude.
 
 Voor een andere taal dan C# stel je in welke bestanden code zijn en welke commando's bouwen. De testrunner `check.mjs` werkt voorlopig alleen met `dotnet test`. Zie [Configuratie](configuration.md#een-eigen-vak).
+
+## Meekijken met een student
+
+Publiceert een student een dashboard, dan heeft dat een weergave **Voor docenten**. Per onderdeel van de opdracht staat er wanneer het gebouwd is, hoeveel hulp elke taak kostte, welke vaardigheden erin zitten, en één zin uitleg in de eigen woorden van de student. Zo ziet dat eruit, met verzonnen data:
+
+![De weergave Voor docenten met verzonnen data: de onderdelen van een opdracht met de hulp per taak, de vaardigheden en een zin uitleg in eigen woorden](../assets/images/dashboard-demo-teacher-nl.png)
+
+De student kiest zelf of dat dashboard er komt en wat erop staat. Het laat zien hoe het leren ging; het bewijst niet dat er geen andere AI is gebruikt.
 
 ## Wat er met studentdata gebeurt
 
@@ -54,7 +65,7 @@ Veel instellingen beschrijven hoeveel AI een toets toestaat met de [AI Assessmen
 |---|---|---|
 | 1 · No AI | Claude geeft geen hulp bij het beoordeelde werk | `setting graded aiLevel 0` |
 | 2 · AI Planning | Alleen hulp bij de richting: een vraag, of waar je moet kijken en welk concept; geen inhoud | Beoordeeld werk met `setting graded maxRung 2` (of 3, als een schets van de structuur in je vak als planning telt) |
-| 3 · AI Collaboration | De modus voor beoordeeld werk is strenger dan dit niveau: Claude schrijft daar geen inhoud. Voor oefenen passen de niveaus per vaardigheid: hints op L1–L3, en Claude mag schrijven op L4 | De niveaus per vaardigheid, zonder paden voor beoordeeld werk |
+| 3 · AI Collaboration | De modus voor beoordeeld werk is strenger dan dit niveau: Claude schrijft daar geen inhoud. Voor oefenen passen de niveaus per vaardigheid: hints op L1–L3, en Claude mag schrijven op L4. Met je goedkeuring mag dat ook in de opdracht, per vaardigheid en alleen als de student die daar eerst zelf liet zien | De niveaus per vaardigheid, zonder paden voor beoordeeld werk; of [Uitbesteden](settings-page.md#uitbesteden-de-goedkeuring-van-de-docent) |
 | 4 · Full AI | Claude doet het werk en de student houdt toezicht | Elke vaardigheid op L4 (`set <id> L4`) |
 | 5 · AI Exploration | Buiten waar de harnas voor is | — |
 
@@ -79,6 +90,10 @@ Pas hem aan op je vak:
 Of, als AI als hulpmiddel mag bij de eindopdracht:
 
 > Bij de eindopdracht mag je Claude Code gebruiken op AI-niveau 1, met de leerharnas geïnstalleerd in de repo van de opdracht en die repo ingesteld als beoordeeld werk. Lever het AI-logboek (`ai-verantwoording/`) in met je repo, met de laatste kolom ingevuld.
+
+Of, als een student ook met AI mag bouwen zodra die het zelf kan:
+
+> Bij de eindopdracht mag Claude Code bouwen voor een vaardigheid die je in de opdracht eerst zelf liet zien, als je in de leerharnas de keuze Uitbesteden aanzet. Vraag per vaardigheid mijn goedkeuring met een pull request in de repo van de opdracht. Het AI-logboek noemt elk bestand dat Claude schreef, met een link naar de goedkeuring. In het assessment [bouw je zelf code en verdedig je de keuzes].
 
 ## Volgende stappen
 

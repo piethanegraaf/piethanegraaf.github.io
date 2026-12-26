@@ -20,13 +20,18 @@ The settings live in `.learning/skills.json`, under `settings`. Change them with
 | `autoDemote` | `false` | Automatic demotion on evidence, with the demotion analyst for a main skill. Only turn it on once the logging has been reliable for a few sessions: `setting autoDemote true`. |
 | `securityAnalyzer` | `false` (`true` in `junior-dotnet` and `security-dotnet`) | `check.mjs` first rebuilds the folder with the security rules of the .NET SDK's analyzers (such as CA2100, CA3001 and CA5394), and lists the warnings. Offline, and without changing your project files. See [For junior developers](for-juniors.md#secure-code-next-to-an-ai-agent). |
 | `dashboardRepo` | none | The absolute path of your clone of the repo with the dashboard, so that `/diary` can update the dashboard from your practice folder. `off` when you do not use the dashboard: then `/diary` does not ask about it. See [After the diary](progress-dashboard.md#after-the-diary). |
-| `graded` | none | Graded work: `{ paths, aiLevel, maxRung, logDir }`. Set it with `setting graded add "<path>"`; see [Graded work](how-it-works.md#graded-work). `aiLevel` 1 (default) gives the hint ladder up to `maxRung` (default and at most 4); `aiLevel` 0 gives no help. `logDir` defaults to `ai-verantwoording/` in the first path. |
+| `graded` | none | Graded work: `{ paths, aiLevel, maxRung, logDir, teacher, planFiles, approvals, keys }`. Set it with `setting graded add "<path>"`; see [Graded work](how-it-works.md#graded-work). `aiLevel` 1 (default) gives the hint ladder up to `maxRung` (default and at most 4); `aiLevel` 0 gives no help. Every assignment has its own parts, log and approvals: `logDir` defaults to `ai-verantwoording/` in the assignment itself. For the [gray zone](settings-page.md#the-gray-zone-decisions-of-24-december-2026): `teacher` is your teacher's GitHub account (Delegate only counts an approval by that account), `planFiles` the planning files Claude may update (at most 20), and `approvals` another path for the approvals file (default `goedkeuringen.json` or `approvals.json` in `logDir`). The harness writes `keys` itself: a fixed name per path, so tasks and parts stay with their assignment. |
 | `codeExtensions` | `cs, csproj, sln, slnx` | Which files are the learner's code. The OOD map adds `razor, cshtml, sql, yml, yaml`, for a project with a UI, a database and a pipeline. |
 | `codeFiles` | (empty) | Files without a telling extension that are also the learner's work, by name. `*` stands for anything but `/`. The OOD map sets `Dockerfile, appsettings*.json`. |
 | `buildCommands` | `dotnet build/test/run …`, `msbuild` | Regular expressions for commands that build or test. `check.mjs` always counts. |
 | `toolingTerms` | `rider, sdk, nuget …` | Tooling words: "it works" about these is not a finished task. |
+| `allowedMcp` | none | For opencode only: the MCP tools the guard lets through, as names with commas, a server or `*`. See [opencode](opencode.md#what-works-differently). |
+| `sessionGapMinutes` | same as `idleMinutes` | Mainly for opencode: after how many quiet minutes a session counts as closed for the catch-up diary. |
+| `configRepo` | none | Your private settings repository as `owner/name`, for `skill.mjs sync`. Set it with `setting configRepo <owner>/<name>`, or `off`. See [Settings page](settings-page.md). |
 
 An invalid value falls back to the default, so the guard never lets everything through.
+
+Which rules hold per level and for graded work (the guard, the hint ladder, the diary, the instructions to Claude) you choose on the [settings page](settings-page.md). It keeps them in your own private GitHub repository; `skill.mjs sync` brings them into the practice folder, as a local copy in `.learning/state/config.json`.
 
 ## Claude Code settings
 
@@ -65,7 +70,7 @@ Does a free text have no translation into the other language yet? Then the expor
 
 When the export writes the data, it also writes `.learning/state/last-export.json` in your practice folder: only the moment and three totals, no texts and no paths. The harness uses it to say what is new since then (see [Since the last export](progress-dashboard.md#since-the-last-export)). The file stays local.
 
-- **A whitelist only.** Levels, tasks (rung, source, explanation, rejections, corrections, skipped), reviews, signals, and from the diary only the plan, what went well, the reflection and the calibration. With a task goes what it was: the method names of the tests that turned green, without namespace or class, or the text you gave with `done`; for a sensitive skill not even that. Never raw events, session ids, full test names or paths.
+- **A whitelist only.** Levels, tasks (rung, source, explanation, rejections, corrections, skipped), reviews, signals, and from the diary only the plan, what went well, the reflection and the calibration. With a task goes what it was: the method names of the tests that turned green, without namespace or class, or the text you gave with `done`; for a sensitive skill not even that, and neither for a backlog item, a design or own work. Of that work only the kind, the skills and the figures go along: no title, no names of parts and no explanation. Of a graded assignment the title and the parts do go along. The diary goes along too when it is about a backlog item: put names that must not go online in your own filter. Never raw events, session ids, full test names or paths.
 - **Fixed filters** on all free text: e-mail addresses, absolute paths, your user name, session and transcript ids, and HTML comments. The name in `skills.json` (`learner`) is filtered too.
 - **Your own filter** in `.learning/private.json`:
 

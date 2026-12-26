@@ -95,6 +95,7 @@ plugins:
                 - Installeren: install.md
                 - opencode (experimenteel): opencode.md
                 - Configuratie en privacy: configuration.md
+                - Instellingenpagina: settings-page.md
                 - Dashboard bijwerken: progress-dashboard.md
                 - Naslag: reference.md
                 - Voor junior developers: for-juniors.md
@@ -102,6 +103,7 @@ plugins:
                 - Leermodus van Claude Code vs. harnas: claude-code-learning-mode.md
             - Gebruiken:
                 - Dashboard: /dashboard/?lang=nl
+                - Instellingen: /settings/?lang=nl
                 - C# OOP-cheat sheet: /nl/cheatsheet/
                 - Oefeningen veilig programmeren: secure-coding-exercises.md
             - Onderzoek:
@@ -114,6 +116,8 @@ plugins:
                     - Bouwlog: research/build-log.md
                     - Literatuurlijst: research/references.md
                 - Voor onderzoekers: researchers.md
+                - "Architectuurreview: instellingenpagina": architecture-review.md
+                - "Review: één installatie per gebruiker": shared-install-review.md
                 - Begrippen: key-terms.md
                 - Het onderzoek van Anthropic naar AI en vaardigheden: ai-coding-skills-study.md
             - Over dit project:
@@ -134,6 +138,7 @@ nav:
       - Install: install.md
       - opencode (experimental): opencode.md
       - Configuration and privacy: configuration.md
+      - Settings page: settings-page.md
       - Updating the dashboard: progress-dashboard.md
       - Reference: reference.md
       - For junior developers: for-juniors.md
@@ -141,6 +146,7 @@ nav:
       - Claude Code learning mode vs. harness: claude-code-learning-mode.md
   - Tools:
       - Dashboard: /dashboard/?lang=en
+      - Settings: /settings/?lang=en
       - C# OOP cheat sheet: /cheatsheet/
       - Secure coding exercises: secure-coding-exercises.md
   - Research:
@@ -153,6 +159,8 @@ nav:
           - Build log: research/build-log.md
           - References: research/references.md
       - For researchers: researchers.md
+      - "Architecture review: settings page": architecture-review.md
+      - "Review: one install per user": shared-install-review.md
       - Key terms: key-terms.md
       - Anthropic's study on AI and coding skills: ai-coding-skills-study.md
   - About this project:

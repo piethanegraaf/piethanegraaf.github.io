@@ -91,7 +91,7 @@ test("#55: fixed tooling is allowed in graded work and logged; content, commits 
     const ev = p.events().filter((e) => e.type === "graded-tooling");
     assert.equal(ev.length, allowed.length);
     assert.ok(ev.every((e) => e.session === SID));
-    assert.equal(p.session(SID).gradedTooling.length, allowed.length);
+    assert.ok(ev.every((e) => /^graded:/.test(e.row)), "each of them still needs a row in the AI-use log");
   } finally { done(); }
 });
 
@@ -116,7 +116,9 @@ test("#55: the Stop hook writes a 'tooling (no AI content)' row per allowed comm
     assert.match(rows[0], /tooling \(geen AI-inhoud\): `mkdir Docs`/);
     assert.match(rows[1], /tooling \(geen AI-inhoud\): `git init`/);
     assert.match(rows[2], /gesprek \(geen hint\)/);
-    assert.deepEqual(p.session(SID).gradedTooling, []);
+    assert.equal(p.events().filter((e) => e.type === "graded-logged").pop().n, 2, "both have their row now");
+    p.hook("reflect-gate.mjs", { session_id: SID, transcript_path: file, last_assistant_message: "Verder." });
+    assert.equal((fs.readFileSync(path.join(target, "ai-verantwoording", "logboek.md"), "utf8").match(/mkdir Docs/g) ?? []).length, 1, "once");
   } finally { done(); }
 });
 

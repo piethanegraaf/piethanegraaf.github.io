@@ -11,7 +11,7 @@ description: "AI that does your thinking while you practise lowers what you can 
 
 **Piet Hanegraaf, with Claude (Anthropic)** · [About the author](../about.md) · [How to cite](#cite)
 
-*For students who learn programming and Object-Oriented Design (OOD) with AI, for junior developers at work, and for the teachers and researchers who work with them. Version of 14 November 2026; what changed and when is in the [change log](build-log.md#changelog).*
+*For students who learn programming and Object-Oriented Design (OOD) with AI, for junior developers at work, and for the teachers and researchers who work with them. Version of 14 November 2026; the design and the mitigations are updated up to 24 December 2026. What changed and when is in the [change log](build-log.md#changelog).*
 
 **In short:** letting AI do the thinking while you practise lowers what you can do without it afterwards. AI that explains, asks questions or gives hints does no harm, and sometimes helps. This review collects the evidence for that, scores the risks, and describes a setup for Claude Code that builds on it. Whether that setup works has not been tested yet, and that is the main reason this page exists: it asks teachers and researchers to [help test it](#help-test-it).
 
@@ -176,7 +176,7 @@ The harness is open source (AGPL-3.0). Its logs stay on each participant's compu
 - **Tried by one student so far.** The design was first tried in a pilot with one student. What the [build log](build-log.md#first-sessions) reports comes from those first sessions. It shows what went wrong and what was changed, not how well the harness works for students in general.
 - **Not tried at work.** The case for junior developers at work ([§2.12](literature.md#212-the-eternal-junior-problem)) rests on a short-term experiment, small interview studies, analogies with other professions, and practitioner sources of grade D. No junior developer has used the harness at work yet.
 - **Practitioner sources show concern, not proof.** The talks, interviews, news articles and blog posts in §2.12 show that the concern is widespread. They do not show that it is true.
-- **Mastery thresholds are heuristics.** The numbers (85%, 3 successes over 2 days, the intervals) come from the literature, but they have not been validated for this setup. Adjust them using your own evaluation data (§6).
+- **Mastery thresholds are heuristics.** The numbers (85%, 3 successes over 2 days, the intervals) come from the literature, and that it has to work in 2 situations is my own choice. None of it has been validated for this setup. Adjust them using your own evaluation data (§6).
 - **Detecting skills from prompts is approximate.** Matching on keywords will sometimes pick the wrong skill. Link an exercise folder to its skill, so that the folder decides and not the keywords: `! node .claude/hooks/skill.mjs paths pattern.strategy add "07-strategy/**"`.
 
 ---

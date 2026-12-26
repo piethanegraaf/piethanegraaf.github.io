@@ -195,29 +195,28 @@ test("#36 design goal: a learner who masters it and practises daily reaches L4 i
     check(p, "opdrachten/05-a", { Een: "Passed" }, 2);
     explain("u1");
     assert.equal(skillOf(p, "demo.nieuw").level, "L3");
-    // Session 2: the next exercise, without a hint. Then only the transfer task is missing (b).
+    // Session 2: the next exercise, without a hint. Then only a new situation is missing: exercises are one situation (#89).
     check(p, "opdrachten/05-b", { Een: "Failed" }, 3);
     const out = check(p, "opdrachten/05-b", { Een: "Passed" }, 4).stdout;
-    assert.match(out, /Na je uitleg ontbreekt alleen nog de transfertaak \(demo\.nieuw: 2x zelfstandig op 1 dag\(en\); nog de transfertaak, die telt als één van de drie keer, op een andere dag\)/);
+    assert.match(out, /Na je uitleg ben je er bijna: demo\.nieuw: 2x zelfstandig op 1 dag\(en\); nog één keer zonder hint, buiten de oefeningen, op een andere dag\. Dat ziet de harnas vanzelf in je gewone werk\./);
     explain("u2");
     assert.match(p.cli("skill.mjs", ["status"]).stdout, /→ demo\.nieuw: 2x zelfstandig/);
-    // Session 3 (day 2): the transfer task passed. Now the proposal L3 -> L4.
-    fs.appendFileSync(path.join(p.state, "events.jsonl"), JSON.stringify({ at: tomorrow(), type: "transfer-passed", skill: "demo.nieuw", session: "s3" }) + "\n");
+    // Session 3 (day 2): the skill comes by in the assignment, without a hint. Now the proposal L3 -> L4.
+    fs.appendFileSync(path.join(p.state, "events.jsonl"), [task("c", "demo.nieuw", 0, { at: tomorrow(), work: "graded:winkel", session: "s3" }), explained("c", "demo.nieuw")].map((e) => JSON.stringify(e)).join("\n") + "\n");
     const st = p.cli("skill.mjs", ["status"]).stdout;
-    assert.match(st, /↑ demo\.nieuw: 2x zelfstandig plus de transfertaak, op 2 dagen \(L3 → L4\)/);
+    assert.match(st, /↑ demo\.nieuw: 3x zelfstandig op 2 dagen, in 2 situaties \(L3 → L4\)/);
   } finally { p.cleanup(); }
 });
 
-test("#36 the transfer task on the same day as the other tasks: not yet L4, and the progress line says why", () => {
+test("#36 three times without a hint in two situations, but on one day: not yet L4, and the progress line says why", () => {
   const s = fakeSkills();
   s.skills.find((x) => x.id === "demo.l3").history = [{ at: "2026-11-01", atIso: "2026-11-01T08:00:00.000Z", from: "L2", to: "L3", note: "x" }];
   const now = new Date().toISOString();
-  const p = makeProject({ skills: s, events: [task("a", "demo.l3", 0, { at: now }), explained("a", "demo.l3"), task("b", "demo.l3", 0, { at: now }), explained("b", "demo.l3"),
-    { at: now, type: "transfer-passed", skill: "demo.l3" }] });
+  const p = makeProject({ skills: s, events: ["exercises", "exercises", "graded:winkel"].flatMap((work, i) => [task(`t${i}`, "demo.l3", 0, { at: now, work }), explained(`t${i}`, "demo.l3")]) });
   try {
     const st = p.cli("skill.mjs", ["status"]).stdout;
     assert.doesNotMatch(st, /↑ demo\.l3/);
-    assert.match(st, /↗ demo\.l3 L3 → L4: zonder hint 3\/3 ✓ · dagen 1\/2 · transfertaak ✓/);
+    assert.match(st, /↗ demo\.l3 L3 → L4: zonder hint 3\/3 ✓ · dagen 1\/2 · nieuwe situatie ✓/);
   } finally { p.cleanup(); }
 });
 
@@ -232,6 +231,19 @@ test("#36 with the exercise folders used up at L3, Claude points to an existing 
     assert.doesNotMatch(ctxOf(prompt(p, "en nu?")), /opdrachtmappen ervan zijn op/);
     assert.match(p.cli("skill.mjs", ["status"]).stdout, /mappen op: vraag Claude om een volgende oefening/);
   } finally { p.cleanup(); }
+});
+
+test("#89 with an assignment or other work, no extra exercise is asked for: the skill comes by there", () => {
+  const events = [task("a", "demo.l3", 0, { dir: "opdrachten/03-a" }), explained("a", "demo.l3")], files = { "opdrachten/03-a/A.cs": "" };
+  const pbi = (more = {}) => ({ ".learning/state/work.json": JSON.stringify({ items: [{ key: "pbi:winkel/12", kind: "pbi", title: "PBI 12", parts: [], ...more }], current: {}, asked: {} }) });
+  for (const [what, skills, extra, asks] of [["an assignment", fakeSkills({ graded: { paths: ["/tmp/ergens/winkel"], aiLevel: 1 } }), {}, false], ["an open PBI", fakeSkills(), pbi(), false], ["a closed PBI", fakeSkills(), pbi({ closedAt: 1 }), true]]) {
+    const p = makeProject({ skills, files: { ...files, ...extra }, events, sessions: { [SID]: session({ activeSkill: "demo.l3", folderSkill: "demo.l3" }) } });
+    try {
+      assert.equal(/opdrachtmappen ervan zijn op/.test(ctxOf(prompt(p, "wat nu?"))), asks, what);
+      assert.equal(/mappen op: vraag Claude/.test(p.cli("skill.mjs", ["status"]).stdout), asks, what);
+      assert.equal(/De opdrachtmappen zijn op/.test(p.hook("session-start.mjs", { source: "startup", session_id: "nieuw" }).stdout), asks, what);
+    } finally { p.cleanup(); }
+  }
 });
 
 // ---------- #35: progress in steps ----------

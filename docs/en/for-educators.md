@@ -18,9 +18,12 @@ The learning harness lets students use Claude Code in a programming course witho
 Does your institution allow AI as an aid in graded work, but not AI-written code? At CHE, for example, the exam rules (OER art. 7.11) allow AI level 1: AI "to generate ideas or bring structure", with a statement of how it was used. The student can then name the repo of the assignment as graded work. In those paths:
 
 - **Claude writes no content**, at any level and without an override: no code, text or diagrams, no builds or tests, and no commits. Reading is allowed. Fixed tooling is allowed and logged: a generator such as `dotnet new`, the git set-up (`git init`, `git remote add`), new folders, and the official arc42 template unchanged. There the generator or the template makes the content, not the AI.
+- **The gray zone, as the student chooses it** (since 24 December 2026). Changes of form only: renaming, moving or splitting files, formatting, removing whole lines, the layout of a text, typos, the IDs of the test plan on the tests, and help in the chat such as APA references or feedback along the grading form. They are on by default; the student switches them off on the [settings page](settings-page.md#the-gray-zone-decisions-of-24-december-2026). The guard checks that only the form changes, and every act is a row in the AI-use log. Under *Delegate* (off by default) Claude may build for a skill the student showed on their own in the project, but only after you approve it: the student asks with a pull request in the repo of the assignment, with you as reviewer, and every row of Delegate in the log links to it. Report text never.
 - **Closed from other folders**, when the student installs the user-level gate: a question about the assignment asked in another folder is blocked, and Claude cannot read the assignment from there. That keeps help on the assignment inside the session where the log is written.
 - **Help stops at rung 4**: a question, where to look, a sketch, or an example of at most 5 lines on another topic. A worked solution (rung 5) is never available there. At AI level 0 Claude gives no help at all. The student names these paths once (`setting graded add`); the harness does not recognise graded work by itself.
 - **Every answer goes into an AI-use log** in the repo, in `ai-verantwoording/` (`ai-use/` in English), written by the hooks and not by Claude: one row per answer with the rung and the kind of help, and an export of each session. The last column is for the student: what they did with the help and how they checked it.
+
+**Do you approve of a student building with AI?** You arrange that per skill, with *Delegate*. The student switches it on and asks for your approval with a pull request in the repo of the assignment; you review and merge it. Claude may then only build what belongs to that skill, and only once the student has it at L4 and did at least one task of it themselves in this assignment, without a hint and with an explanation. The harness only proposes L4 after at least three tasks without a hint, with an approved explanation, on two days and in two situations: two parts of the assignment, or the assignment and other work. A student can also set a level by hand: that is why that own task and your approval are needed as well. When the code has a skill you did not approve, the guard refuses those lines. The log names every file Claude wrote, with the number of lines and the link to your approval. It holds for this assignment only; you can give it an end date or have it revoked. That way you, or a colleague, can see what the student built and what not. Whether building with AI is allowed in your assignment, and which AI level that is, is for your institution to decide: at CHE, AI built into the task is level 2.
 
 This gives you material for the statement of AI use, but it is not proof either: the same limits as above apply. Whether an example at rung 4 still counts as "generating ideas or bringing structure" is for your institution to decide; the log names every one. See [Graded work](how-it-works.md#graded-work) and the reasons in [§10.8 of the research](research/build-log.md#108-revision-of-13-november-2026-graded-work-under-the-exam-rules).
 
@@ -33,6 +36,14 @@ The harness reads a skill map: the skills of your course, the keywords that link
 - `notes.nl.md` and `notes.en.md`: the course's own agreements for Claude.
 
 For a language other than C#, you set which files are code and which commands build. The test runner `check.mjs` only supports `dotnet test` for now. See [Configuration](configuration.md#your-own-course).
+
+## Following a student
+
+When a student publishes a dashboard, it has a view **For teachers**. For each part of the assignment it says when it was built, how much help each task took, which skills are in it, and one sentence of explanation in the student's own words. This is what it looks like, with made-up data:
+
+![The view For teachers with made-up data: the parts of an assignment with the help per task, the skills and one sentence of explanation in the student's own words](../assets/images/dashboard-demo-teacher-en.png)
+
+The student decides whether that dashboard exists and what is on it. It shows how the learning went; it does not prove that no other AI was used.
 
 ## What happens to student data
 
@@ -54,7 +65,7 @@ Many institutions describe how much AI an assessment allows with the [AI Assessm
 |---|---|---|
 | 1 · No AI | Claude gives no help on the graded work | `setting graded aiLevel 0` |
 | 2 · AI Planning | Help with direction only: a question, or where to look and which concept; no content | Graded work with `setting graded maxRung 2` (or 3, if a sketch of the structure counts as planning in your course) |
-| 3 · AI Collaboration | The graded mode is stricter than this level: Claude writes no content there. For practice, the skill levels fit: hints at L1–L3, and Claude may write at L4 | The skill levels, without graded paths |
+| 3 · AI Collaboration | The graded mode is stricter than this level: Claude writes no content there. For practice, the skill levels fit: hints at L1–L3, and Claude may write at L4. With your approval that is possible in the assignment too, per skill and only once the student has shown it there themselves | The skill levels, without graded paths; or [Delegate](settings-page.md#delegate-the-approval-of-the-teacher) |
 | 4 · Full AI | Claude does the work and the student supervises | Every skill at L4 (`set <id> L4`) |
 | 5 · AI Exploration | Outside what the harness is for | — |
 
@@ -79,6 +90,10 @@ Adapt it to your course:
 Or, if AI is allowed as an aid in the final assignment:
 
 > In the final assignment you may use Claude Code at AI level 1, with the learning harness installed in the repo of the assignment and that repo named as graded work. Hand in the AI-use log (`ai-verantwoording/`) with your repo, with the last column filled in.
+
+Or, if a student may also build with AI once they can do it themselves:
+
+> In the final assignment Claude Code may build for a skill you have first shown in the assignment yourself, if you switch on the choice Delegate in the learning harness. Ask for my approval per skill with a pull request in the repo of the assignment. The AI-use log names every file Claude wrote, with a link to the approval. In the assessment [you write code yourself and defend your choices].
 
 ## Next steps
 

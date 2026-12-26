@@ -168,7 +168,7 @@ test("#26 status shows concept help per skill, without counting it as a task", (
   ] });
   try {
     const out = h.p.cli("skill.mjs", ["status"]).stdout;
-    assert.match(out, /Hulp over een vaardigheid tijdens een taak van een andere \(telt niet als taak, alleen ter info\): demo\.l3 1x \(hoogste trede 2\)/);
+    assert.match(out, /Hulp over een vaardigheid tijdens een taak van een andere \(daar kun je nog oefenen\): demo\.l3 1x \(hoogste trede 2\)/);
   } finally { h.p.cleanup(); }
 });
 

@@ -22,9 +22,12 @@ Een leerharnas voor [Claude Code](https://docs.claude.com/en/docs/claude-code/ov
 - **Drie kaarten met vaardigheden**: Object-Oriented Design in C# voor studenten (`--map ood`); een voorbeeldkaart voor een junior developer op het werk in C#/.NET (`--map junior-dotnet`), waarin code buiten de vaardigheden die je leert op L4 staat; en een oefenkaart voor veilig programmeren (`--map security-dotnet`) met acht oefeningen waarvan de aanvalstests eerst rood zijn.
 - **Een security-analyser** (optioneel): `check.mjs` draait ook de securityregels van de .NET SDK, offline, en vraagt jou de waarschuwingen uit te leggen.
 - **Omhoog kies jij, omlaag volgt het bewijs** (optioneel): een agent die alleen leest, beslist of één deelpatroon of de hele vaardigheid zakt.
-- **Beoordeeld werk** (optioneel), zoals een eindopdracht onder een OER die AI als hulpmiddel toestaat: in die paden schrijft Claude op geen enkel niveau inhoud (alleen vaste tooling zoals `dotnet new` of het officiële arc42-sjabloon, gelogd), stoppen hints bij trede 4, en komt elk antwoord in een AI-logboek in de repo (`ai-verantwoording/`). Met `--learning-dir` gebruikt die repo het register van je oefenmap.
+- **Werk en onderdelen**: de harnas herkent of je aan een oefening, een opdracht, een PBI of een ontwerp werkt, en verdeelt een groter stuk werk in onderdelen. Wat je beheerst bouwt Claude, de rest bouw jij. Lukt een vaardigheid ook in een ander onderdeel, dan telt dat vanzelf mee voor L4.
+- **Beoordeeld werk** (optioneel), zoals een eindopdracht onder een OER die AI als hulpmiddel toestaat: in die paden schrijft Claude geen inhoud (alleen vaste tooling zoals `dotnet new` of het officiële arc42-sjabloon, en wijzigingen van de vorm die jij kiest, zoals hernoemen; bouwen pas als je docent een vaardigheid goedkeurt), stoppen hints bij trede 4, en komt elk antwoord in een AI-logboek in de repo (`ai-verantwoording/`). Met `--learning-dir` gebruikt die repo het register van je oefenmap.
 - **Een dagboek** aan het eind van elke sessie, met de reflectie in je eigen woorden.
-- **Nederlands en Engels**: meldingen, regels en de skills (diary, mastery-check).
+- **Een dashboard** (optioneel) dat opent op je laatste update: wat je leerde, wat af is en wat Claude voor je kan bouwen, met een eigen weergave voor docenten.
+- **Een [instellingenpagina](https://piethanegraaf.github.io/nl/settings-page/)** (optioneel) om elke regel per niveau aan of uit te zetten. Je keuzes staan in je eigen privérepo.
+- **Nederlands en Engels**: meldingen, regels en de skills (diary, update-dashboard).
 
 ## Snel aan de slag
 
@@ -42,9 +45,9 @@ Nodig: Claude Code, Node.js 18+ (22 of 24 aangeraden), en de .NET SDK voor de te
 
 | Map | Wat |
 |---|---|
-| `harness/` | de installeerbare harnas: de gedeelde kern (`core/`), de hooks voor Claude Code (`hooks/`), de opencode-plugin (`hosts/opencode/`, experimenteel), skills (diary, mastery-check), meldingen (`i18n/`), kaarten, sjablonen, `install.mjs`, `export.mjs`, `security-check.mjs`, tests |
+| `harness/` | de installeerbare harnas: de gedeelde kern (`core/`), de hooks voor Claude Code (`hooks/`), de opencode-plugin (`hosts/opencode/`, experimenteel), skills (diary, update-dashboard), meldingen (`i18n/`), kaarten, sjablonen, `install.mjs`, `export.mjs`, `security-check.mjs`, tests |
 | `docs/` | de documentatiesite (MkDocs Material, Nederlands en Engels), met het onderzoek en de onderzoeksnotities |
-| `site-src/` | statische pagina's: het dashboard en de cheat sheet |
+| `site-src/` | statische pagina's: het dashboard, de instellingenpagina en de cheat sheet |
 | `.github/workflows/` | tests, security check, bouwen en publiceren |
 
 De tests draai je met `cd harness && node --test "test/*.test.mjs"`.

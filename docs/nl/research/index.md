@@ -12,7 +12,7 @@ description: "AI die tijdens het oefenen voor je denkt, verlaagt wat je daarna z
 !!! warning "Machinevertaling"
     Dit is een machinevertaling door Claude (Anthropic) van het [Engelse origineel](/research/). Een mens heeft de vertaling niet nagekeken. Bij twijfel geldt de Engelse tekst.
 
-*Voor studenten die programmeren en Object-Oriented Design (OOD) leren met AI, voor junior developers op hun werk, en voor de docenten en onderzoekers die met hen werken. Versie van 14 november 2026; wat er wanneer is veranderd, staat in het [wijzigingslog](build-log.md#changelog).*
+*Voor studenten die programmeren en Object-Oriented Design (OOD) leren met AI, voor junior developers op hun werk, en voor de docenten en onderzoekers die met hen werken. Versie van 14 november 2026; het ontwerp en de maatregelen zijn bijgewerkt tot 24 december 2026. Wat er wanneer is veranderd, staat in het [wijzigingslog](build-log.md#changelog).*
 
 **In het kort:** als je AI het denkwerk laat doen terwijl je oefent, kun je daarna minder zonder AI. AI die uitlegt, vragen stelt of hints geeft, schaadt niet, en helpt soms. Dit onderzoek verzamelt het bewijs daarvoor, schat de risico's in en beschrijft een opzet voor Claude Code die daarop voortbouwt. Of die opzet werkt, is nog niet getest, en dat is de belangrijkste reden dat deze pagina bestaat: ze vraagt docenten en onderzoekers om [mee te helpen testen](#help-test-it).
 
@@ -177,7 +177,7 @@ De harnas is open source (AGPL-3.0). De logs blijven op de computer van elke dee
 - **Tot nu toe door één student uitgeprobeerd.** Het ontwerp is voor het eerst uitgeprobeerd in een pilot met één student. Wat het [bouwlog](build-log.md#first-sessions) beschrijft, komt uit die eerste sessies. Het laat zien wat er misging en wat er is veranderd, niet hoe goed de harnas werkt voor studenten in het algemeen.
 - **Niet uitgeprobeerd op het werk.** De onderbouwing voor junior developers op hun werk ([§2.12](literature.md#212-het-eeuwige-juniorprobleem)) rust op een experiment op korte termijn, kleine interviewstudies, vergelijkingen met andere beroepen en praktijkbronnen met bewijsgraad D. Nog geen junior developer heeft de harnas op het werk gebruikt.
 - **Praktijkbronnen tonen zorg, geen bewijs.** De talks, interviews, nieuwsartikelen en blogs in §2.12 laten zien dat de zorg breed leeft. Ze laten niet zien dat die zorg terecht is.
-- **Drempels voor beheersing zijn heuristieken.** De getallen (85%, 3 successen over 2 dagen, de intervallen) komen uit de literatuur, maar zijn niet gevalideerd voor deze opzet. Pas ze aan met je eigen evaluatiegegevens (§6).
+- **Drempels voor beheersing zijn heuristieken.** De getallen (85%, 3 successen over 2 dagen, de intervallen) komen uit de literatuur, en dat het in 2 situaties moet lukken is mijn eigen keuze. Niets daarvan is gevalideerd voor deze opzet. Pas ze aan met je eigen evaluatiegegevens (§6).
 - **Vaardigheden herkennen in prompts lukt maar bij benadering.** Koppelen op trefwoorden kiest soms de verkeerde vaardigheid. Koppel een oefenmap aan haar vaardigheid, dan beslist de map en niet de trefwoorden: `! node .claude/hooks/skill.mjs paths pattern.strategy add "07-strategy/**"`.
 
 ---

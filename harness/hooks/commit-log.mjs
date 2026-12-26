@@ -18,6 +18,7 @@ import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { t, loadSkills, gradedOf } from "../core/lib.mjs";
+import { logOpenRows } from "../core/graded.mjs";
 
 const git = (repo, args) => {
   const r = spawnSync("git", ["-C", repo, ...args], { encoding: "utf8", windowsHide: true });
@@ -73,6 +74,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const args = process.argv.slice(2);
   let G = null;
   try { G = gradedOf(loadSkills()); } catch { /* no record: G stays null */ }
+  if (!args.includes("--dry-run")) logOpenRows(G); // the log is complete before it is committed
   const r = commitLog(G, { push: args.includes("--push"), dryRun: args.includes("--dry-run") });
   for (const m of r.messages) console.log(m);
   process.exit(r.code);

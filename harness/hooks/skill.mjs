@@ -2,6 +2,7 @@
 // Leerharnas CLI. You run it yourself (in Claude Code with a leading "!"):
 //   node .claude/hooks/skill.mjs list                      overview, including microskills
 //   node .claude/hooks/skill.mjs status                    reviews, open explanations, promotion signals
+//   node .claude/hooks/skill.mjs work                      the work the harness recognises here, its parts and who builds them
 //   node .claude/hooks/skill.mjs set <id> <L0..L4> ["note"]
 //   node .claude/hooks/skill.mjs review <id> pass|shaky|fail
 //   node .claude/hooks/skill.mjs add <id> "title" ["keyword1, keyword2"]   (a new main skill; its first task places it)
@@ -16,11 +17,18 @@
 //                                                           dashboardRepo <absolute path>|off)
 //   node .claude/hooks/skill.mjs setting graded add|remove "<path>" | maxRung 0..4 | aiLevel 0|1 | logDir "<path>" | off
 //                                                          (graded work: OER AI level 1, the hint ladder up to rung 4, Claude writes nothing there)
+//   node .claude/hooks/skill.mjs setting graded teacher <GitHub user>|off | plan add|remove "<path>" | approvals "<path>"|off
+//                                                          (the gray zone of 24 Dec 2026: the teacher of Delegate, the planning files)
 //   node .claude/hooks/skill.mjs paths <id> add|remove "<glob>"   (which exercise folders belong to a skill)
 //   node .claude/hooks/skill.mjs replay <transcript.jsonl> [--dry-run]   (recover explanations a hook missed)
 //   node .claude/hooks/skill.mjs since-export              what is new since the last dashboard export, and after /diary
 //                                                           the question "Update the dashboard now?" (nothing when it is off)
-// The guard blocks Claude from running any command except list, status and since-export (they only read).
+//   node .claude/hooks/skill.mjs setting configRepo <owner/name>|off   (the private repo of the settings page)
+//   node .claude/hooks/skill.mjs sync                      the rules per mode now, and how to fetch new ones
+//   node .claude/hooks/skill.mjs sync --from <file>|- [--yes]   check a config.json of the settings page (a file, or stdin
+//                                                           from `gh api ...`) and show what changes; --yes takes it over
+//                                                           (the harness itself never goes on the network: see core/config.mjs)
+// The guard blocks Claude from running any command except list, status, work and since-export (they only read).
 // There is deliberately NO command to mark a task as explained: that only happens via
 // an explanation in your own words in the chat (checked by reflect-gate.mjs). `replay` does not
 // change that: it runs the same two keys again on a saved transcript.
@@ -30,13 +38,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   loadSkills, saveSkills, findSkill, settingsOf, addOverride, loadOverrides, logEvent, today, taskStats,
   LEVELS, levelName, isMicro, microsOf, familyIds, familyOf, scheduleOnLevel, scheduleOnReview, dueReviews,
-  pendingTasks, allTasks, logTask, levelAdvice, recentWins, pickSession, loadSession, saveSession, touch, taskRung, taskLogged,
-  lapseTasks, afterTask, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
-  activeMinutesSince, readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
+  pendingTasks, allTasks, levelAdvice, recentWins, pickSession, loadSession, saveSession, touch,
+  lapseTasks, isReviewDue, isPlacementPending, effectiveLevel, adviceCommand, openOffer,
+  readTranscript, isLearnerEntry, learnerEntryText, entryText, checkExplanation, t, language,
   sinceExportLine, dashboardAfterDiary, parseDashboardRepo, addMicro, conceptHelpOf, readEvents,
-  recentUps, progressAll, progressLine, needsNextExercise, placeAfterExplanation, gradedOf,
+  recentUps, progressAll, progressLine, placeAfterExplanation, gradedOf, gradedKeys, readStdin,
 } from "../core/lib.mjs";
-import { EXPLAIN_MARK } from "../core/patterns.mjs";
+import { EXPLAIN_MARK, idsIn } from "../core/patterns.mjs";
+import { completeTask, coveredUses, placeByUse, askAbout, titles } from "../core/task.mjs";
+import { currentWork, workLines, workForClaude, openParts, partByName, isWholePart, finishPart, workOfTask, needsNextExercise } from "../core/work.mjs";
+import { HOST } from "../core/host.mjs";
+import { loadConfig, syncConfig, changeLine, configRepoOf, deviationText } from "../core/config.mjs";
+import { REPO_RE, SETTINGS_PAGE, syncCommand } from "../core/ruleset.mjs";
+import { delegations, readApprovals, approvalPaths, USER_RE } from "../core/delegate.mjs";
 
 const [cmd, ...args] = process.argv.slice(2);
 const data = loadSkills();
@@ -64,6 +78,21 @@ function status() {
   const pend = pendingTasks();
   console.log(t("cli.status.today", { day: today() }) +
     (data.settings?.examDate ? t("cli.status.exam", { exam: data.settings.examDate }) : t("cli.status.noExam")));
+  // The rules of the settings page, when the learner changed any (skill.mjs sync shows them).
+  const cfg = loadConfig();
+  const changed = deviationText(cfg).length;
+  if (cfg.invalid) console.log(t("cli.sync.invalid"));
+  else if (changed) console.log(t("cli.status.settings", { n: changed }));
+  // Delegate in graded work (24 Dec 2026): every skill with an approval, and whether it is in force now.
+  const G = gradedOf(data);
+  for (const at of G?.list ?? []) {
+    const dl = delegations(data, G, { cfg, at }), problems = readApprovals(G, at).problems;
+    if (!dl.length && !problems.length) continue;
+    console.log("\n" + t("cli.status.delegate.head") + (G.list.length > 1 ? ` ${at.name}` : ""));
+    for (const d of dl) console.log(t("cli.status.delegate.row", { skill: d.id, state: t(`delegate.state.${d.code}`), teacher: d.approval?.teacher ?? "-",
+      pr: d.approval?.pr ?? "-", until: d.approval?.until ? t("cli.status.delegate.until", { until: d.approval.until }) : "" }));
+    for (const p of problems) console.log(t("cli.status.delegate.problem", { file: p.file.split("/").pop(), code: p.code }));
+  }
   console.log("\n" + t("cli.status.reviews", { list: due.length ? due.map((s) => s.id).join(", ") : t("cli.none") }));
   const lapsed = allTasks().filter((x) => x.lapsed).slice(-5);
   if (lapsed.length) console.log(t("cli.status.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
@@ -90,9 +119,10 @@ function status() {
     if (a.dir === "up") {
       // A proposal: confirm in the chat ("ja, doorzetten <id>") or with set (setup review §9.6).
       const declined = openOffer(data, findSkill(data, a.id))?.declined ? t("cli.status.declined") : "";
-      console.log(`  ↑ ${a.text} (${a.from} → ${a.to})${declined}\n    ${t("cli.status.confirm", { id: a.id })} · ${adviceCommand(a)}`);
-    } else console.log(`  ${a.dir === "down" ? "↓" : "→"} ${a.text}\n    ${adviceCommand(a)}`);
+      console.log(`  ↑ ${a.text} (${a.from} → ${a.to})${declined}\n    ${t("cli.status.confirm", { id: a.id })} · ${adviceCommand(a)}${a.next ? t("offer.wait", { next: a.next }).replace("\n  ", "\n    ") : ""}`);
+    } else console.log(a.dir === "down" ? `  ↓ ${a.text}\n    ${adviceCommand(a)}` : `  → ${a.text}`);
   }
+  if (adv.some((a) => a.dir === "transfer")) console.log("  " + t("cli.status.almost"));
 }
 
 const parseLevel = (raw) => {
@@ -114,6 +144,14 @@ switch (cmd) {
     break;
   }
   case "status": status(); break;
+  // Read-only: the work the harness recognises in this project, and who builds which part (#86).
+  case "work": {
+    const work = currentWork(data);
+    const lines = workLines(data, work);
+    console.log(lines || t(work.kind === "exercise" ? "cli.work.exercises" : "cli.work.none"));
+    if (openParts(work.item).length) console.log("\n" + workForClaude(data, work));
+    break;
+  }
   // Read-only. The line after an export (also when nothing is new), or that no export is known yet;
   // then the question of /diary when something is new or nothing is known (second review of 11 Nov, S8).
   // Nothing at all when the learner has no dashboard (dashboardRepo off).
@@ -139,7 +177,7 @@ switch (cmd) {
     }
     s.level = lvl;
     scheduleOnLevel(data, s);
-    s.history = [...(s.history ?? []), { at: today(), atIso: new Date().toISOString(), from, to: lvl, note: note.join(" ") || undefined }];
+    s.history = [...(s.history ?? []), { at: today(), atIso: new Date().toISOString(), from, to: lvl, note: note.join(" ") || undefined, ...(note.length ? { work: workOfTask(data) } : {}) }];
     if (s.placement === "pending") s.placement = "done";
     saveSkills(data);
     logEvent({ type: "level", skill: s.id, from, to: lvl, note: note.join(" ") });
@@ -195,23 +233,25 @@ switch (cmd) {
     // plus help in the review of the previous task when it was about this concept (setup review of
     // 11 Nov, S3). `done` reports finished work, so the help since the last task is not dropped here:
     // work without code (design, UML) gives no other signal, and dropping it would hide real help (R2).
-    const { rung: maxRung, reviewRung, familyRung } = st ? taskRung(data, st, s.id) : { rung: 0, reviewRung: 0, familyRung: 0 };
-    const minutes = st ? activeMinutesSince(st, st.taskStartedActive) : null;
     // A task of another family: the learner started another exercise, so open tasks lapse (S1).
     const lapsed = lapseTasks("other-exercise", (x) => familyOf(findSkill(data, x.skill)) === familyOf(s), sid);
-    const task = logTask({ skill: s.id, success: maxRung < 5, maxRung, minutes, source: "done", what: what.join(" ") || undefined, session: sid, level: effectiveLevel(data, s),
-      reviewRung: reviewRung > (st?.maxRung ?? 0) ? reviewRung : 0, tid: st?.openTid, familyRung });
-    const after = afterTask(data, s.id, task);
+    // A part of the work with exactly this name is finished with it (#86).
+    const work = currentWork(data);
+    const text = what.join(" ") || undefined;
+    const part = text ? partByName(work.item, text, { short: true }) : null;
+    const r = completeTask(data, st, { skill: s, source: "done", what: text, session: sid, part });
+    if (isWholePart(part, text)) finishPart(work.key, part.name);
     if (st) {
       // The family of this task is what the learner works on now (setup review 3.3).
       st.folderSkill = familyOf(s); st.folderSkillAt = Date.now();
-      if (after.pending) st.demotionPending = after.pending;
-      taskLogged(st, task);
       saveSession(sid, st);
     }
-    console.log(t("cli.done", { id: s.id, tid: task.tid, rung: maxRung }));
+    if (r.delegated) { console.log(t("check.delegated", { part: part?.name ?? s.title })); break; }
+    console.log(t("cli.done", { id: r.skill.id, tid: r.task.tid, rung: r.rung }));
+    const also = askAbout(data, r.task);
+    if (also.length) console.log(t("check.alsoIn", { list: titles(also) }));
     if (lapsed.length) console.log(t("cli.lapsed", { list: lapsed.map((x) => `${x.skill} [${x.tid}]`).join(", ") }));
-    for (const m of after.messages) console.log(m);
+    for (const m of r.after.messages) console.log(m);
     break;
   }
   case "replay": {
@@ -237,7 +277,7 @@ switch (cmd) {
         if (m[1].toLowerCase() !== "ok" || results.get(tid)?.ok) continue;
         const text = learnerEntryText(entries[lastLearner]) ?? "";
         const earlier = entries.slice(0, lastLearner).filter((x) => x.type === "assistant").map(entryText);
-        results.set(tid, { ...checkExplanation(text, earlier), text });
+        results.set(tid, { ...checkExplanation(text, earlier), text, ids: idsIn(m[3]) });
       }
     });
     if (!results.size) { console.log(t("cli.replay.none", { file })); break; }
@@ -246,12 +286,13 @@ switch (cmd) {
       const task = open.get(tid);
       if (!task) { console.log("  " + t("cli.replay.notOpen", { tid })); continue; }
       if (!r.ok) { console.log("  " + t("cli.replay.failed", { tid, id: task.skill, reasons: r.reasons.join("; ") })); continue; }
-      if (!dry) logEvent({ type: "task-explained", tid, skill: task.skill, text: r.text.slice(0, 600), session, source: "replay" });
+      const { covered } = coveredUses(data, task, r.ids, r.text);
+      if (!dry) logEvent({ type: "task-explained", tid, skill: task.skill, text: r.text.slice(0, 600), ...(covered.length ? { skills: covered } : {}), session, source: "replay" });
       logged++;
-      console.log("  " + t(dry ? "cli.replay.wouldLog" : "cli.replay.logged", { tid, id: task.skill }));
+      console.log("  " + t(dry ? "cli.replay.wouldLog" : "cli.replay.logged", { tid, id: [task.skill, ...covered].join(", ") }));
       // The placement of a new skill happens at the explanation (#44), also when replay recovers it.
-      const placed = dry ? null : placeAfterExplanation(data, task.skill, task);
-      if (placed) console.log("  " + placed);
+      const placed = dry ? [] : [placeAfterExplanation(data, task.skill, task), ...placeByUse(data, task, covered)].filter(Boolean);
+      for (const m of placed) console.log("  " + m);
     }
     console.log(t(dry ? "cli.replay.dryRun" : "cli.replay.done", { n: logged }));
     break;
@@ -297,7 +338,7 @@ switch (cmd) {
     const minutes = Math.max(1, Math.min(240, Number(minRaw) || 30));
     if (!reason.length) exit("cli.override.noReason");
     const o = addOverride(id, minutes, reason.join(" "));
-    logEvent({ type: "override", skill: id, minutes, reason: o.reason });
+    logEvent({ type: "override", skill: id, minutes, reason: o.reason, work: workOfTask(data) });
     console.log(t("cli.override.done", { id, until: new Date(o.until).toLocaleTimeString(language() === "en" ? "en-GB" : "nl-NL") }));
     break;
   }
@@ -339,14 +380,30 @@ switch (cmd) {
       console.log(`${key} = ${r.value}`);
       break;
     }
+    if (key === "configRepo") {
+      // The private repo of the settings page (settings page of 23 Dec 2026): owner/name (or its GitHub URL), or off.
+      // The event does not name it: a repo name holds a user name.
+      const v = value.trim().replace(/^https:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+      if (v !== "off" && !REPO_RE.test(v)) exit("cli.setting.badConfigRepo", { value });
+      data.settings = data.settings ?? {};
+      data.settings.configRepo = v === "off" ? null : v;
+      saveSkills(data);
+      logEvent({ type: "setting", key, value: v === "off" ? "off" : "set" });
+      console.log(`${key} = ${v}`);
+      if (v !== "off") console.log(t("cli.sync.how", { cmd: syncCommand(v, { host: HOST }), page: SETTINGS_PAGE }));
+      break;
+    }
     if (key === "graded") {
       // Graded work (setup of 13 Nov, #49, #50, #54): only the learner sets it, and it is logged.
       //   setting graded add|remove "<path or glob>"   absolute (also outside this project), or relative to it
       //   setting graded maxRung 0..4 | aiLevel 0|1 | logDir "<absolute path>" | off
+      //   setting graded teacher <GitHub user>|off | plan add|remove "<path>" | approvals "<absolute path>"|off (24 Dec 2026)
       const [sub, ...vals] = rest;
       const val = vals.join(" ").trim().replace(/^["']|["']$/g, "");
       const g = data.settings?.graded && typeof data.settings.graded === "object" ? { ...data.settings.graded } : {};
       g.paths = Array.isArray(g.paths) ? g.paths : [];
+      const [planSub, ...planVals] = sub === "plan" ? vals : [];
+      const planVal = planVals.join(" ").trim().replace(/^["']|["']$/g, "");
       const clean = (p) => p.replace(/\\/g, "/").replace(/(.)\/+$/, "$1");
       if (sub === "off") {
         data.settings = data.settings ?? {};
@@ -356,9 +413,17 @@ switch (cmd) {
         const p = clean(val);
         if (sub === "add" && !g.paths.includes(p)) g.paths.push(p);
         if (sub === "remove") g.paths = g.paths.filter((x) => x !== p);
+        g.keys = gradedKeys(g.paths, g.keys);
       } else if (sub === "maxRung" && /^[0-4]$/.test(val)) g.maxRung = Number(val);
       else if (sub === "aiLevel" && /^[01]$/.test(val)) g.aiLevel = Number(val);
       else if (sub === "logDir" && val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))) g.logDir = clean(val);
+      else if (sub === "teacher" && (val === "off" || USER_RE.test(val))) { if (val === "off") delete g.teacher; else g.teacher = val; }
+      else if (sub === "approvals" && (val === "off" || (val && !/[\r\n<>|"*?]/.test(val) && (path.isAbsolute(val) || /^\/[a-z]\//i.test(val))))) { if (val === "off") delete g.approvals; else g.approvals = clean(val); }
+      else if (sub === "plan" && (planSub === "add" || planSub === "remove") && planVal && !/[\r\n<>|"]/.test(planVal) && planVal.length <= 260) {
+        const p = clean(planVal);
+        const list = Array.isArray(g.planFiles) ? g.planFiles.filter((x) => x !== p) : [];
+        g.planFiles = planSub === "add" ? [...list, p] : list;
+      }
       else exit("cli.graded.usage");
       if (sub !== "off") {
         data.settings = data.settings ?? {};
@@ -368,6 +433,7 @@ switch (cmd) {
       logEvent({ type: "setting", key, value: sub === "off" ? "off" : `${sub} ${val}`.trim() });
       const G = gradedOf(data);
       console.log(G ? t("cli.graded.now", { paths: G.paths.join(", "), level: G.aiLevel, max: G.maxRung, log: G.logDir })
+        + "\n" + t("cli.graded.extra", { teacher: G.teacher ?? "-", plan: G.planFiles.length ? G.planFiles.join(", ") : "-", approvals: approvalPaths(G)[0] })
         : t("cli.graded.off"));
       break;
     }
@@ -388,6 +454,57 @@ switch (cmd) {
     saveSkills(data);
     logEvent({ type: "setting", key, value });
     console.log(`${key} = ${value}`);
+    break;
+  }
+  case "sync": {
+    // The rules per mode from the settings page (core/config.mjs). The harness does not go on the network: the
+    // learner's own gh fetches the file (or the learner downloads it from the page), sync only reads it.
+    const k = args.indexOf("--from");
+    const apply = args.includes("--yes");
+    const unknown = args.filter((a, i) => /^-/.test(a) && a !== "-" && !["--from", "--yes"].includes(a) && !(k !== -1 && i === k + 1));
+    if (unknown.length) exit("cli.sync.usage");
+    if (k === -1) {
+      const cfg = loadConfig();
+      const repo = configRepoOf(data);
+      console.log(cfg.invalid ? t("cli.sync.invalid") : cfg.synced ? t("cli.sync.state", { day: String(cfg.appliedAt ?? "").slice(0, 10) || "-", hash: cfg.hash }) : t("cli.sync.never"));
+      const lines = deviationText(cfg);
+      // "never" and "invalid" already say that every rule has its default.
+      if (lines.length) console.log(t("cli.sync.deviations", { n: lines.length }) + "\n" + lines.join("\n"));
+      else if (cfg.synced && !cfg.invalid) console.log(t("cli.sync.defaults"));
+      console.log("\n" + (repo ? t("cli.sync.how", { cmd: syncCommand(repo, { host: HOST }), page: SETTINGS_PAGE }) : t("cli.sync.noRepo", { page: SETTINGS_PAGE })));
+      break;
+    }
+    const from = args[k + 1];
+    if (!from) exit("cli.sync.usage");
+    let text = null;
+    try {
+      if (from === "-") text = await readStdin();
+      else {
+        const file = path.resolve(from);
+        const st = fs.statSync(file);
+        if (st.isFile() && st.size <= 256 * 1024) text = fs.readFileSync(file, "utf8");
+      }
+    } catch { text = null; }
+    if (text === null) exit("cli.sync.badFile", { file: from });
+    const r = syncConfig(data, text, { apply, source: from === "-" ? "stdin" : "file" });
+    for (const w of r.warnings) console.log(t("cli.sync.warning", { text: w }));
+    if (!r.ok) {
+      for (const e of r.errors) console.error(t("cli.sync.error", { text: e }));
+      process.exit(1);
+    }
+    if (r.changes.length) {
+      console.log(t("cli.sync.changes", { n: r.changes.length }));
+      for (const c of r.changes) console.log("  " + changeLine(c));
+    } else console.log(t(r.applied ? "cli.sync.firstSync" : "cli.sync.upToDate"));
+    if (!apply) {
+      if (r.changes.length) console.log("\n" + t("cli.sync.dryRun"));
+      break;
+    }
+    if (r.applied) {
+      console.log("\n" + t("cli.sync.applied", { hash: r.hash }));
+      if (r.logged) console.log(t("cli.sync.logged", { n: r.logged }));
+      for (const f of r.files) console.log(t("cli.sync.rulesFile", { file: f }));
+    }
     break;
   }
   default:

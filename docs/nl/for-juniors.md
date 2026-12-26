@@ -56,7 +56,8 @@ Alle acht oefeningen, met hun categorie in de OWASP Top 10, staan op [Oefeningen
 
 - **Houd hem buiten de commits van het team.** De harnas is je eigen commitment device. Zet zijn bestanden in `.git/info/exclude`, en commit de wijzigingen aan gedeelde bestanden niet zonder afspraak met je team. Zie [In de repository van een team](install.md#in-de-repository-van-een-team).
 - **De code van het team blijft van het team.** De kaart zegt Claude dat hij projectbestanden, CI-configuratie en gedeelde instellingen niet verandert zonder het jou te vragen.
-- **Geen bedrijfsdata online.** Je dagboek gaat over de vaardigheid, niet over klanten of collega's. Publiceer je een dashboard, zet dan je werkgever en collega's in `.learning/private.json` en controleer eerst de export (zie [Configuratie en privacy](configuration.md#privacy)).
+- **Per PBI wie wat bouwt.** Staat het nummer van je PBI in je branch, dan herkent de harnas het werk. Claude verdeelt het in onderdelen, en je ziet meteen wat Claude mag bouwen, wat jij bouwt en wat je eerst zelf probeert. Dat geldt pas na jouw "ja, klopt". Zie [Werk en onderdelen](how-it-works.md#werk-en-onderdelen).
+- **Geen bedrijfsdata online.** Van een PBI of ontwerp gaan geen titel, onderdelen, testnamen en uitleg naar het dashboard, alleen de cijfers. Je dagboek gaat wel mee: schrijf over de vaardigheid, niet over klanten of collega's. Publiceer je een dashboard, zet dan je werkgever en collega's in `.learning/private.json` en controleer eerst de export (zie [Configuratie en privacy](configuration.md#privacy)).
 - **Check de regels van je werkgever** voor AI-tools voordat je iets in een repository van je werk installeert.
 
 ## Waarom dit ertoe doet
