@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-23",
-  "exportedAt": "2026-12-23T21:03:25.528Z",
+  "generatedAt": "2026-12-26",
+  "exportedAt": "2026-12-26T09:30:45.011Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -32,6 +32,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -55,6 +56,7 @@
       },
       "windowSince": "2026-11-07T20:08:10.359Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -88,6 +90,7 @@
       },
       "windowSince": "2026-11-07T21:26:10.097Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -124,6 +127,7 @@
       },
       "windowSince": "2026-11-07T21:26:10.160Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -160,6 +164,7 @@
       },
       "windowSince": "2026-11-07T21:26:10.239Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -196,6 +201,7 @@
       },
       "windowSince": "2026-11-07T21:26:10.311Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -232,6 +238,7 @@
       },
       "windowSince": "2026-11-10T13:00:04.582Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-10",
@@ -268,6 +275,7 @@
       },
       "windowSince": "2026-11-13T05:49:49.789Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-13",
@@ -304,6 +312,7 @@
       },
       "windowSince": "2026-11-13T05:49:57.178Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-13",
@@ -340,6 +349,7 @@
       },
       "windowSince": "2026-11-13T05:50:11.061Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-13",
@@ -379,6 +389,7 @@
       },
       "windowSince": "2026-11-11T07:50:06.342Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-11",
@@ -415,6 +426,7 @@
       },
       "windowSince": "2026-11-07T21:24:09.634Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -454,6 +466,7 @@
       },
       "windowSince": "2026-11-07T21:24:39.559Z",
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -477,6 +490,11 @@
       },
       "windowSince": "2026-11-11T11:05:06.439Z",
       "placementTask": "mwc0ilc5upcg",
+      "placed": {
+        "at": "2026-11-11T11:05:06.439Z",
+        "to": "L3",
+        "task": "mwc0ilc5upcg"
+      },
       "history": [
         {
           "at": "2026-11-11",
@@ -516,6 +534,11 @@
       },
       "windowSince": "2026-11-11T21:27:33.308Z",
       "placementTask": "mwcmr2d61txn",
+      "placed": {
+        "at": "2026-11-11T21:27:33.308Z",
+        "to": "L3",
+        "task": "mwcmr2d61txn"
+      },
       "history": [
         {
           "at": "2026-11-11",
@@ -552,6 +575,7 @@
       },
       "windowSince": "2026-11-12T16:53:45.540Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-12",
@@ -603,6 +627,11 @@
       },
       "windowSince": "2026-11-12T07:46:16.660Z",
       "placementTask": "mwd8uqxepvk9",
+      "placed": {
+        "at": "2026-11-12T07:46:16.660Z",
+        "to": "L3",
+        "task": "mwd8uqxepvk9"
+      },
       "history": [
         {
           "at": "2026-11-12",
@@ -634,7 +663,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-23",
+      "lastSeen": "2026-12-24",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -642,6 +671,11 @@
       },
       "windowSince": "2026-11-19T10:26:34.534Z",
       "placementTask": "mwnckmn7klyc",
+      "placed": {
+        "at": "2026-11-19T10:26:34.534Z",
+        "to": "L2",
+        "task": "mwnckmn7klyc"
+      },
       "history": [
         {
           "at": "2026-11-19",
@@ -678,6 +712,7 @@
       },
       "windowSince": "2026-11-07T21:26:10.389Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -714,6 +749,7 @@
       },
       "windowSince": "2026-11-07T21:26:10.478Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-07",
@@ -742,7 +778,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": null,
+      "lastSeen": "2026-12-26",
       "placement": "done",
       "start": {
         "at": "2026-12-23T18:51:56.395Z",
@@ -750,6 +786,7 @@
       },
       "windowSince": "2026-12-23T18:51:56.391Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-12-23",
@@ -789,6 +826,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -812,6 +850,11 @@
       },
       "windowSince": "2026-12-23T19:22:54.704Z",
       "placementTask": "my0hrx2a6gce",
+      "placed": {
+        "at": "2026-12-23T19:22:54.704Z",
+        "to": "L2",
+        "task": "my0hrx2a6gce"
+      },
       "history": []
     },
     {
@@ -835,6 +878,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -858,6 +902,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -881,6 +926,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -904,6 +950,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -927,6 +974,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -950,6 +998,11 @@
       },
       "windowSince": "2026-11-13T20:46:08.839Z",
       "placementTask": "mwfg2tcjd2fr",
+      "placed": {
+        "at": "2026-11-13T20:46:08.839Z",
+        "to": "L3",
+        "task": "mwfg2tcjd2fr"
+      },
       "history": [
         {
           "at": "2026-11-13",
@@ -986,6 +1039,7 @@
       },
       "windowSince": "2026-11-26T13:07:18.606Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-26",
@@ -1025,6 +1079,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1048,6 +1103,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1071,6 +1127,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1094,6 +1151,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1117,6 +1175,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1140,6 +1199,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1163,6 +1223,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1186,6 +1247,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1209,6 +1271,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1232,6 +1295,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1255,6 +1319,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1278,6 +1343,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1301,6 +1367,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1321,6 +1388,7 @@
       },
       "windowSince": "2026-11-13T05:50:30.132Z",
       "placementTask": null,
+      "placed": null,
       "history": [
         {
           "at": "2026-11-13",
@@ -1360,6 +1428,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1380,6 +1449,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1400,6 +1470,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1420,6 +1491,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1440,6 +1512,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1460,6 +1533,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1480,6 +1554,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1500,6 +1575,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     },
     {
@@ -1520,6 +1596,7 @@
       },
       "windowSince": null,
       "placementTask": null,
+      "placed": null,
       "history": []
     }
   ],
@@ -1544,7 +1621,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "legacy-2",
@@ -1566,7 +1648,12 @@
       "rejections": [],
       "corrections": [],
       "void": true,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwamitzelnw3",
@@ -1595,7 +1682,12 @@
         }
       ],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwaomkq65jd3",
@@ -1630,7 +1722,12 @@
         }
       ],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwaoti66wdhc",
@@ -1658,7 +1755,12 @@
       ],
       "corrections": [],
       "void": true,
-      "voidReason": "herstel van eigen regressie, geen nieuwe taak"
+      "voidReason": "herstel van eigen regressie, geen nieuwe taak",
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwap7637x7ps",
@@ -1698,7 +1800,12 @@
         }
       ],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwapms9xdydx",
@@ -1733,7 +1840,12 @@
         }
       ],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwauva89krib",
@@ -1762,7 +1874,12 @@
         }
       ],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwavm7sla2k8",
@@ -1790,7 +1907,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwb0nd6d5pny",
@@ -1812,7 +1934,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwb0q5ms7k4p",
@@ -1841,7 +1968,12 @@
         }
       ],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwb154du7lez",
@@ -1874,7 +2006,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": null,
+      "uses": []
     },
     {
       "id": "mwbyvk78ij59",
@@ -1902,7 +2039,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwbzo0wihxai",
@@ -1940,7 +2082,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwc0ilc5upcg",
@@ -1968,7 +2115,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwc69pxgu3ib",
@@ -1996,7 +2148,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwck92mj1esf",
@@ -2031,7 +2188,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwckq492t8i2",
@@ -2064,7 +2226,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": null,
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwcmr2d61txn",
@@ -2092,7 +2259,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwd784536jf1",
@@ -2120,7 +2292,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwd7ijo6az2t",
@@ -2142,7 +2319,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwd7jta4bemd",
@@ -2175,7 +2357,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwd852edkjji",
@@ -2197,7 +2384,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwd8fkqdgnqt",
@@ -2219,7 +2411,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwd8uqxepvk9",
@@ -2241,7 +2438,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwd8zxk2m14s",
@@ -2263,7 +2465,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwddbhlsjjg7",
@@ -2298,7 +2505,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwddfuf78fzy",
@@ -2333,7 +2545,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwdsp8hyahgt",
@@ -2355,7 +2572,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwdsygjhrw6r",
@@ -2383,7 +2605,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwe3frl7kv9u",
@@ -2416,7 +2643,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w1",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwfg2tcjd2fr",
@@ -2444,7 +2676,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwfg5x2i6ov3",
@@ -2466,7 +2703,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwgdcz2mxnpi",
@@ -2494,7 +2736,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwiuzbulg7q4",
@@ -2516,7 +2763,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwjqehjodeth",
@@ -2551,7 +2803,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwl75lucbl7y",
@@ -2579,7 +2836,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwlxw8m74cfz",
@@ -2601,7 +2863,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwm9llhenmnl",
@@ -2629,7 +2896,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwmkin2iauts",
@@ -2667,7 +2939,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwna4caeesju",
@@ -2689,7 +2966,12 @@
       "rejections": [],
       "corrections": [],
       "void": true,
-      "voidReason": "sjabloontest van dotnet new nunit, geen eigen code"
+      "voidReason": "sjabloontest van dotnet new nunit, geen eigen code",
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwnckmn7klyc",
@@ -2717,7 +2999,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwnj9oyndpuh",
@@ -2750,7 +3037,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwnssrwjx0hi",
@@ -2772,7 +3064,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mwx4vrnqzk6h",
@@ -2794,7 +3091,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwxkc5tbeokd",
@@ -2816,7 +3118,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mwxmnfh0tz6v",
@@ -2849,7 +3156,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mx00pxptno4t",
@@ -2882,7 +3194,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx04kasmww3m",
@@ -2904,7 +3221,12 @@
       "rejections": [],
       "corrections": [],
       "void": true,
-      "voidReason": "vals signaal: 'test groen maken' in bericht, test was nog rood! node .claude/hooks/skill.mjs correct mx04kasmww3m schrap vals signaal: 'test groen maken' in bericht, test was nog rood"
+      "voidReason": "vals signaal: 'test groen maken' in bericht, test was nog rood! node .claude/hooks/skill.mjs correct mx04kasmww3m schrap vals signaal: 'test groen maken' in bericht, test was nog rood",
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx0bmsj07b7z",
@@ -2932,7 +3254,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx4r8t9bsq89",
@@ -2954,7 +3281,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx4x862qf2ui",
@@ -2976,7 +3308,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx53szp6rnuw",
@@ -3004,7 +3341,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx58h08nqfuq",
@@ -3032,7 +3374,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx6k64pcw5b1",
@@ -3054,7 +3401,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx79hbj50p1t",
@@ -3076,7 +3428,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx7ihgqj4cis",
@@ -3098,7 +3455,12 @@
       "rejections": [],
       "corrections": [],
       "void": true,
-      "voidReason": "alleen hernoemde tests, waren al groen"
+      "voidReason": "alleen hernoemde tests, waren al groen",
+      "work": "w2",
+      "part": null,
+      "familyRung": 0,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx7nv5uiitsq",
@@ -3126,7 +3488,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx7pokxpp53e",
@@ -3154,7 +3521,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mx7qe6mhf67z",
@@ -3182,7 +3554,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": 1,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mxdtxr527wyh",
@@ -3220,7 +3597,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mxduoviuec9e",
@@ -3265,7 +3647,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mxk581hpmrrb",
@@ -3293,7 +3680,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mxkr7d8bt0sb",
@@ -3331,7 +3723,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": []
     },
     {
       "id": "mxyx3ccq4d75",
@@ -3359,7 +3756,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mxz6f08vl1xr",
@@ -3381,7 +3783,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mxz6lfz2n2l4",
@@ -3421,7 +3828,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "mxzy9rdo17rf",
@@ -3449,7 +3861,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my02lp6n5zxp",
@@ -3477,7 +3894,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0a8nekmmxg",
@@ -3505,7 +3927,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0gu6v4iyz5",
@@ -3533,7 +3960,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0h8itawfqi",
@@ -3566,7 +3998,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0hdlu1r5bi",
@@ -3604,7 +4041,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0hrx2a6gce",
@@ -3626,7 +4068,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0kj1k77flg",
@@ -3659,7 +4106,12 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0kw4o9yel2",
@@ -3681,7 +4133,12 @@
       "rejections": [],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     },
     {
       "id": "my0lp7bl7w3u",
@@ -3709,7 +4166,78 @@
       ],
       "corrections": [],
       "void": false,
-      "voidReason": null
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": 0,
+      "level": "L2",
+      "uses": []
+    },
+    {
+      "id": "my21kvkbimgy",
+      "at": "2026-12-24T21:05:47.599Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 4,
+      "minutes": 11,
+      "reviewRung": null,
+      "what": "UT_VRSetAvalibleButWithinCleaningTime",
+      "explained": true,
+      "explanation": "noteer het voor de harnas review\nomdat ik de lijst van certifications niet bij de construct aanmaakte\nnull, en add op null werkt niet daarom ging het mis",
+      "explainedAt": "2026-12-24T21:08:30.607Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-24T21:07:56.608Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
+    },
+    {
+      "id": "my46q3r0edxc",
+      "at": "2026-12-26T08:56:09.853Z",
+      "skill": "test.unit-tests.grens-inclusief",
+      "source": "done",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 17,
+      "reviewRung": null,
+      "what": "grenswaarden R4 certificaat",
+      "explained": true,
+      "explanation": "dat echt gecontroleerd wordt dat je ook na aanvang van de sessie de hele sessie ook in het bezit blijft van een geldig sertificaat als gerbruiker\nUT_LCReservationOverCertitficationExpirationDate blijft groen omdat deze sessie vanaf de start niet geldig is",
+      "explainedAt": "2026-12-26T08:59:12.353Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-26T08:57:49.304Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L1",
+      "uses": []
     }
   ],
   "reviews": [],
@@ -4001,6 +4529,18 @@
       "skill": null,
       "tests": 1,
       "fixed": true
+    },
+    {
+      "at": "2026-12-24T21:14:13.896Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-24T21:17:25.170Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
     }
   ],
   "overrides": [
@@ -4015,55 +4555,55 @@
     {
       "skill": "ood.klassen-properties",
       "dir": "transfer",
-      "text": "ood.klassen-properties: 2x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
+      "text": "ood.klassen-properties: 2x zelfstandig op 1 dag(en); nog één keer zonder hint, buiten de oefeningen, op een andere dag",
       "texts": {
-        "nl": "ood.klassen-properties: 2x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
-        "en": "ood.klassen-properties: 2x independent on 1 day(s); the transfer task is still missing, and it counts as one of the three times, on another day"
+        "nl": "ood.klassen-properties: 2x zelfstandig op 1 dag(en); nog één keer zonder hint, buiten de oefeningen, op een andere dag",
+        "en": "ood.klassen-properties: 2x independent on 1 day(s); once more without a hint, outside the exercises, on another day"
       }
     },
     {
       "skill": "ood.associaties",
       "dir": "transfer",
-      "text": "ood.associaties: 2x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
+      "text": "ood.associaties: 2x zelfstandig op 1 dag(en); nog twee keer zonder hint, in twee verschillende situaties, op een andere dag",
       "texts": {
-        "nl": "ood.associaties: 2x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
-        "en": "ood.associaties: 2x independent on 1 day(s); the transfer task is still missing, and it counts as one of the three times, on another day"
+        "nl": "ood.associaties: 2x zelfstandig op 1 dag(en); nog twee keer zonder hint, in twee verschillende situaties, op een andere dag",
+        "en": "ood.associaties: 2x independent on 1 day(s); twice more without a hint, in two different situations, on another day"
       }
     },
     {
       "skill": "ood.aggregatie-compositie",
       "dir": "transfer",
-      "text": "ood.aggregatie-compositie: 5x zelfstandig op 2 dag(en); nog de transfertaak, die telt als één van de drie keer",
+      "text": "ood.aggregatie-compositie: 5x zelfstandig op 2 dag(en); nog één keer zonder hint, buiten de oefeningen",
       "texts": {
-        "nl": "ood.aggregatie-compositie: 5x zelfstandig op 2 dag(en); nog de transfertaak, die telt als één van de drie keer",
-        "en": "ood.aggregatie-compositie: 5x independent on 2 day(s); the transfer task is still missing, and it counts as one of the three times"
+        "nl": "ood.aggregatie-compositie: 5x zelfstandig op 2 dag(en); nog één keer zonder hint, buiten de oefeningen",
+        "en": "ood.aggregatie-compositie: 5x independent on 2 day(s); once more without a hint, outside the exercises"
       }
     },
     {
       "skill": "ood.encapsulatie",
       "dir": "transfer",
-      "text": "ood.encapsulatie: 5x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
+      "text": "ood.encapsulatie: 5x zelfstandig op 1 dag(en); nog één keer zonder hint, buiten de oefeningen, op een andere dag",
       "texts": {
-        "nl": "ood.encapsulatie: 5x zelfstandig op 1 dag(en); nog de transfertaak, die telt als één van de drie keer, op een andere dag",
-        "en": "ood.encapsulatie: 5x independent on 1 day(s); the transfer task is still missing, and it counts as one of the three times, on another day"
+        "nl": "ood.encapsulatie: 5x zelfstandig op 1 dag(en); nog één keer zonder hint, buiten de oefeningen, op een andere dag",
+        "en": "ood.encapsulatie: 5x independent on 1 day(s); once more without a hint, outside the exercises, on another day"
       }
     },
     {
       "skill": "test.unit-tests",
       "dir": "up",
-      "text": "test.unit-tests: 10/10 gelukt (≥ 85%), 10 met hint 0–1",
+      "text": "test.unit-tests: 9/10 gelukt (≥ 85%), 9 met hint 0–1",
       "texts": {
-        "nl": "test.unit-tests: 10/10 gelukt (≥ 85%), 10 met hint 0–1",
-        "en": "test.unit-tests: 10/10 succeeded (≥ 85%), 10 with hint 0–1"
+        "nl": "test.unit-tests: 9/10 gelukt (≥ 85%), 9 met hint 0–1",
+        "en": "test.unit-tests: 9/10 succeeded (≥ 85%), 9 with hint 0–1"
       }
     },
     {
       "skill": "uml.klassendiagram",
       "dir": "transfer",
-      "text": "uml.klassendiagram: 3x zelfstandig op 2 dag(en); nog de transfertaak, die telt als één van de drie keer",
+      "text": "uml.klassendiagram: 3x zelfstandig op 2 dag(en); nog twee keer zonder hint, in twee verschillende onderdelen (of één keer in ander werk)",
       "texts": {
-        "nl": "uml.klassendiagram: 3x zelfstandig op 2 dag(en); nog de transfertaak, die telt als één van de drie keer",
-        "en": "uml.klassendiagram: 3x independent on 2 day(s); the transfer task is still missing, and it counts as one of the three times"
+        "nl": "uml.klassendiagram: 3x zelfstandig op 2 dag(en); nog twee keer zonder hint, in twee verschillende onderdelen (of één keer in ander werk)",
+        "en": "uml.klassendiagram: 3x independent on 2 day(s); twice more without a hint, in two different parts (or once in other work)"
       }
     }
   ],
@@ -4317,6 +4857,26 @@
       "overridesUsed": 0,
       "reviewHelp": 0,
       "helpDropped": 2
+    },
+    {
+      "date": "2026-12-24",
+      "sessions": 1,
+      "hints": 3,
+      "holds": 1,
+      "denials": 1,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-26",
+      "sessions": 2,
+      "hints": 1,
+      "holds": 0,
+      "denials": 3,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
     }
   ],
   "diary": [
@@ -4965,6 +5525,23 @@
         "nextStep": "niet genoemd"
       },
       "calibration": "vooraf onbekend → lukte met trede ≤ 2 (2 van 7 op trede 0) → niet te bepalen"
+    },
+    {
+      "date": "2026-12-26",
+      "n": 1,
+      "time": "inhaaldagboek voor 2026-12-24 20:54–21:28 (UTC)",
+      "skills": "test.unit-tests (L2), test.unit-tests.grens-inclusief (L1), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)",
+      "plan": "\"kijk even mee, ik loop vast bij het debuggen van mijn nieuwe unit test\"",
+      "confidenceBefore": "onbekend",
+      "wentWell": "de NullReferenceException opgelost met hulp tot trede 2, door de eigen code van Device te vergelijken met Student. De grenswaardentests voor het certificaat lukten met Socratische vragen (trede 1), inclusief de sessie die geldig begint en ongeldig eindigt.",
+      "signals": "test.unit-tests L2 → L3: 9/10 gelukt, 9 met hint 0–1 (stand van 26-12). Bevestigen met \"ja, doorzetten test.unit-tests\".",
+      "reflection": {
+        "learned": "het debuggen van een nullreferenceexeption, waar deze nullref vandaan kwam",
+        "confusing": "de volgende keer zou ik het uittesten bij andere rollen of het daar wel goed gaat en dan code vergelijken, eventueel werken met breakpoints tijdens debuggen",
+        "confidenceAfter": "2 (\"level 2\")",
+        "nextStep": "niet genoemd"
+      },
+      "calibration": "vooraf onbekend → lukte met hulp tot trede 2 → niet te bepalen"
     }
   ],
   "reviewHelp": [
@@ -5034,7 +5611,6 @@
       "rung": 2
     }
   ],
-  "transfers": [],
   "conceptHelp": [
     {
       "at": "2026-11-12T07:09:46.876Z",
@@ -5357,6 +5933,13 @@
       "rung": 1,
       "taskSkill": "test.unit-tests",
       "task": "my0lp7bl7w3u"
+    },
+    {
+      "at": "2026-12-24T20:56:35.531Z",
+      "skill": "ood.klassen-properties",
+      "rung": 2,
+      "taskSkill": "cs.basis.void-chaining",
+      "task": "my21kvkbimgy"
     }
   ],
   "microProposals": [
@@ -5368,6 +5951,37 @@
       "evidence": "review",
       "rung": 2,
       "outcome": "noAnswer"
+    }
+  ],
+  "works": [
+    {
+      "id": "w1",
+      "kind": "exercises",
+      "repo": null,
+      "title": null,
+      "parts": []
+    },
+    {
+      "id": "w2",
+      "kind": "graded",
+      "repo": "r1",
+      "title": "ood-eindopdracht",
+      "parts": [],
+      "delegated": []
+    }
+  ],
+  "delegated": [],
+  "graded": {
+    "aiLevel": 1
+  },
+  "exports": [
+    {
+      "at": "2026-12-23T21:03:25.528Z",
+      "diary": 38
+    },
+    {
+      "at": "2026-12-26T09:30:45.011Z",
+      "diary": 39
     }
   ],
   "translations": {
@@ -5550,6 +6164,10 @@
       "ik was even vergeten er 0 van te maken omdat ik dit over het hooft had gezien maar er worden natuurlijk helemaal geen reserveringen gemaakt vanwege de exeption": "I had forgotten to make it 0 because I had overlooked it but of course no reservations are made at all because of the exception",
       "ThreeDOverMaxDuration, VROverMaxDuration": "ThreeDOverMaxDuration, VROverMaxDuration",
       "omdat negatieve minuten altijd kleiner waren dat de max tijd\nomdat ik niet teste voor een scenario waarbij bij deze aparaten de max tijd overschreven werdt dus ik wist niet of deze check wel goed werkte, de max tijd check zeg maar": "because negative minutes were always smaller than the max time\nbecause I didn't test for a scenario where the max time was exceeded for these devices so I didn't know whether this check worked properly, the max time check I mean",
+      "UT_VRSetAvalibleButWithinCleaningTime": "UT_VRSetAvalibleButWithinCleaningTime",
+      "noteer het voor de harnas review\nomdat ik de lijst van certifications niet bij de construct aanmaakte\nnull, en add op null werkt niet daarom ging het mis": "note it for the harness review\nbecause I didn't create the list of certifications in the constructor\nnull, and add on null doesn't work, that's why it went wrong",
+      "grenswaarden R4 certificaat": "boundary values R4 certificate",
+      "dat echt gecontroleerd wordt dat je ook na aanvang van de sessie de hele sessie ook in het bezit blijft van een geldig sertificaat als gerbruiker\nUT_LCReservationOverCertitficationExpirationDate blijft groen omdat deze sessie vanaf de start niet geldig is": "that it is really checked that you as a user also stay in possession of a valid certificate for the whole session, after the start of the session too\nUT_LCReservationOverCertitficationExpirationDate stays green because this session is not valid from the start",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -5836,7 +6454,15 @@
       "test.unit-tests L2 → L3: 10/10 gelukt, 10 met hint 0–1 → typ \"ja, doorzetten test.unit-tests\". Transfertaken open voor ood.aggregatie-compositie, uml.klassendiagram, ood.klassen-properties, ood.associaties, ood.encapsulatie.": "test.unit-tests L2 → L3: 10/10 succeeded, 10 with hint 0–1 → type \"ja, doorzetten test.unit-tests\". Transfer tasks open for ood.aggregatie-compositie, uml.klassendiagram, ood.klassen-properties, ood.associaties, ood.encapsulatie.",
       "vooraf onbekend → lukte met trede ≤ 2 (2 van 7 op trede 0) → niet te bepalen": "beforehand unknown → succeeded with rung ≤ 2 (2 of 7 at rung 0) → cannot be determined",
       "custom exeptions maken": "making custom exceptions",
-      "de negative tijd door mijn volgorder": "the negative time because of my order"
+      "de negative tijd door mijn volgorder": "the negative time because of my order",
+      "inhaaldagboek voor 2026-12-24 20:54–21:28 (UTC)": "catch-up diary for 2026-12-24 20:54–21:28 (UTC)",
+      "test.unit-tests (L2), test.unit-tests.grens-inclusief (L1), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)": "test.unit-tests (L2), test.unit-tests.grens-inclusief (L1), ood.klassen-properties (L3) · final assignment Makerlab (graded work)",
+      "\"kijk even mee, ik loop vast bij het debuggen van mijn nieuwe unit test\"": "\"take a look with me, I'm stuck debugging my new unit test\"",
+      "de NullReferenceException opgelost met hulp tot trede 2, door de eigen code van Device te vergelijken met Student. De grenswaardentests voor het certificaat lukten met Socratische vragen (trede 1), inclusief de sessie die geldig begint en ongeldig eindigt.": "solved the NullReferenceException with help up to rung 2, by comparing the learner's own code of Device with Student. The boundary value tests for the certificate succeeded with Socratic questions (rung 1), including the session that starts valid and ends invalid.",
+      "test.unit-tests L2 → L3: 9/10 gelukt, 9 met hint 0–1 (stand van 26-12). Bevestigen met \"ja, doorzetten test.unit-tests\".": "test.unit-tests L2 → L3: 9/10 succeeded, 9 with hint 0–1 (as of 26-12). Confirm with \"ja, doorzetten test.unit-tests\".",
+      "het debuggen van een nullreferenceexeption, waar deze nullref vandaan kwam": "debugging a NullReferenceException, where this nullref came from",
+      "de volgende keer zou ik het uittesten bij andere rollen of het daar wel goed gaat en dan code vergelijken, eventueel werken met breakpoints tijdens debuggen": "next time I would test it with other roles to see if it does go well there and then compare code, possibly work with breakpoints while debugging",
+      "2 (\"level 2\")": "2 (\"level 2\")"
     }
   }
 }
