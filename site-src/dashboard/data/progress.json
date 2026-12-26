@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedAt": "2026-12-26",
-  "exportedAt": "2026-12-26T11:43:12.935Z",
+  "exportedAt": "2026-12-26T22:58:20.657Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -663,7 +663,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-24",
+      "lastSeen": "2026-12-26",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -4276,10 +4276,188 @@
           "skill": "test.unit-tests",
           "rung": 0,
           "by": "code",
+          "explained": true,
+          "level": "L2"
+        }
+      ]
+    },
+    {
+      "id": "my4w7obhp6hh",
+      "at": "2026-12-26T20:49:40.062Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 14,
+      "reviewRung": null,
+      "what": "UT_IssueCertificate",
+      "explained": true,
+      "explanation": "1. because i moved the CertifyStudentForLaserCutter to the LabManager class, so it is no longer callable from the student instance so the code did not compile anymore 2. so only labmangers can issue certifications if i left it in user the student could give him/herself the sertifications, and that would not make any sense",
+      "explainedAt": "2026-12-26T21:02:50.876Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": [
+        {
+          "skill": "cs.basis.void-chaining",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "cs.basis.datum-tijd",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "ood.klassen-properties",
+          "rung": 0,
+          "by": "code",
+          "explained": true,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.overerving",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.associaties",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.exceptions",
+          "rung": 0,
+          "by": "code",
           "explained": false,
           "level": "L2"
         }
       ]
+    },
+    {
+      "id": "my4xtobltszf",
+      "at": "2026-12-26T22:15:36.600Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 4,
+      "minutes": 86,
+      "reviewRung": null,
+      "what": "UT_RevokeCertificate",
+      "explained": true,
+      "explanation": "1 the type of the object? without the instance reference the compiler could not acces the .devicetype of the instanse 2 RemoveAll can take a list\nit is in instanse of certification? out of each comparison becomse a true and false? if it is true it is given to removeAll?\nit is in instanse of certification. out of each comparison becomse a true and false? if it is true it is given to removeAll because that is how RemoveAll works\nI could not use remove becouse remove wants wone specific item between its brackets",
+      "explainedAt": "2026-12-26T22:27:37.375Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-26T22:17:52.354Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-26T22:20:14.515Z",
+          "by": "hook",
+          "reasons": [
+            "geen waarom (gebruik bv. 'omdat', 'doordat', 'zodat', 'anders', of 'als …, dan …')"
+          ]
+        },
+        {
+          "at": "2026-12-26T22:26:04.377Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": 0,
+      "level": "L2",
+      "uses": [
+        {
+          "skill": "cs.basis.lijst-filteren",
+          "rung": 4,
+          "by": "hint",
+          "explained": true,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.generics-dictionary",
+          "rung": 2,
+          "by": "hint",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "ood.casting",
+          "rung": 2,
+          "by": "hint",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "ood.klassen-properties",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "cs.basis.void-chaining",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        }
+      ]
+    },
+    {
+      "id": "my5058wnffz6",
+      "at": "2026-12-26T22:39:45.240Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 0,
+      "minutes": 24,
+      "reviewRung": null,
+      "what": "UT_ReservationWithRevokedCertificateRejected",
+      "explained": true,
+      "explanation": "i tried to acess the creation date of a no longer esisting certification 2 because the sertification is missing and that should cause the reservation not to be created",
+      "explainedAt": "2026-12-26T22:44:33.063Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
     }
   ],
   "reviews": [],
@@ -4614,11 +4792,11 @@
   "signals": [
     {
       "skill": "ood.klassen-properties",
-      "dir": "transfer",
-      "text": "ood.klassen-properties: 2x zelfstandig op 1 dag(en); nog één keer zonder hint, buiten de oefeningen, op een andere dag",
+      "dir": "up",
+      "text": "ood.klassen-properties: 3x zelfstandig op 2 dagen, in 2 situaties",
       "texts": {
-        "nl": "ood.klassen-properties: 2x zelfstandig op 1 dag(en); nog één keer zonder hint, buiten de oefeningen, op een andere dag",
-        "en": "ood.klassen-properties: 2x independent on 1 day(s); once more without a hint, outside the exercises, on another day"
+        "nl": "ood.klassen-properties: 3x zelfstandig op 2 dagen, in 2 situaties",
+        "en": "ood.klassen-properties: 3x independent on 2 days, in 2 situations"
       }
     },
     {
@@ -4931,9 +5109,9 @@
     {
       "date": "2026-12-26",
       "sessions": 2,
-      "hints": 3,
+      "hints": 7,
       "holds": 0,
-      "denials": 4,
+      "denials": 6,
       "overridesUsed": 0,
       "reviewHelp": 1,
       "helpDropped": 0
@@ -5608,17 +5786,17 @@
       "n": 2,
       "time": "2026-12-26 08:32–±11:40 (UTC)",
       "skills": "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)",
-      "plan": "\"wat staat nog open?\"",
+      "plan": "\"wat staat nog open?\" · deel 3: \"in this session i want to start work on F5, giving out and retracting sertification as a lab manager\"",
       "confidenceBefore": "onbekend (de gelogde 2 hoorde bij het inhaaldagboek)",
-      "wentWell": "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld.",
-      "signals": "test.unit-tests L2 → L3: 9/10 gelukt, 9 met hint 0–1. Bevestigen met \"ja, doorzetten test.unit-tests\".",
+      "wentWell": "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld. In deel 3: het uitreiken lukte zelfstandig, met een ontwerpkeuze die de student kon verdedigen: alleen een labbeheerder mag certificeren, dus hoort de methode niet in User. De laatste test lukte ook zelfstandig, inclusief het vinden van de fout in de test zelf. Het intrekken met RemoveAll en een lambda is afgerond met hulp; daar zat het leren.",
+      "signals": "ood.klassen-properties L3 → L4 (3x zelfstandig op 2 dagen, in 2 situaties), test.unit-tests L2 → L3 (9/10 gelukt, 9 met hint 0–1). Bevestigen met \"ja, doorzetten\" en de id.",
       "reflection": {
-        "learned": "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet",
-        "confusing": "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt",
-        "confidenceAfter": "2 (na deel 1: 3)",
+        "learned": "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet · deel 3: how to use .where and =>",
+        "confusing": "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt · deel 3: how to format the linq statement",
+        "confidenceAfter": "2 (na deel 1: 3, na deel 3: 2)",
         "nextStep": "niet genoemd"
       },
-      "calibration": "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen"
+      "calibration": "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen · deel 3: vooraf 2 → twee van de drie tests zonder hint, één met veel hulp → licht onderschat"
     }
   ],
   "reviewHelp": [
@@ -6051,6 +6229,48 @@
       "rung": 1,
       "taskSkill": "test.unit-tests.grens-inclusief",
       "task": "my4be1cbvkaw"
+    },
+    {
+      "at": "2026-12-26T21:34:46.116Z",
+      "skill": "cs.basis.lijst-filteren",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "my4xtobltszf"
+    },
+    {
+      "at": "2026-12-26T21:36:49.563Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "my4xtobltszf"
+    },
+    {
+      "at": "2026-12-26T21:56:32.785Z",
+      "skill": "cs.basis.lijst-filteren",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "my4xtobltszf"
+    },
+    {
+      "at": "2026-12-26T21:59:44.634Z",
+      "skill": "cs.basis.lijst-filteren",
+      "rung": 3,
+      "taskSkill": "test.unit-tests",
+      "task": "my4xtobltszf"
+    },
+    {
+      "at": "2026-12-26T21:59:44.657Z",
+      "skill": "cs.basis.lijst-filteren",
+      "rung": 4,
+      "taskSkill": "test.unit-tests",
+      "task": "my4xtobltszf"
+    },
+    {
+      "at": "2026-12-26T22:05:54.390Z",
+      "skill": "ood.casting",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "my4xtobltszf"
     }
   ],
   "microProposals": [
@@ -6096,6 +6316,14 @@
     },
     {
       "at": "2026-12-26T11:43:12.935Z",
+      "diary": 40
+    },
+    {
+      "at": "2026-12-26T22:58:08.678Z",
+      "diary": 40
+    },
+    {
+      "at": "2026-12-26T22:58:20.657Z",
       "diary": 40
     }
   ],
@@ -6285,6 +6513,12 @@
       "dat echt gecontroleerd wordt dat je ook na aanvang van de sessie de hele sessie ook in het bezit blijft van een geldig sertificaat als gerbruiker\nUT_LCReservationOverCertitficationExpirationDate blijft groen omdat deze sessie vanaf de start niet geldig is": "that it is really checked that you as a user also stay in possession of a valid certificate for the whole session, after the start of the session too\nUT_LCReservationOverCertitficationExpirationDate stays green because this session is not valid from the start",
       "losse bool vervangen door de certificatenlijst": "separate bool replaced by the list of certificates",
       "1 het is onnodig en het kan bugs verboren houden want het is een soort van schaduwboekhouding 2 weet ik niet 3 omdat = toewijzen betekend en == vergelijken of het gelijk is": "1 it is unnecessary and it can keep bugs hidden because it is a kind of shadow bookkeeping 2 I don't know 3 because = means assigning and == comparing whether it is equal",
+      "UT_IssueCertificate": "UT_IssueCertificate",
+      "1. because i moved the CertifyStudentForLaserCutter to the LabManager class, so it is no longer callable from the student instance so the code did not compile anymore 2. so only labmangers can issue certifications if i left it in user the student could give him/herself the sertifications, and that would not make any sense": "1. because I moved CertifyStudentForLaserCutter to the LabManager class, so it is no longer callable from the student instance, so the code did not compile anymore 2. so only lab managers can issue certifications, if I left it in User the student could give him/herself the certifications, and that would not make any sense",
+      "UT_RevokeCertificate": "UT_RevokeCertificate",
+      "1 the type of the object? without the instance reference the compiler could not acces the .devicetype of the instanse 2 RemoveAll can take a list\nit is in instanse of certification? out of each comparison becomse a true and false? if it is true it is given to removeAll?\nit is in instanse of certification. out of each comparison becomse a true and false? if it is true it is given to removeAll because that is how RemoveAll works\nI could not use remove becouse remove wants wone specific item between its brackets": "1 the type of the object? without the instance reference the compiler could not access the .devicetype of the instance 2 RemoveAll can take a list\nit is an instance of certification? out of each comparison comes a true and false? if it is true it is given to removeAll?\nit is an instance of certification. out of each comparison comes a true and false? if it is true it is given to removeAll because that is how RemoveAll works\nI could not use remove because remove wants one specific item between its brackets",
+      "UT_ReservationWithRevokedCertificateRejected": "UT_ReservationWithRevokedCertificateRejected",
+      "i tried to acess the creation date of a no longer esisting certification 2 because the sertification is missing and that should cause the reservation not to be created": "I tried to access the creation date of a no longer existing certification 2 because the certification is missing and that should cause the reservation not to be created",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -6582,14 +6816,14 @@
       "2 (\"level 2\")": "2 (\"level 2\")",
       "2026-12-26 08:32–±11:40 (UTC)": "2026-12-26 08:32–±11:40 (UTC)",
       "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)": "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · final assignment Makerlab (graded work)",
-      "\"wat staat nog open?\"": "\"what is still open?\"",
+      "\"wat staat nog open?\" · deel 3: \"in this session i want to start work on F5, giving out and retracting sertification as a lab manager\"": "\"what is still open?\" · part 3: \"in this session I want to start work on F5, giving out and retracting certification as a lab manager\"",
       "onbekend (de gelogde 2 hoorde bij het inhaaldagboek)": "unknown (the logged 2 belonged to the catch-up diary)",
-      "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld.": "the test plan and the tests of R4 and R5 match; the learner chose to adapt the code to the plan for R5. The boundary values of R4 succeeded with help up to rung 1, with an explanation of why only a session that starts valid and ends invalid shows the error. In part 2 the learner recognized the separate bool as \"shadow bookkeeping\" and replaced it with the list of certificates, succeeded with help up to rung 2; the red test GiveStudentLaserCutterCertification was fixed without a hint.",
-      "test.unit-tests L2 → L3: 9/10 gelukt, 9 met hint 0–1. Bevestigen met \"ja, doorzetten test.unit-tests\".": "test.unit-tests L2 → L3: 9/10 succeeded, 9 with hint 0–1. Confirm with \"ja, doorzetten test.unit-tests\".",
-      "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen": "unknown beforehand → succeeded with rung ≤ 2 → cannot be determined",
-      "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet": "making a reference · part 2: reminded that == sees two instances with the same shape as not the same",
-      "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt": "I mixed up vr and lasercutter, wasn't paying attention · part 2: that == looks at the instance and not at the content",
-      "2 (na deel 1: 3)": "2 (after part 1: 3)"
+      "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld. In deel 3: het uitreiken lukte zelfstandig, met een ontwerpkeuze die de student kon verdedigen: alleen een labbeheerder mag certificeren, dus hoort de methode niet in User. De laatste test lukte ook zelfstandig, inclusief het vinden van de fout in de test zelf. Het intrekken met RemoveAll en een lambda is afgerond met hulp; daar zat het leren.": "the test plan and the tests of R4 and R5 match; the learner chose to adapt the code to the plan for R5. The boundary values of R4 succeeded with help up to rung 1, with an explanation of why only a session that starts valid and ends invalid shows the error. In part 2 the learner recognized the separate bool as \"shadow bookkeeping\" and replaced it with the list of certificates, succeeded with help up to rung 2; the red test GiveStudentLaserCutterCertification was fixed without a hint. In part 3: issuing worked independently, with a design choice the learner could defend: only a lab manager may certify, so the method does not belong in User. The last test also worked independently, including finding the mistake in the test itself. Revoking with RemoveAll and a lambda was completed with help; that is where the learning was.",
+      "ood.klassen-properties L3 → L4 (3x zelfstandig op 2 dagen, in 2 situaties), test.unit-tests L2 → L3 (9/10 gelukt, 9 met hint 0–1). Bevestigen met \"ja, doorzetten\" en de id.": "ood.klassen-properties L3 → L4 (3x independently on 2 days, in 2 situations), test.unit-tests L2 → L3 (9/10 succeeded, 9 with hint 0–1). Confirm with \"ja, doorzetten\" and the id.",
+      "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen · deel 3: vooraf 2 → twee van de drie tests zonder hint, één met veel hulp → licht onderschat": "unknown beforehand → succeeded with rung ≤ 2 → cannot be determined · part 3: 2 beforehand → two of the three tests without a hint, one with a lot of help → slightly underestimated",
+      "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet · deel 3: how to use .where and =>": "making a reference · part 2: reminded that == sees two instances with the same shape as not the same · part 3: how to use .where and =>",
+      "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt · deel 3: how to format the linq statement": "I mixed up vr and lasercutter, wasn't paying attention · part 2: that == looks at the instance and not at the content · part 3: how to format the linq statement",
+      "2 (na deel 1: 3, na deel 3: 2)": "2 (after part 1: 3, after part 3: 2)"
     }
   }
 }
