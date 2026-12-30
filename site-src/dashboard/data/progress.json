@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-26",
-  "exportedAt": "2026-12-26T22:58:20.657Z",
+  "generatedAt": "2026-12-30",
+  "exportedAt": "2026-12-30T13:30:34.385Z",
   "course": null,
   "language": "nl",
   "examDate": "2027-01-20",
@@ -381,7 +381,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-26",
+      "lastSeen": "2026-12-30",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -441,6 +441,43 @@
           "auto": false,
           "placement": false,
           "kind": "manual",
+          "task": null
+        }
+      ]
+    },
+    {
+      "id": "ood.klassen-properties.heel-object-doorgeven",
+      "parent": "ood.klassen-properties",
+      "kind": null,
+      "level": "L2",
+      "titles": null,
+      "title": "een heel object maken en doorgeven in plaats van losse delen",
+      "nextReview": null,
+      "intervalIndex": 0,
+      "lastReview": null,
+      "lastSeen": "2026-12-30",
+      "placement": "done",
+      "start": {
+        "at": "2026-12-30T09:45:50.157Z",
+        "open": false
+      },
+      "windowSince": "2026-12-30T09:45:50.155Z",
+      "placementTask": null,
+      "placed": null,
+      "history": [
+        {
+          "at": "2026-12-30",
+          "changedAt": "2026-12-30T09:45:50.155Z",
+          "from": null,
+          "to": "L2",
+          "note": "aangemaakt door de demotie-analist",
+          "notes": {
+            "nl": "aangemaakt door de demotie-analist",
+            "en": "created by the demotion analyst"
+          },
+          "auto": true,
+          "placement": false,
+          "kind": "analyst",
           "task": null
         }
       ]
@@ -663,7 +700,7 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": "2026-12-26",
+      "lastSeen": "2026-12-30",
       "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
@@ -861,7 +898,7 @@
       "id": "ood.generics-dictionary",
       "parent": null,
       "kind": null,
-      "level": "L0",
+      "level": "L2",
       "titles": {
         "nl": "Generieke klasse met constraint + Dictionary (Stock<T> where T : IStockItem)",
         "en": "Generic class with a constraint (where T : ...) + Dictionary"
@@ -870,16 +907,36 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": null,
-      "placement": "pending",
+      "lastSeen": "2026-12-30",
+      "placement": "done",
       "start": {
         "at": "2026-11-07T18:59:58.137Z",
         "open": true
       },
-      "windowSince": null,
-      "placementTask": null,
-      "placed": null,
-      "history": []
+      "windowSince": "2026-12-29T09:17:38.104Z",
+      "placementTask": "my8esqxr2w4d",
+      "placed": {
+        "at": "2026-12-29T09:17:38.104Z",
+        "to": "L2",
+        "task": "my8esqxr2w4d"
+      },
+      "history": [
+        {
+          "at": "2026-12-29",
+          "changedAt": "2026-12-29T09:17:38.104Z",
+          "from": "L0",
+          "to": "L2",
+          "note": "plaatsing: hoogste trede 1 bij de eerste taak",
+          "notes": {
+            "nl": "plaatsing: hoogste trede 1 bij de eerste taak",
+            "en": "placement: highest rung 1 at the first task"
+          },
+          "auto": false,
+          "placement": true,
+          "kind": "placement",
+          "task": "my8esqxr2w4d"
+        }
+      ]
     },
     {
       "id": "pattern.strategy",
@@ -1411,7 +1468,7 @@
       "id": "cs.static",
       "parent": null,
       "kind": null,
-      "level": "L2",
+      "level": "L3",
       "titles": {
         "nl": "Static members: static velden en methoden, wanneer static (CS0176, CS0120)",
         "en": "Static members: static fields and methods, when to use static (CS0176, CS0120)"
@@ -1420,16 +1477,36 @@
       "nextReview": null,
       "intervalIndex": 0,
       "lastReview": null,
-      "lastSeen": null,
-      "placement": "pending",
+      "lastSeen": "2026-12-30",
+      "placement": "done",
       "start": {
         "at": "2026-11-11T22:04:15.560Z",
         "open": true
       },
-      "windowSince": null,
-      "placementTask": null,
-      "placed": null,
-      "history": []
+      "windowSince": "2026-12-29T09:23:24.367Z",
+      "placementTask": "my8esqxr2w4d",
+      "placed": {
+        "at": "2026-12-29T09:23:24.367Z",
+        "to": "L3",
+        "task": "my8esqxr2w4d"
+      },
+      "history": [
+        {
+          "at": "2026-12-29",
+          "changedAt": "2026-12-29T09:23:24.367Z",
+          "from": "L2",
+          "to": "L3",
+          "note": "plaatsing: hoogste trede 0 bij de eerste taak",
+          "notes": {
+            "nl": "plaatsing: hoogste trede 0 bij de eerste taak",
+            "en": "placement: highest rung 0 at the first task"
+          },
+          "auto": false,
+          "placement": true,
+          "kind": "placement",
+          "task": "my8esqxr2w4d"
+        }
+      ]
     },
     {
       "id": "test.technieken",
@@ -3690,7 +3767,7 @@
     {
       "id": "mxkr7d8bt0sb",
       "at": "2026-12-12T22:05:18.450Z",
-      "skill": "ood.klassen-properties",
+      "skill": "ood.klassen-properties.heel-object-doorgeven",
       "source": "done",
       "success": true,
       "maxRung": 3,
@@ -3703,7 +3780,7 @@
       "explainedBy": null,
       "lapsed": false,
       "lapseReason": null,
-      "retaggedFrom": null,
+      "retaggedFrom": "ood.klassen-properties",
       "rejections": [
         {
           "at": "2026-12-12T22:08:21.624Z",
@@ -4458,6 +4535,434 @@
       "familyRung": null,
       "level": "L2",
       "uses": []
+    },
+    {
+      "id": "my7mvjlyyu0x",
+      "at": "2026-12-28T21:33:51.903Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 114,
+      "reviewRung": null,
+      "what": "UT_RegisterEquipmentUsageOneItem",
+      "explained": true,
+      "explanation": "1 it encounterd a NotImplementedException, i should have ran the unit test in rider where you get details on why a unit tests fails 2 it proves that is sends the expetected json format, it does not prove that it makes the right registration jet, that is the next step\nthat could not have been the problem because as soon as that happens no other line of code fyther down in the test is executed",
+      "explainedAt": "2026-12-28T21:40:46.342Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-28T21:39:45.809Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": [
+        {
+          "skill": "test.testbasis",
+          "rung": 1,
+          "by": "hint",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "ood.generics-dictionary",
+          "rung": 1,
+          "by": "hint",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "cs.basis.datum-tijd",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "ood.klassen-properties",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L3"
+        }
+      ]
+    },
+    {
+      "id": "my8esqxr2w4d",
+      "at": "2026-12-29T09:14:32.250Z",
+      "skill": "ood.generics-dictionary",
+      "source": "done",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 0,
+      "reviewRung": null,
+      "what": "gebruiksregister met één reservering",
+      "explained": true,
+      "explanation": "the unit test expect this element to be the same data type, user is beter than name because user is ganranteed to be uniqe en matches exactly with the user in the system 2 because the data is contexted to the lab. if i would create a new lab object it would not have the same reservation data but start from 0",
+      "explainedAt": "2026-12-29T09:17:38.099Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-29T09:21:41.332Z",
+          "by": "hook",
+          "reasons": [
+            "geen waarom (gebruik bv. 'omdat', 'doordat', 'zodat', 'anders', of 'als …, dan …')"
+          ]
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": 1,
+      "level": "L2",
+      "uses": [
+        {
+          "skill": "test.uitvoer-lezen",
+          "rung": 2,
+          "by": "hint",
+          "explained": true,
+          "level": "L2"
+        },
+        {
+          "skill": "cs.basis.void-chaining",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "cs.basis.datum-tijd",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "ood.klassen-properties",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "cs.static",
+          "rung": 0,
+          "by": "code",
+          "explained": true,
+          "level": "L2"
+        }
+      ]
+    },
+    {
+      "id": "my94adkxg09b",
+      "at": "2026-12-30T03:15:11.097Z",
+      "skill": "ood.generics-dictionary",
+      "source": "done",
+      "success": true,
+      "maxRung": 4,
+      "minutes": 0,
+      "reviewRung": null,
+      "what": "gebruiksregister met meerdere gebruikers en apparaten",
+      "explained": true,
+      "explanation": "1 because add does not overwrite the key 2 in many ways, for example the data type of the object was diferent and the nesting was different 3 via debugging mode with a breakpoint on line 202\nAfter that line, how many dictionaries are there for Kees: one or two? And what does that mean for the ledger when you add something to userdata? one, only a reference meening updating the referense updates the actual thing",
+      "explainedAt": "2026-12-30T03:20:08.312Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-30T03:18:29.367Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": [
+        {
+          "skill": "ood.klassen-properties",
+          "rung": 2,
+          "by": "hint",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.overerving",
+          "rung": 2,
+          "by": "hint",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "test.uitvoer-lezen",
+          "rung": 2,
+          "by": "hint",
+          "explained": false,
+          "level": "L2"
+        }
+      ]
+    },
+    {
+      "id": "my9ko9ygq3fk",
+      "at": "2026-12-30T03:25:30.089Z",
+      "skill": "cs.static",
+      "source": "done",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 0,
+      "reviewRung": null,
+      "what": "gebruiksregister hoort bij één lab",
+      "explained": true,
+      "explanation": "1 because it work eighter as as static as well as a non static property, it would have gone wrong if there were multiple lab objects 2 to make sure the reservation is made in the right lab. a disatvantige is that the code becomes more complicated and the uni tests become biggger",
+      "explainedAt": "2026-12-30T03:28:34.095Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [
+        {
+          "at": "2026-12-30T03:26:19.822Z",
+          "from": 0,
+          "to": 1,
+          "reason": "vragen over tweede lab en de Lab-parameter"
+        }
+      ],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": [
+        {
+          "skill": "ood.klassen-properties",
+          "rung": 1,
+          "by": "code",
+          "explained": true,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.generics-dictionary",
+          "rung": 1,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        }
+      ]
+    },
+    {
+      "id": "my9l96ra3lo1",
+      "at": "2026-12-30T09:30:04.427Z",
+      "skill": "ood.klassen-properties.heel-object-doorgeven",
+      "source": "done",
+      "success": true,
+      "maxRung": 3,
+      "minutes": 0,
+      "reviewRung": null,
+      "what": "refactor gebruiksregister naar Reservation-objecten",
+      "explained": true,
+      "explanation": "1 it matches the data structure that is already in place, diferenses in information between the make reservations and what is in the labledger can not as easaly silently arise 2 because i forgo to use .UsingPropertiesComparer() and by default two instanses of the same data are seen as different by Nunit 3 this class has a property user with is the parent of both student and labmanger",
+      "explainedAt": "2026-12-30T09:40:08.847Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": "ood.klassen-properties",
+      "rejections": [],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L3",
+      "uses": [
+        {
+          "skill": "ood.overerving",
+          "rung": 2,
+          "by": "hint",
+          "explained": true,
+          "level": "L3"
+        },
+        {
+          "skill": "test.uitvoer-lezen",
+          "rung": 2,
+          "by": "hint",
+          "explained": false,
+          "level": "L2"
+        }
+      ]
+    },
+    {
+      "id": "mya0rxzbmqlr",
+      "at": "2026-12-30T11:46:49.119Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 20,
+      "reviewRung": null,
+      "what": "UT_UserRegisterActualUseStartAndEndDateTime, UT_UserRegisterActualUsePlasticUsage",
+      "explained": false,
+      "explanation": null,
+      "explainedAt": null,
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [],
+      "corrections": [],
+      "void": true,
+      "voidReason": "tests zijn nog kopieën, F3.1b is nog niet gebouwd",
+      "work": "w2",
+      "part": null,
+      "familyRung": 0,
+      "level": "L2",
+      "uses": [
+        {
+          "skill": "ood.klassen-properties",
+          "rung": 1,
+          "by": "hint",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.overerving",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.exceptions",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        },
+        {
+          "skill": "cs.basis.decimal-afronden",
+          "rung": 0,
+          "by": "code",
+          "explained": false,
+          "level": "L2"
+        }
+      ]
+    },
+    {
+      "id": "mya4n3gbmxix",
+      "at": "2026-12-30T12:44:27.324Z",
+      "skill": "test.unit-tests",
+      "source": "check",
+      "success": true,
+      "maxRung": 1,
+      "minutes": 24,
+      "reviewRung": null,
+      "what": "UT_CalculateEquipmentCostBasedOnActualUse",
+      "explained": true,
+      "explanation": "the minutes used from the previous printer user are overwritting so the data is that user is lost\nbecause the minutes used from the previous printer user are overwritting so the data is that user is lost\nbecause the minutes used from the previous printer user are overwritting so the data is that user is lost. Costs previously could only provide the cost of the last users because of this. now that you give the reservation not only the last user can calculate the costs but all previous user",
+      "explainedAt": "2026-12-30T12:48:33.572Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-30T12:46:14.528Z",
+          "by": "claude",
+          "reasons": []
+        },
+        {
+          "at": "2026-12-30T12:46:50.287Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [
+        {
+          "at": "2026-12-30T12:45:08.430Z",
+          "from": 0,
+          "to": 1,
+          "reason": "vraag vooraf over waar Costs de minuten haalt"
+        }
+      ],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": null,
+      "level": "L2",
+      "uses": []
+    },
+    {
+      "id": "mya5jw8dj0rg",
+      "at": "2026-12-30T13:19:01.153Z",
+      "skill": "ood.klassen-properties",
+      "source": "done",
+      "success": true,
+      "maxRung": 2,
+      "minutes": 1,
+      "reviewRung": null,
+      "what": "MinutesUsed opgeruimd",
+      "explained": true,
+      "explanation": "because the minutes used from the previous printer user are overwritting so the data is that user is lost. Costs previously could only provide the cost of the last users because of this. now that you give the reservation not only the last user can calculate the costs but all previous user. I made the custom expeption to be more clear to other devs why the methode fails it you do not give it a reservation\nA because otherwise you would get a shadowbookkeeping of sorts B when comparing two disitict objects who are the same in terms of data and structure. is.equalto is enough with numaric comparisions for ecampl C you kind of expect it to work for each devise, (implicit assumtion) D as soon as there were two lab instanses it would be unclear with reservation belongs to withc lab 1 static methodes, how to use UsingPropertiesComparer() 2 when i forgot to use UsingPropertiesComparer it at first was confusing why the test did not pass dough the data of the two instanses was the same 3 level 3",
+      "explainedAt": "2026-12-30T13:28:34.572Z",
+      "explainedBy": null,
+      "lapsed": false,
+      "lapseReason": null,
+      "retaggedFrom": null,
+      "rejections": [
+        {
+          "at": "2026-12-30T13:20:35.490Z",
+          "by": "claude",
+          "reasons": []
+        }
+      ],
+      "corrections": [],
+      "void": false,
+      "voidReason": null,
+      "work": "w2",
+      "part": null,
+      "familyRung": 0,
+      "level": "L3",
+      "uses": [
+        {
+          "skill": "ood.overerving",
+          "rung": 2,
+          "by": "hint",
+          "explained": true,
+          "level": "L3"
+        },
+        {
+          "skill": "ood.exceptions",
+          "rung": 0,
+          "by": "code",
+          "explained": true,
+          "level": "L2"
+        }
+      ]
     }
   ],
   "reviews": [],
@@ -4779,6 +5284,126 @@
       "skill": "test.unit-tests",
       "tests": 1,
       "fixed": true
+    },
+    {
+      "at": "2026-12-28T20:37:44.374Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-29T08:07:16.892Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-29T08:07:16.894Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-29T09:13:23.407Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-29T19:37:10.606Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T01:59:22.238Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T02:02:01.896Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-30T02:40:34.718Z",
+      "skill": "test.unit-tests",
+      "tests": 3,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T02:52:53.061Z",
+      "skill": "test.unit-tests",
+      "tests": 13,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T02:56:30.409Z",
+      "skill": "test.unit-tests",
+      "tests": 16,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-30T03:06:52.838Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T03:08:43.971Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-30T03:14:11.892Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-30T09:02:06.059Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T09:07:28.405Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-30T09:19:35.325Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T09:28:44.500Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-30T11:46:49.064Z",
+      "skill": "test.unit-tests",
+      "tests": 2,
+      "fixed": false
+    },
+    {
+      "at": "2026-12-30T12:04:46.747Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
+    },
+    {
+      "at": "2026-12-30T12:38:50.637Z",
+      "skill": "test.unit-tests",
+      "tests": 1,
+      "fixed": true
     }
   ],
   "overrides": [
@@ -4793,10 +5418,10 @@
     {
       "skill": "ood.klassen-properties",
       "dir": "up",
-      "text": "ood.klassen-properties: 3x zelfstandig op 2 dagen, in 2 situaties",
+      "text": "ood.klassen-properties: 4x zelfstandig op 3 dagen, in 2 situaties",
       "texts": {
-        "nl": "ood.klassen-properties: 3x zelfstandig op 2 dagen, in 2 situaties",
-        "en": "ood.klassen-properties: 3x independent on 2 days, in 2 situations"
+        "nl": "ood.klassen-properties: 4x zelfstandig op 3 dagen, in 2 situaties",
+        "en": "ood.klassen-properties: 4x independent on 3 days, in 2 situations"
       }
     },
     {
@@ -4829,10 +5454,10 @@
     {
       "skill": "test.unit-tests",
       "dir": "up",
-      "text": "test.unit-tests: 9/10 gelukt (≥ 85%), 9 met hint 0–1",
+      "text": "test.unit-tests: 9/10 gelukt (≥ 85%), 7 met hint 0–1",
       "texts": {
-        "nl": "test.unit-tests: 9/10 gelukt (≥ 85%), 9 met hint 0–1",
-        "en": "test.unit-tests: 9/10 succeeded (≥ 85%), 9 with hint 0–1"
+        "nl": "test.unit-tests: 9/10 gelukt (≥ 85%), 7 met hint 0–1",
+        "en": "test.unit-tests: 9/10 succeeded (≥ 85%), 7 with hint 0–1"
       }
     },
     {
@@ -5115,6 +5740,36 @@
       "overridesUsed": 0,
       "reviewHelp": 1,
       "helpDropped": 0
+    },
+    {
+      "date": "2026-12-28",
+      "sessions": 1,
+      "hints": 4,
+      "holds": 0,
+      "denials": 1,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 0
+    },
+    {
+      "date": "2026-12-29",
+      "sessions": 1,
+      "hints": 6,
+      "holds": 0,
+      "denials": 0,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 1
+    },
+    {
+      "date": "2026-12-30",
+      "sessions": 1,
+      "hints": 10,
+      "holds": 4,
+      "denials": 0,
+      "overridesUsed": 0,
+      "reviewHelp": 0,
+      "helpDropped": 3
     }
   ],
   "diary": [
@@ -5786,17 +6441,17 @@
       "n": 2,
       "time": "2026-12-26 08:32–±11:40 (UTC)",
       "skills": "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)",
-      "plan": "\"wat staat nog open?\" · deel 3: \"in this session i want to start work on F5, giving out and retracting sertification as a lab manager\"",
-      "confidenceBefore": "onbekend (de gelogde 2 hoorde bij het inhaaldagboek)",
-      "wentWell": "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld. In deel 3: het uitreiken lukte zelfstandig, met een ontwerpkeuze die de student kon verdedigen: alleen een labbeheerder mag certificeren, dus hoort de methode niet in User. De laatste test lukte ook zelfstandig, inclusief het vinden van de fout in de test zelf. Het intrekken met RemoveAll en een lambda is afgerond met hulp; daar zat het leren.",
-      "signals": "ood.klassen-properties L3 → L4 (3x zelfstandig op 2 dagen, in 2 situaties), test.unit-tests L2 → L3 (9/10 gelukt, 9 met hint 0–1). Bevestigen met \"ja, doorzetten\" en de id.",
+      "plan": "\"next i want to start with f3\", test-first · daarna de refactor van het gebruiksregister",
+      "confidenceBefore": "3 (28-12) en 3 (30-12, refactor)",
+      "wentWell": "de geneste dictionary is vervangen door een lijst met Reservation-objecten, waardoor het register één regel werd. De grote test met vier reserveringen is zonder hint omgezet. MinutesUsed is in kleine stappen verwijderd uit Device, vier apparaten en alle tests, zonder hint tijdens het opruimen. De student hield zelf de eerlijkheid van het logboek op peil met twee correcties en één geschrapte taak.",
+      "signals": "test.unit-tests L2 → L3 en ood.klassen-properties L3 → L4 klaar om te bevestigen met \"ja, doorzetten\" en de id.",
       "reflection": {
-        "learned": "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet · deel 3: how to use .where and =>",
-        "confusing": "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt · deel 3: how to format the linq statement",
-        "confidenceAfter": "2 (na deel 1: 3, na deel 3: 2)",
-        "nextStep": "niet genoemd"
+        "learned": "static methodes, how to use UsingPropertiesComparer()",
+        "confusing": "when i forgot to use UsingPropertiesComparer it at first was confusing why the test did not pass dough the data of the two instanses was the same",
+        "confidenceAfter": "3",
+        "nextStep": "niet genoemd (in de checklist: ontwerpbeslissing Costs(), daarna F3.1b)"
       },
-      "calibration": "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen · deel 3: vooraf 2 → twee van de drie tests zonder hint, één met veel hulp → licht onderschat"
+      "calibration": "vooraf 3 → 5 van de 7 taken gelukt met hulp tot trede 2, 2 met veel hulp → klopt"
     }
   ],
   "reviewHelp": [
@@ -5869,6 +6524,26 @@
     {
       "at": "2026-12-23T20:17:29.219Z",
       "skill": "ood.exceptions",
+      "rung": 2
+    },
+    {
+      "at": "2026-12-29T12:52:07.328Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 1
+    },
+    {
+      "at": "2026-12-30T03:23:13.436Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 1
+    },
+    {
+      "at": "2026-12-30T03:41:11.935Z",
+      "skill": "cs.static",
+      "rung": 2
+    },
+    {
+      "at": "2026-12-30T10:42:42.431Z",
+      "skill": "ood.klassen-properties",
       "rung": 2
     }
   ],
@@ -6271,6 +6946,195 @@
       "rung": 2,
       "taskSkill": "test.unit-tests",
       "task": "my4xtobltszf"
+    },
+    {
+      "at": "2026-12-28T18:51:36.071Z",
+      "skill": "test.testbasis",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "my7mvjlyyu0x"
+    },
+    {
+      "at": "2026-12-28T20:20:42.523Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "my7mvjlyyu0x"
+    },
+    {
+      "at": "2026-12-29T07:53:14.848Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "my8esqxr2w4d"
+    },
+    {
+      "at": "2026-12-29T09:14:32.225Z",
+      "skill": "test.uitvoer-lezen",
+      "rung": 2,
+      "taskSkill": "ood.generics-dictionary",
+      "task": "my8esqxr2w4d"
+    },
+    {
+      "at": "2026-12-29T09:17:38.069Z",
+      "skill": "cs.static",
+      "rung": 1,
+      "taskSkill": "ood.generics-dictionary",
+      "task": "my8ht9qsqfmm"
+    },
+    {
+      "at": "2026-12-29T09:21:41.299Z",
+      "skill": "ood.associaties",
+      "rung": 1,
+      "taskSkill": "ood.generics-dictionary",
+      "task": "my8ht9qsqfmm"
+    },
+    {
+      "at": "2026-12-29T19:46:47.747Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 2,
+      "taskSkill": "test.uitvoer-lezen",
+      "task": "my94adkxg09b"
+    },
+    {
+      "at": "2026-12-30T02:00:36.467Z",
+      "skill": "ood.klassen-properties",
+      "rung": 2,
+      "taskSkill": "test.uitvoer-lezen",
+      "task": "my94adkxg09b"
+    },
+    {
+      "at": "2026-12-30T02:09:21.379Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 3,
+      "taskSkill": "test.uitvoer-lezen",
+      "task": "my94adkxg09b"
+    },
+    {
+      "at": "2026-12-30T02:16:32.112Z",
+      "skill": "ood.generics-dictionary",
+      "rung": 4,
+      "taskSkill": "test.uitvoer-lezen",
+      "task": "my94adkxg09b"
+    },
+    {
+      "at": "2026-12-30T02:36:52.642Z",
+      "skill": "ood.overerving",
+      "rung": 2,
+      "taskSkill": "test.uitvoer-lezen",
+      "task": "my94adkxg09b"
+    },
+    {
+      "at": "2026-12-30T03:15:11.093Z",
+      "skill": "test.uitvoer-lezen",
+      "rung": 1,
+      "taskSkill": "ood.generics-dictionary",
+      "task": "my94adkxg09b"
+    },
+    {
+      "at": "2026-12-30T03:15:11.095Z",
+      "skill": "test.uitvoer-lezen",
+      "rung": 2,
+      "taskSkill": "ood.generics-dictionary",
+      "task": "my94adkxg09b"
+    },
+    {
+      "at": "2026-12-30T03:20:08.282Z",
+      "skill": "cs.static",
+      "rung": 1,
+      "taskSkill": "ood.generics-dictionary",
+      "task": "my9khdnd6p0n"
+    },
+    {
+      "at": "2026-12-30T03:30:03.638Z",
+      "skill": "ood.klassen-properties",
+      "rung": 1,
+      "taskSkill": "cs.static",
+      "task": "my9ku511oq40"
+    },
+    {
+      "at": "2026-12-30T03:31:07.475Z",
+      "skill": "ood.klassen-properties",
+      "rung": 2,
+      "taskSkill": "cs.static",
+      "task": "my9ku511oq40"
+    },
+    {
+      "at": "2026-12-30T03:33:11.665Z",
+      "skill": "ood.associaties",
+      "rung": 2,
+      "taskSkill": "cs.static",
+      "task": "my9ku511oq40"
+    },
+    {
+      "at": "2026-12-30T03:41:45.719Z",
+      "skill": "ood.klassen-properties",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "my9l96ra3lo1"
+    },
+    {
+      "at": "2026-12-30T03:47:56.939Z",
+      "skill": "ood.overerving",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "my9l96ra3lo1"
+    },
+    {
+      "at": "2026-12-30T04:35:43.780Z",
+      "skill": "ood.klassen-properties",
+      "rung": 3,
+      "taskSkill": "test.unit-tests",
+      "task": "my9l96ra3lo1"
+    },
+    {
+      "at": "2026-12-30T09:30:04.424Z",
+      "skill": "test.unit-tests",
+      "rung": 2,
+      "taskSkill": "ood.klassen-properties",
+      "task": "my9l96ra3lo1"
+    },
+    {
+      "at": "2026-12-30T09:30:04.426Z",
+      "skill": "test.uitvoer-lezen",
+      "rung": 2,
+      "taskSkill": "ood.klassen-properties",
+      "task": "my9l96ra3lo1"
+    },
+    {
+      "at": "2026-12-30T10:09:00.939Z",
+      "skill": "test.unit-tests",
+      "rung": 1,
+      "taskSkill": "ood.klassen-properties",
+      "task": "my9z37600bwz"
+    },
+    {
+      "at": "2026-12-30T10:38:11.676Z",
+      "skill": "test.unit-tests",
+      "rung": 2,
+      "taskSkill": "ood.klassen-properties",
+      "task": "my9z37600bwz"
+    },
+    {
+      "at": "2026-12-30T10:56:15.048Z",
+      "skill": "ood.klassen-properties",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "mya0rxzbmqlr"
+    },
+    {
+      "at": "2026-12-30T13:09:57.614Z",
+      "skill": "ood.overerving",
+      "rung": 1,
+      "taskSkill": "test.unit-tests",
+      "task": "mya5jw8dj0rg"
+    },
+    {
+      "at": "2026-12-30T13:14:36.937Z",
+      "skill": "ood.overerving",
+      "rung": 2,
+      "taskSkill": "test.unit-tests",
+      "task": "mya5jw8dj0rg"
     }
   ],
   "microProposals": [
@@ -6325,6 +7189,10 @@
     {
       "at": "2026-12-26T22:58:20.657Z",
       "diary": 40
+    },
+    {
+      "at": "2026-12-30T13:30:34.385Z",
+      "diary": 40
     }
   ],
   "translations": {
@@ -6339,6 +7207,7 @@
       "decimal en afronden: begonnen eenheden, centen": "decimal and rounding: started units, cents",
       "LINQ GroupBy en Sum voor rapportages": "LINQ GroupBy and Sum for reports",
       "veld vs lokale variabele vs property": "field vs local variable vs property",
+      "een heel object maken en doorgeven in plaats van losse delen": "creating and passing a whole object instead of loose parts",
       "Het deel in de constructor aan de property van het geheel toewijzen": "Assigning the part to the property of the whole in the constructor",
       "teruggedraaid: verouderd bewijs (#32) en ongevraagde hints (#48)": "reverted: outdated evidence (#32) and unsolicited hints (#48)",
       "testuitvoer lezen": "reading test output",
@@ -6519,6 +7388,24 @@
       "1 the type of the object? without the instance reference the compiler could not acces the .devicetype of the instanse 2 RemoveAll can take a list\nit is in instanse of certification? out of each comparison becomse a true and false? if it is true it is given to removeAll?\nit is in instanse of certification. out of each comparison becomse a true and false? if it is true it is given to removeAll because that is how RemoveAll works\nI could not use remove becouse remove wants wone specific item between its brackets": "1 the type of the object? without the instance reference the compiler could not access the .devicetype of the instance 2 RemoveAll can take a list\nit is an instance of certification? out of each comparison comes a true and false? if it is true it is given to removeAll?\nit is an instance of certification. out of each comparison comes a true and false? if it is true it is given to removeAll because that is how RemoveAll works\nI could not use remove because remove wants one specific item between its brackets",
       "UT_ReservationWithRevokedCertificateRejected": "UT_ReservationWithRevokedCertificateRejected",
       "i tried to acess the creation date of a no longer esisting certification 2 because the sertification is missing and that should cause the reservation not to be created": "I tried to access the creation date of a no longer existing certification 2 because the certification is missing and that should cause the reservation not to be created",
+      "UT_RegisterEquipmentUsageOneItem": "UT_RegisterEquipmentUsageOneItem",
+      "1 it encounterd a NotImplementedException, i should have ran the unit test in rider where you get details on why a unit tests fails 2 it proves that is sends the expetected json format, it does not prove that it makes the right registration jet, that is the next step\nthat could not have been the problem because as soon as that happens no other line of code fyther down in the test is executed": "1 it encountered a NotImplementedException, I should have run the unit test in Rider, where you get details on why a unit test fails 2 it proves that it sends the expected JSON format, it does not prove that it makes the right registration yet, that is the next step\nthat could not have been the problem because as soon as that happens no other line of code further down in the test is executed",
+      "gebruiksregister met één reservering": "usage ledger with one reservation",
+      "the unit test expect this element to be the same data type, user is beter than name because user is ganranteed to be uniqe en matches exactly with the user in the system 2 because the data is contexted to the lab. if i would create a new lab object it would not have the same reservation data but start from 0": "the unit test expects this element to be the same data type, user is better than name because user is guaranteed to be unique and matches exactly with the user in the system 2 because the data is tied to the lab. if I would create a new lab object it would not have the same reservation data but start from 0",
+      "gebruiksregister met meerdere gebruikers en apparaten": "usage ledger with several users and devices",
+      "1 because add does not overwrite the key 2 in many ways, for example the data type of the object was diferent and the nesting was different 3 via debugging mode with a breakpoint on line 202\nAfter that line, how many dictionaries are there for Kees: one or two? And what does that mean for the ledger when you add something to userdata? one, only a reference meening updating the referense updates the actual thing": "1 because add does not overwrite the key 2 in many ways, for example the data type of the object was different and the nesting was different 3 via debugging mode with a breakpoint on line 202\nAfter that line, how many dictionaries are there for Kees: one or two? And what does that mean for the ledger when you add something to userdata? one, only a reference, meaning updating the reference updates the actual thing",
+      "gebruiksregister hoort bij één lab": "usage ledger belongs to one lab",
+      "1 because it work eighter as as static as well as a non static property, it would have gone wrong if there were multiple lab objects 2 to make sure the reservation is made in the right lab. a disatvantige is that the code becomes more complicated and the uni tests become biggger": "1 because it works either way, as a static as well as a non-static property, it would have gone wrong if there were multiple lab objects 2 to make sure the reservation is made in the right lab. a disadvantage is that the code becomes more complicated and the unit tests become bigger",
+      "vragen over tweede lab en de Lab-parameter": "questions about a second lab and the Lab parameter",
+      "refactor gebruiksregister naar Reservation-objecten": "refactoring the usage ledger to Reservation objects",
+      "1 it matches the data structure that is already in place, diferenses in information between the make reservations and what is in the labledger can not as easaly silently arise 2 because i forgo to use .UsingPropertiesComparer() and by default two instanses of the same data are seen as different by Nunit 3 this class has a property user with is the parent of both student and labmanger": "1 it matches the data structure that is already in place, differences in information between the make reservations and what is in the lab ledger cannot silently arise as easily 2 because I forgot to use .UsingPropertiesComparer() and by default two instances of the same data are seen as different by NUnit 3 this class has a property user which is the parent of both student and labmanager",
+      "UT_UserRegisterActualUseStartAndEndDateTime, UT_UserRegisterActualUsePlasticUsage": "UT_UserRegisterActualUseStartAndEndDateTime, UT_UserRegisterActualUsePlasticUsage",
+      "tests zijn nog kopieën, F3.1b is nog niet gebouwd": "tests are still copies, F3.1b has not been built yet",
+      "UT_CalculateEquipmentCostBasedOnActualUse": "UT_CalculateEquipmentCostBasedOnActualUse",
+      "the minutes used from the previous printer user are overwritting so the data is that user is lost\nbecause the minutes used from the previous printer user are overwritting so the data is that user is lost\nbecause the minutes used from the previous printer user are overwritting so the data is that user is lost. Costs previously could only provide the cost of the last users because of this. now that you give the reservation not only the last user can calculate the costs but all previous user": "the minutes used by the previous printer user are overwritten, so the data of that user is lost\nbecause the minutes used by the previous printer user are overwritten, so the data of that user is lost\nbecause the minutes used by the previous printer user are overwritten, so the data of that user is lost. Costs previously could only provide the cost of the last user because of this. now that you give the reservation, not only the last user can calculate the costs but all previous users",
+      "vraag vooraf over waar Costs de minuten haalt": "question beforehand about where Costs gets the minutes",
+      "MinutesUsed opgeruimd": "MinutesUsed cleaned up",
+      "because the minutes used from the previous printer user are overwritting so the data is that user is lost. Costs previously could only provide the cost of the last users because of this. now that you give the reservation not only the last user can calculate the costs but all previous user. I made the custom expeption to be more clear to other devs why the methode fails it you do not give it a reservation\nA because otherwise you would get a shadowbookkeeping of sorts B when comparing two disitict objects who are the same in terms of data and structure. is.equalto is enough with numaric comparisions for ecampl C you kind of expect it to work for each devise, (implicit assumtion) D as soon as there were two lab instanses it would be unclear with reservation belongs to withc lab 1 static methodes, how to use UsingPropertiesComparer() 2 when i forgot to use UsingPropertiesComparer it at first was confusing why the test did not pass dough the data of the two instanses was the same 3 level 3": "because the minutes used by the previous printer user are overwritten, so the data of that user is lost. Costs previously could only provide the cost of the last user because of this. now that you give the reservation, not only the last user can calculate the costs but all previous users. I made the custom exception to be more clear to other devs why the method fails if you do not give it a reservation\nA because otherwise you would get shadow bookkeeping of sorts B when comparing two distinct objects that are the same in terms of data and structure. is.equalto is enough with numeric comparisons, for example C you kind of expect it to work for each device (implicit assumption) D as soon as there were two lab instances it would be unclear which reservation belongs to which lab 1 static methods, how to use UsingPropertiesComparer() 2 when I forgot to use UsingPropertiesComparer it was confusing at first why the test did not pass though the data of the two instances was the same 3 level 3",
       "securitycheck site (tooling)": "security check site (tooling)",
       "cs.basis (L2), cs.basis.lus-grenzen (L2, nieuw), test.unit-tests (L1)": "cs.basis (L2), cs.basis.lus-grenzen (L2, new), test.unit-tests (L1)",
       "opdracht 04-even-getallen afmaken (niet expliciet benoemd)": "finish exercise 04-even-getallen (not stated explicitly)",
@@ -6816,14 +7703,14 @@
       "2 (\"level 2\")": "2 (\"level 2\")",
       "2026-12-26 08:32–±11:40 (UTC)": "2026-12-26 08:32–±11:40 (UTC)",
       "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · eindopdracht Makerlab (beoordeeld werk)": "test.unit-tests.grens-inclusief (L1), test.unit-tests (L2), ood.klassen-properties (L3) · final assignment Makerlab (graded work)",
-      "\"wat staat nog open?\" · deel 3: \"in this session i want to start work on F5, giving out and retracting sertification as a lab manager\"": "\"what is still open?\" · part 3: \"in this session I want to start work on F5, giving out and retracting certification as a lab manager\"",
-      "onbekend (de gelogde 2 hoorde bij het inhaaldagboek)": "unknown (the logged 2 belonged to the catch-up diary)",
-      "het testplan en de tests van R4 en R5 komen overeen; de student koos zelf om bij R5 de code aan het plan aan te passen. De grenswaarden van R4 zijn gelukt met hulp tot trede 1, met een uitleg waarom alleen een sessie die geldig begint en ongeldig eindigt de fout laat zien. In deel 2 herkende de student de losse bool als \"schaduwboekhouding\" en verving die door de certificatenlijst, gelukt met hulp tot trede 2; de rode test GiveStudentLaserCutterCertification is zonder hint hersteld. In deel 3: het uitreiken lukte zelfstandig, met een ontwerpkeuze die de student kon verdedigen: alleen een labbeheerder mag certificeren, dus hoort de methode niet in User. De laatste test lukte ook zelfstandig, inclusief het vinden van de fout in de test zelf. Het intrekken met RemoveAll en een lambda is afgerond met hulp; daar zat het leren.": "the test plan and the tests of R4 and R5 match; the learner chose to adapt the code to the plan for R5. The boundary values of R4 succeeded with help up to rung 1, with an explanation of why only a session that starts valid and ends invalid shows the error. In part 2 the learner recognized the separate bool as \"shadow bookkeeping\" and replaced it with the list of certificates, succeeded with help up to rung 2; the red test GiveStudentLaserCutterCertification was fixed without a hint. In part 3: issuing worked independently, with a design choice the learner could defend: only a lab manager may certify, so the method does not belong in User. The last test also worked independently, including finding the mistake in the test itself. Revoking with RemoveAll and a lambda was completed with help; that is where the learning was.",
-      "ood.klassen-properties L3 → L4 (3x zelfstandig op 2 dagen, in 2 situaties), test.unit-tests L2 → L3 (9/10 gelukt, 9 met hint 0–1). Bevestigen met \"ja, doorzetten\" en de id.": "ood.klassen-properties L3 → L4 (3x independently on 2 days, in 2 situations), test.unit-tests L2 → L3 (9/10 succeeded, 9 with hint 0–1). Confirm with \"ja, doorzetten\" and the id.",
-      "vooraf onbekend → lukte met trede ≤ 2 → niet te bepalen · deel 3: vooraf 2 → twee van de drie tests zonder hint, één met veel hulp → licht onderschat": "unknown beforehand → succeeded with rung ≤ 2 → cannot be determined · part 3: 2 beforehand → two of the three tests without a hint, one with a lot of help → slightly underestimated",
-      "verwijzing doen · deel 2: herinderd dat == twee instaties met de zelfde schape als niet het zelfde ziet · deel 3: how to use .where and =>": "making a reference · part 2: reminded that == sees two instances with the same shape as not the same · part 3: how to use .where and =>",
-      "ik haalde vr en lasercutter door elkaar, lette niet goed op · deel 2: dat == niet naar inhoud maar naar instatie kijkt · deel 3: how to format the linq statement": "I mixed up vr and lasercutter, wasn't paying attention · part 2: that == looks at the instance and not at the content · part 3: how to format the linq statement",
-      "2 (na deel 1: 3, na deel 3: 2)": "2 (after part 1: 3, after part 3: 2)"
+      "\"next i want to start with f3\", test-first · daarna de refactor van het gebruiksregister": "\"next i want to start with f3\", test-first · then the refactoring of the usage ledger",
+      "3 (28-12) en 3 (30-12, refactor)": "3 (28-12) and 3 (30-12, refactoring)",
+      "de geneste dictionary is vervangen door een lijst met Reservation-objecten, waardoor het register één regel werd. De grote test met vier reserveringen is zonder hint omgezet. MinutesUsed is in kleine stappen verwijderd uit Device, vier apparaten en alle tests, zonder hint tijdens het opruimen. De student hield zelf de eerlijkheid van het logboek op peil met twee correcties en één geschrapte taak.": "the nested dictionary was replaced by a list of Reservation objects, which reduced the ledger to one line. The large test with four reservations was converted without a hint. MinutesUsed was removed in small steps from Device, four devices and all tests, without a hint during the clean-up. The learner personally kept the log honest with two corrections and one voided task.",
+      "test.unit-tests L2 → L3 en ood.klassen-properties L3 → L4 klaar om te bevestigen met \"ja, doorzetten\" en de id.": "test.unit-tests L2 → L3 and ood.klassen-properties L3 → L4 ready to confirm with \"ja, doorzetten\" and the id.",
+      "vooraf 3 → 5 van de 7 taken gelukt met hulp tot trede 2, 2 met veel hulp → klopt": "beforehand 3 → 5 of the 7 tasks succeeded with help up to rung 2, 2 with a lot of help → accurate",
+      "static methodes, how to use UsingPropertiesComparer()": "static methods, how to use UsingPropertiesComparer()",
+      "when i forgot to use UsingPropertiesComparer it at first was confusing why the test did not pass dough the data of the two instanses was the same": "when I forgot to use UsingPropertiesComparer it was confusing at first why the test did not pass though the data of the two instances was the same",
+      "niet genoemd (in de checklist: ontwerpbeslissing Costs(), daarna F3.1b)": "not mentioned (in the checklist: design decision on Costs(), then F3.1b)"
     }
   }
 }
